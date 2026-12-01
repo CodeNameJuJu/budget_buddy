@@ -285,16 +285,6 @@ func GetAvailableWidgets() []types.WidgetDefinition {
 			Configurable: true, // Which budgets to show
 		},
 		{
-			Type:         types.WidgetGoalsOverview,
-			Name:         "Savings Goals",
-			Description:  "Overview of your savings goals and progress",
-			DefaultSize:  types.SizeMedium,
-			Sizes:        []types.WidgetSize{types.SizeSmall, types.SizeMedium, types.SizeLarge},
-			MinSize:      types.SizeSmall,
-			MaxSize:      types.SizeLarge,
-			Configurable: false,
-		},
-		{
 			Type:         types.WidgetSpendingTrends,
 			Name:         "Spending Trends",
 			Description:  "Chart showing spending trends over time",
@@ -347,9 +337,8 @@ func GetAvailableWidgets() []types.WidgetDefinition {
 	}
 }
 
+// GetDefaultDashboardLayout matches the default layout the frontend uses for
+// new accounts. Goals have no screen to create them, so they are not shown.
 func GetDefaultDashboardLayout() string {
-	// Create a default layout with common widgets
-	// Convert to JSON (simplified for now - in production use proper JSON marshaling)
-	// For now, return a simple JSON string representation
-	return `[{"id":"balance-1","type":"balance","title":"Account Balance","size":"small","position":{"x":0,"y":0,"w":3,"h":2},"is_visible":true},{"id":"recent-transactions-1","type":"recent_transactions","title":"Recent Transactions","size":"medium","position":{"x":3,"y":0,"w":6,"h":4},"is_visible":true},{"id":"budget-progress-1","type":"budget_progress","title":"Budget Progress","size":"medium","position":{"x":9,"y":0,"w":3,"h":4},"is_visible":true},{"id":"spending-trends-1","type":"spending_trends","title":"Spending Trends","size":"large","position":{"x":0,"y":4,"w":6,"h":4},"is_visible":true},{"id":"goals-overview-1","type":"goals_overview","title":"Savings Goals","size":"medium","position":{"x":6,"y":4,"w":6,"h":4},"is_visible":true}]`
+	return `[{"id":"balance-1","type":"balance","title":"This month","size":"medium","is_visible":true},{"id":"budget_progress-1","type":"budget_progress","title":"Budget progress","size":"medium","is_visible":true},{"id":"recent_transactions-1","type":"recent_transactions","title":"Recent transactions","size":"medium","is_visible":true},{"id":"spending_trends-1","type":"spending_trends","title":"Spending trends","size":"medium","is_visible":true},{"id":"category_breakdown-1","type":"category_breakdown","title":"Where your money goes","size":"medium","is_visible":true}]`
 }

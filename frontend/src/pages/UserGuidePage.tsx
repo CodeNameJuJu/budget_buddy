@@ -1,311 +1,176 @@
+import { useNavigate } from "react-router-dom"
+import { ArrowLeftRight, ArrowRight, BarChart3, CheckCircle, Home, Landmark, PiggyBank, PlayCircle, TrendingUp } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { useTheme } from "@/contexts/ThemeContext"
+import { useTutorial } from "@/contexts/TutorialContext"
+import { tourSteps } from "@/lib/tutorialSteps"
 import { cn } from "@/lib/utils"
-import {
-  LayoutDashboard,
-  Plus,
-  Target,
-  PiggyBank,
-  Bell,
-  CreditCard,
-  TrendingUp,
-  ArrowRight,
-  CheckCircle,
-  Home,
-  Wallet,
-  Settings,
-  LogOut
-} from "lucide-react"
+
+// The monthly routine the app is built around, in the order a new user follows it
+const routine = [
+  { title: "Set your payday", text: "Your month - and every budget - starts on this day. Change it any time in your profile." },
+  { title: "Add your bills", text: "Rent, debit orders and subscriptions. A budget with bills is sized from them, so you never have to guess." },
+  { title: "Set limits for everyday spending", text: "Groceries, fuel and eating out change month to month, so give them a limit instead." },
+  { title: "Record what you spend", text: "Add transactions as they happen. Each one counts towards its category's budget." },
+  { title: "Capture your bills each month", text: "When a bill goes off, capture it from the Bills tab with one click instead of typing it in again." },
+  { title: "Check how you're doing", text: "Insights shows your spending trends, where your money goes and alerts when a budget runs low." },
+]
+
+const sections = [
+  {
+    icon: Home,
+    title: "Home",
+    path: "/",
+    description: "Your month at a glance: balance, budget progress and recent transactions. Use Customise to choose what you see.",
+  },
+  {
+    icon: PiggyBank,
+    title: "Budgets and bills",
+    path: "/budgets",
+    description: "Budgets for each category, the bills that set them, and your categories. Click a budget to see what counted towards it.",
+  },
+  {
+    icon: ArrowLeftRight,
+    title: "Transactions",
+    path: "/transactions",
+    description: "Everything coming in and going out this month. Filter, add or export to a spreadsheet.",
+  },
+  {
+    icon: Landmark,
+    title: "Savings and credit",
+    path: "/savings",
+    description: "Savings pots for your goals, and credit cards or loans you are paying off. Moving money into savings is not counted as spending.",
+  },
+  {
+    icon: BarChart3,
+    title: "Insights",
+    path: "/insights",
+    description: "Spending trends, a breakdown by category, your financial health score and alerts.",
+  },
+]
 
 export default function UserGuidePage() {
   const { theme } = useTheme()
+  const navigate = useNavigate()
+  const { startTutorial } = useTutorial()
+  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const strongText = theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
+  const accentText = theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
 
-  const steps = [
-    {
-      icon: <LayoutDashboard className="h-5 w-5" />,
-      title: "Dashboard Overview",
-      description: "Your financial command center showing income, expenses, balance, and recent activity.",
-      details: [
-        "Summary cards at the top show your total income, expenses, and current balance",
-        "Recent transactions widget displays your latest financial activity",
-        "Budget progress tracks spending against your set budgets",
-        "Quick stats provide insights into transaction counts and categories"
-      ]
-    },
-    {
-      icon: <Plus className="h-5 w-5" />,
-      title: "Adding Transactions",
-      description: "Quickly add income or expense transactions to track your finances.",
-      details: [
-        "Use the Quick Add widget on the dashboard for fast transaction entry",
-        "Navigate to the Finance page and click the Transactions tab",
-        "Select transaction type (income or expense)",
-        "Enter amount, description, and choose a category",
-        "Add tags for better organization",
-        "Transactions automatically update your balance and budgets"
-      ]
-    },
-    {
-      icon: <Wallet className="h-5 w-5" />,
-      title: "Finance Management",
-      description: "Combined hub for managing categories, budgets, and transactions in one place.",
-      details: [
-        "Navigate to the Finance page to access all finance features",
-        "Use tabs to switch between Categories, Budgets, and Transactions",
-        "Create and organize categories for better transaction tracking",
-        "Set and monitor budgets with visual progress indicators",
-        "Add, edit, and filter transactions easily",
-        "Click on budget cards to view related transactions"
-      ]
-    },
-    {
-      icon: <Wallet className="h-5 w-5" />,
-      title: "Organizing Categories",
-      description: "Create and manage categories to organize your transactions effectively.",
-      details: [
-        "Navigate to the Finance page and click the Categories tab",
-        "Create custom categories for income and expenses",
-        "Set icons and colors for easy identification",
-        "Filter by income or expense type",
-        "Edit or delete categories as needed"
-      ]
-    },
-    {
-      icon: <PiggyBank className="h-5 w-5" />,
-      title: "Savings Goals",
-      description: "Create savings pots and track progress toward your financial goals.",
-      details: [
-        "Go to the Savings page to create savings pots",
-        "Name your goal (e.g., 'Emergency Fund', 'Vacation')",
-        "Set a target amount and allocate funds",
-        "Track progress with visual indicators",
-        "Withdraw funds when you reach your goals"
-      ]
-    },
-    {
-      icon: <Bell className="h-5 w-5" />,
-      title: "Alerts & Notifications",
-      description: "Stay informed about important financial events and warnings.",
-      details: [
-        "Set up custom alerts for budget thresholds",
-        "Get notified about unusual spending patterns",
-        "Receive alerts for upcoming bills",
-        "Configure alert preferences in your profile",
-        "View recent alerts in the Alerts widget"
-      ]
-    },
-    {
-      icon: <TrendingUp className="h-5 w-5" />,
-      title: "Analytics & Insights",
-      description: "Analyze your spending patterns and make informed financial decisions.",
-      details: [
-        "View detailed spending trends over time",
-        "See category breakdowns to understand where money goes",
-        "Track financial health scores",
-        "Compare spending across different time periods",
-        "Use insights to optimize your budget"
-      ]
-    }
-  ]
+  function handleStartTour() {
+    startTutorial(tourSteps)
+    navigate("/")
+  }
 
-  const navigation = [
-    { icon: <Home className="h-4 w-4" />, label: "Dashboard", path: "/dashboard" },
-    { icon: <Wallet className="h-4 w-4" />, label: "Finance", path: "/finance" },
-    { icon: <PiggyBank className="h-4 w-4" />, label: "Savings", path: "/savings" },
-    { icon: <Bell className="h-4 w-4" />, label: "Alerts", path: "/alerts" },
-    { icon: <TrendingUp className="h-4 w-4" />, label: "Analytics", path: "/analytics" },
-    { icon: <Settings className="h-4 w-4" />, label: "Profile", path: "/profile" }
-  ]
+  /* -------------------------------- */
+  /* RENDER METHODS */
+  /* -------------------------------- */
 
-  return (
-    <div className="space-y-8">
-      <div>
-        <h1 className={cn("text-3xl font-bold tracking-tight mb-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-          User Guide
-        </h1>
-        <p className={cn("text-lg", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-          Learn how to use <span className={cn("brand-name", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>Bêre Bietjie</span> to manage your finances effectively
-        </p>
-      </div>
-
-      {/* Getting Started Section */}
-      <Card className={cn("glass-card")}>
+  function renderRoutine() {
+    return (
+      <Card className="glass-card">
         <CardHeader>
-          <CardTitle className={cn("flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <CheckCircle className={cn("h-5 w-5", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-            Getting Started
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-            Welcome to <span className={cn("brand-name", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>Bêre Bietjie</span>! Here's how to get started with managing your finances:
-          </p>
-          <div className="space-y-3">
-            <div className="flex items-start gap-3">
-              <div className={cn("flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold", theme === "light" ? "bg-[#6BAF92] text-white" : "bg-[#88B39B] text-white")}>
-                1
-              </div>
-              <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                <span className="font-semibold">Register or log in</span> to create your account
-              </p>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className={cn("flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold", theme === "light" ? "bg-[#6BAF92] text-white" : "bg-[#88B39B] text-white")}>
-                2
-              </div>
-              <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                <span className="font-semibold">Add your first transaction</span> using the Quick Add widget or Finance page
-              </p>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className={cn("flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold", theme === "light" ? "bg-[#6BAF92] text-white" : "bg-[#88B39B] text-white")}>
-                3
-              </div>
-              <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                <span className="font-semibold">Create categories</span> in the Finance page to organize transactions
-              </p>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className={cn("flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold", theme === "light" ? "bg-[#6BAF92] text-white" : "bg-[#88B39B] text-white")}>
-                4
-              </div>
-              <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                <span className="font-semibold">Set up budgets</span> in the Finance page to track spending limits
-              </p>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className={cn("flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold", theme === "light" ? "bg-[#6BAF92] text-white" : "bg-[#88B39B] text-white")}>
-                5
-              </div>
-              <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                <span className="font-semibold">Create savings goals</span> to build your financial future
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Navigation Guide */}
-      <Card className={cn("glass-card")}>
-        <CardHeader>
-          <CardTitle className={cn("flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <LayoutDashboard className={cn("h-5 w-5", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-            Navigation
+          <CardTitle className={cn("flex items-center gap-2", strongText)}>
+            <CheckCircle className={cn("h-5 w-5", accentText)} />
+            How it works
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className={cn("mb-4", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-            Use the sidebar to navigate between different sections of the app:
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-            {navigation.map((item) => (
-              <div
-                key={item.label}
-                className={cn(
-                  "flex flex-col sm:flex-row items-center gap-2 p-3 rounded-lg border transition-colors text-center sm:text-left",
-                  "glass-card glass-hover"
-                )}
-              >
-                <span className={cn(theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>
-                  {item.icon}
+          <ol className="space-y-4">
+            {routine.map((item, index) => (
+              <li key={item.title} className="flex items-start gap-3">
+                <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-[#6BAF92] text-white">
+                  {index + 1}
                 </span>
-                <span className={cn("text-sm font-medium", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-                  {item.label}
-                </span>
-              </div>
+                <div>
+                  <p className={cn("font-semibold", strongText)}>{item.title}</p>
+                  <p className={cn("text-sm", mutedText)}>{item.text}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </CardContent>
       </Card>
+    )
+  }
 
-      {/* Feature Details */}
-      <div className="space-y-6">
-        <h2 className={cn("text-2xl font-bold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-          Key Features
-        </h2>
-        {steps.map((step, index) => (
-          <Card key={index} className={cn(
-            "transition-all duration-200 hover:shadow-lg",
-            "glass-card"
-          )}>
-            <CardHeader>
-              <CardTitle className={cn("flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
+  function renderSections() {
+    return (
+      <div className="space-y-4">
+        <h2 className={cn("text-2xl font-bold", strongText)}>Where to find things</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {sections.map((section) => (
+            <button
+              key={section.title}
+              type="button"
+              onClick={() => navigate(section.path)}
+              className="glass-card glass-hover text-left p-5 rounded-xl space-y-2 group"
+            >
+              <div className="flex items-center gap-2">
                 <span className={cn("p-2 rounded-full", theme === "light" ? "bg-[#6BAF92]/20 text-[#6BAF92]" : "bg-[#88B39B]/20 text-[#88B39B]")}>
-                  {step.icon}
+                  <section.icon className="h-5 w-5" />
                 </span>
-                {step.title}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                {step.description}
-              </p>
-              <div className="space-y-2">
-                {step.details.map((detail, i) => (
-                  <div key={i} className="flex items-start gap-2">
-                    <ArrowRight className={cn("h-4 w-4 mt-0.5 flex-shrink-0", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-                    <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                      {detail}
-                    </p>
-                  </div>
-                ))}
+                <span className={cn("font-semibold flex-1", strongText)}>{section.title}</span>
+                <ArrowRight className={cn("h-4 w-4 transition-transform group-hover:translate-x-1", mutedText)} />
               </div>
-            </CardContent>
-          </Card>
-        ))}
+              <p className={cn("text-sm", mutedText)}>{section.description}</p>
+            </button>
+          ))}
+        </div>
       </div>
+    )
+  }
 
-      {/* Widget Descriptions */}
-      <div className="space-y-6">
-        <h2 className={cn("text-2xl font-bold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-          Dashboard Widgets
-        </h2>
-        <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-          Customize your dashboard with these widgets to track what matters most to you. Visit the Customize Dashboard page to enable or disable widgets.
-        </p>
-      </div>
-
-      {/* Tips Section */}
-      <Card className={cn("glass-card")}>
+  function renderTips() {
+    const tips = [
+      ["Little and often", "Adding transactions as they happen takes seconds; catching up at month end takes an hour."],
+      ["Let bills do the maths", "Keep your bill amounts up to date and the budget amounts follow automatically."],
+      ["Share the load", "Invite a partner from Partners in your profile menu to budget together on one account."],
+    ]
+    return (
+      <Card className="glass-card">
         <CardHeader>
-          <CardTitle className={cn("flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
+          <CardTitle className={cn("flex items-center gap-2", strongText)}>
             <TrendingUp className={cn("h-5 w-5", theme === "light" ? "text-[#D9B44A]" : "text-[#C9A24A]")} />
-            Pro Tips
+            Tips
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex items-start gap-3">
-            <CheckCircle className={cn("h-4 w-4 mt-0.5 flex-shrink-0", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-            <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-              <span className="font-semibold">Be consistent:</span> Add transactions regularly for accurate tracking
-            </p>
-          </div>
-          <div className="flex items-start gap-3">
-            <CheckCircle className={cn("h-4 w-4 mt-0.5 flex-shrink-0", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-            <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-              <span className="font-semibold">Review regularly:</span> Check your dashboard weekly to stay on track
-            </p>
-          </div>
-          <div className="flex items-start gap-3">
-            <CheckCircle className={cn("h-4 w-4 mt-0.5 flex-shrink-0", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-            <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-              <span className="font-semibold">Use the Finance page:</span> Access categories, budgets, and transactions in one place
-            </p>
-          </div>
-          <div className="flex items-start gap-3">
-            <CheckCircle className={cn("h-4 w-4 mt-0.5 flex-shrink-0", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-            <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-              <span className="font-semibold">Set realistic budgets:</span> Start conservative and adjust as needed
-            </p>
-          </div>
-          <div className="flex items-start gap-3">
-            <CheckCircle className={cn("h-4 w-4 mt-0.5 flex-shrink-0", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-            <p className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-              <span className="font-semibold">Save automatically:</span> Allocate a portion of income to savings pots
-            </p>
-          </div>
+          {tips.map(([title, text]) => (
+            <div key={title} className="flex items-start gap-3">
+              <CheckCircle className={cn("h-4 w-4 mt-0.5 flex-shrink-0", accentText)} />
+              <p className={mutedText}>
+                <span className="font-semibold">{title}:</span> {text}
+              </p>
+            </div>
+          ))}
         </CardContent>
       </Card>
-    </div>
-  )
+    )
+  }
+
+  function render() {
+    return (
+      <div className="space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <h1 className={cn("text-3xl font-bold tracking-tight mb-2", strongText)}>User guide</h1>
+            <p className={cn("text-lg", mutedText)}>
+              How to get the most out of <span className={cn("brand-name", accentText)}>Bêre Bietjie</span>
+            </p>
+          </div>
+          <Button onClick={handleStartTour} variant="outline">
+            <PlayCircle className="h-4 w-4 mr-2" />
+            Take the tour
+          </Button>
+        </div>
+        {renderRoutine()}
+        {renderSections()}
+        {renderTips()}
+      </div>
+    )
+  }
+
+  return render()
 }

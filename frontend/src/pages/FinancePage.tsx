@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react"
-import { useSearchParams } from "react-router-dom"
 import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -8,6 +7,9 @@ import { Badge } from "@/components/ui/badge"
 import TagInput from "@/components/ui/tag-input"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import BudgetDetailModal from "@/components/budgets/BudgetDetailModal"
+import SectionTabs, { type SectionTab } from "@/components/SectionTabs"
+import RecurringPage from "@/pages/RecurringPage"
+import { useTabParam } from "@/hooks/useTabParam"
 import {
   transactionsApi,
   categoriesApi,
@@ -36,21 +38,27 @@ const COLOUR_OPTIONS = [
 
 const EXPORT_ROW_LIMIT = 10000
 
-type FinanceTab = "categories" | "budgets" | "transactions"
+type FinanceTab = "budgets" | "bills" | "categories" | "transactions"
 
-const TABS: { id: FinanceTab; label: string; icon: typeof Tags; step: number }[] = [
-  { id: "categories", label: "Categories", icon: Tags, step: 1 },
-  { id: "budgets", label: "Budgets", icon: PiggyBank, step: 2 },
-  { id: "transactions", label: "Transactions", icon: Target, step: 3 },
-]
+// The budgets section groups everything about planning; transactions is a page
+// of its own
+const SECTION_TABS: Record<"budgets" | "transactions", SectionTab<FinanceTab>[]> = {
+  budgets: [
+    { id: "budgets", label: "Budgets", icon: PiggyBank },
+    { id: "bills", label: "Bills", icon: Repeat },
+    { id: "categories", label: "Categories", icon: Tags },
+  ],
+  transactions: [{ id: "transactions", label: "Transactions", icon: Target }],
+}
 
-export default function FinancePage() {
+interface FinancePageProps {
+  section: "budgets" | "transactions"
+}
+
+export default function FinancePage({ section }: FinancePageProps) {
   const { theme } = useTheme()
-  // The tab lives in the URL (?tab=budgets) so links and the tutorial can open a
-  // specific tab
-  const [searchParams, setSearchParams] = useSearchParams()
-  const tabParam = searchParams.get("tab")
-  const activeTab: FinanceTab = TABS.some((tab) => tab.id === tabParam) ? (tabParam as FinanceTab) : "categories"
+  const tabs = SECTION_TABS[section]
+  const [activeTab, setActiveTab] = useTabParam(tabs.map((tab) => tab.id))
   const [accountId, setAccountId] = useState<number | null>(null)
 
   // Pending deletion - nothing is removed until the user confirms in the dialog
@@ -122,6 +130,11 @@ export default function FinancePage() {
       loadTransactions()
     }
   }, [filterTransactionType, filterTransactionCategory])
+
+  // Bills change budget amounts, so refresh budgets when coming back to them
+  useEffect(() => {
+    if (accountId && activeTab === "budgets") loadBudgets()
+  }, [activeTab])
 
   function showMessage(type: "success" | "error", text: string) {
     setMessage({ type, text })
@@ -332,11 +345,11 @@ export default function FinancePage() {
     try {
       const response = await budgetsApi.triggerRecurring(budget.id)
       const created = response.data?.created?.length || 0
-      showMessage("success", created === 0 ? "Everything is already captured for this period" : `Captured ${created} recurring transaction${created === 1 ? "" : "s"} for ${budget.name}`)
+      showMessage("success", created === 0 ? "Every bill is already captured this month" : `Captured ${created} bill${created === 1 ? "" : "s"} for ${budget.name}`)
       loadBudgets()
       loadTransactions()
     } catch {
-      showMessage("error", "Could not capture the recurring transactions")
+      showMessage("error", "Could not capture the bills")
     } finally {
       setTriggeringBudgetId(null)
     }
@@ -435,7 +448,7 @@ export default function FinancePage() {
       case "category":
         return `Are you sure you want to delete ${label}? Transactions and budgets using it will keep their history but lose the category.`
       case "budget":
-        return `Are you sure you want to delete ${label}? Its recurring items will no longer be triggerable. Transactions already captured are kept.`
+        return `Are you sure you want to delete ${label}? Its bills will be removed too. Transactions already captured are kept.`
       default:
         return `Are you sure you want to delete ${label}? This will update any budget it counted towards.`
     }
@@ -487,35 +500,15 @@ export default function FinancePage() {
 
   return (
     <div className="space-y-6 px-2 sm:px-4">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Finance Management</h1>
-        <p className="text-sm sm:text-base text-muted-foreground">Manage your categories, budgets, and transactions in one place</p>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((tab) => (
-          <Button
-            key={tab.id}
-            variant={activeTab === tab.id ? "default" : "outline"}
-            onClick={() => setSearchParams({ tab: tab.id }, { replace: true })}
-            className="flex items-center gap-2 text-xs sm:text-sm"
-            size="sm"
-          >
-            <div className={cn(
-              "h-5 w-5 rounded-full flex items-center justify-center text-xs font-bold",
-              activeTab === tab.id
-                ? "bg-white text-primary"
-                : theme === "light"
-                  ? "bg-[#6BAF92] text-white"
-                  : "bg-[#6BAF92] text-white"
-            )}>
-              {tab.step}
-            </div>
-            <span className="hidden sm:inline">{tab.label}</span>
-          </Button>
-        ))}
-      </div>
+      {section === "budgets" && (
+        <>
+          <div>
+            <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Budgets and bills</h1>
+            <p className={cn("text-sm sm:text-base", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Plan what you spend each month. Budgets with bills are sized from them.</p>
+          </div>
+          <SectionTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+        </>
+      )}
 
       {message && (
         <div className={cn("p-3 rounded-lg text-sm", message.type === "success" ? theme === "light" ? "bg-[#6BAF92]/20 text-[#6BAF92]" : "bg-[#6BAF92]/20 text-[#88B39B]" : "bg-red-500/20 text-red-400")}>
@@ -686,7 +679,7 @@ export default function FinancePage() {
                     <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Amount</label>
                     <Input type="number" step="0.01" placeholder="0.00" value={budgetForm.amount} onChange={(e) => setBudgetForm({ ...budgetForm, amount: e.target.value })} disabled={editingBudget?.amount_from_recurring} required />
                     <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                      {editingBudget?.amount_from_recurring ? "Calculated from this budget's recurring expenses" : "Replaced by the total of the recurring expenses once you add them"}
+                      {editingBudget?.amount_from_recurring ? "Set by this budget's bills" : "Replaced by the total of this budget's bills once you add any"}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -788,7 +781,7 @@ export default function FinancePage() {
                                 e.stopPropagation()
                                 handleTriggerBudgetRecurring(budget)
                               }}
-                              title="Capture all recurring transactions that are still due this period"
+                              title="Capture this month's bills that are still due"
                             >
                               <Repeat className="h-3 w-3 mr-1" />
                               {budget.recurring_due} due
@@ -805,12 +798,15 @@ export default function FinancePage() {
         </div>
       )}
 
+      {/* Bills Section */}
+      {activeTab === "bills" && <RecurringPage onChanged={loadBudgets} />}
+
       {/* Transactions Section */}
       {activeTab === "transactions" && (
         <div className="space-y-3 xs:space-y-4 sm:space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-tutorial="transactions-page">
             <div>
-              <h2 className={cn("text-lg sm:text-xl font-semibold tracking-tight", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Transactions</h2>
+              <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Transactions</h1>
               <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{count} transaction{count !== 1 ? "s" : ""}</p>
             </div>
             <div className="flex gap-2 w-full sm:w-auto">

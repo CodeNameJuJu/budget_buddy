@@ -90,7 +90,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
       await loadAll()
       onChanged()
     } catch (error) {
-      showMessage("error", error instanceof Error ? error.message : "Failed to add recurring transaction")
+      showMessage("error", error instanceof Error ? error.message : "Could not add the bill")
     }
   }
 
@@ -98,7 +98,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
     setTriggeringId(item.id)
     try {
       await recurringApi.trigger(item.id, { force: item.triggered_this_period })
-      showMessage("success", `Captured ${item.description} for this period`)
+      showMessage("success", `Captured ${item.description} for this month`)
       await loadAll()
       onChanged()
     } catch (error) {
@@ -113,7 +113,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
     try {
       const response = await budgetsApi.triggerRecurring(budget.id)
       const created = response.data?.created?.length || 0
-      showMessage("success", created === 0 ? "Everything is already captured for this period" : `Captured ${created} transaction${created === 1 ? "" : "s"}`)
+      showMessage("success", created === 0 ? "Every bill is already captured this month" : `Captured ${created} bill${created === 1 ? "" : "s"}`)
       await loadAll()
       onChanged()
     } catch (error) {
@@ -129,7 +129,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
       await loadAll()
       onChanged()
     } catch {
-      showMessage("error", "Failed to update recurring transaction")
+      showMessage("error", "Could not update the bill")
     }
   }
 
@@ -140,7 +140,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
       await loadAll()
       onChanged()
     } catch {
-      showMessage("error", "Failed to delete recurring transaction")
+      showMessage("error", "Could not delete the bill")
     }
   }
 
@@ -231,7 +231,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
         </div>
         <div className="sm:col-span-2 flex gap-2 justify-end">
           <Button type="button" variant="outline" size="sm" onClick={() => setShowRecurringForm(false)}>Cancel</Button>
-          <Button type="submit" size="sm">Save recurring</Button>
+          <Button type="submit" size="sm">Save bill</Button>
         </div>
       </form>
     )
@@ -263,10 +263,10 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
               variant={item.triggered_this_period ? "outline" : "default"}
               disabled={triggeringId !== null}
               onClick={() => handleTrigger(item)}
-              title={item.triggered_this_period ? "Capture again for this period" : "Capture this period's transaction"}
+              title={item.triggered_this_period ? "Capture again this month" : "Capture this month's payment"}
             >
               <Play className="h-3.5 w-3.5 mr-1" />
-              {item.triggered_this_period ? "Again" : "Trigger"}
+              {item.triggered_this_period ? "Again" : "Capture"}
             </Button>
           )}
           <Button variant="ghost" size="icon" className={mutedText} onClick={() => handleToggleActive(item)} title={item.is_active ? "Pause" : "Resume"}>
@@ -291,18 +291,18 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
             {dueCount > 0 && (
               <Button size="sm" disabled={triggeringId !== null} onClick={handleTriggerAll}>
                 <Play className="h-3.5 w-3.5 mr-1" />
-                Trigger all due ({dueCount})
+                Capture all due ({dueCount})
               </Button>
             )}
             <Button size="sm" variant="outline" onClick={() => setShowRecurringForm(!showRecurringForm)}>
               <Plus className="h-3.5 w-3.5 mr-1" />
-              Add recurring
+              Add a bill
             </Button>
           </div>
         </div>
         {showRecurringForm && renderRecurringForm()}
         {recurring.length === 0 && !showRecurringForm ? (
-          <p className={cn("text-center py-8", mutedText)}>No recurring transactions yet. Add the bills you pay every period so you can capture them with one click.</p>
+          <p className={cn("text-center py-8", mutedText)}>No bills yet. Add the fixed payments for this budget, such as rent or debit orders. Their total becomes the budget amount.</p>
         ) : (
           <div className="space-y-2">{recurring.map(renderRecurringItem)}</div>
         )}
@@ -331,7 +331,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
 
         <div className="flex gap-2 mb-4">
           {renderTabButton("transactions", "Transactions", transactions.length)}
-          {renderTabButton("recurring", "Recurring", recurring.length)}
+          {renderTabButton("recurring", "Bills", recurring.length)}
         </div>
 
         {message && (
@@ -349,8 +349,8 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
       <ConfirmDialog
         open={recurringToDelete !== null}
         onOpenChange={(open) => !open && setRecurringToDelete(null)}
-        title="Delete recurring transaction"
-        description="This removes the recurring template. Transactions already captured are kept."
+        title="Delete bill"
+        description="This removes the bill and lowers the budget. Payments already captured are kept."
         onConfirm={handleDeleteRecurring}
         confirmText="Delete"
         cancelText="Cancel"

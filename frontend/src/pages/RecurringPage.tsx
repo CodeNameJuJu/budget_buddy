@@ -1,16 +1,28 @@
 import { useEffect, useState } from "react"
-import { Repeat, Play, CheckCircle2, Pause, Trash2, PiggyBank } from "lucide-react"
+import { Repeat, Play, CheckCircle2, Pause, Trash2, PiggyBank, Plus } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import BudgetDetailModal from "@/components/budgets/BudgetDetailModal"
 import { accountsApi, budgetsApi, recurringApi, type Budget, type RecurringTransaction } from "@/lib/api"
 import { formatCurrency, formatDate, cn } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 
-export default function RecurringPage() {
+interface RecurringPageProps {
+  // Called after bills change, since bills set their budget's amount
+  onChanged?: () => void
+}
+
+const emptyBillForm = { description: "", amount: "", due_day: "", budget_id: "" }
+
+// Bills are recurring expenses stored against a budget. Shown as the Bills tab
+// of Budgets and bills.
+export default function RecurringPage({ onChanged }: RecurringPageProps) {
   const { theme } = useTheme()
+  const [showBillForm, setShowBillForm] = useState(false)
+  const [billForm, setBillForm] = useState(emptyBillForm)
   const [accountId, setAccountId] = useState<number | null>(null)
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [recurring, setRecurring] = useState<RecurringTransaction[]>([])
@@ -61,9 +73,33 @@ export default function RecurringPage() {
       setBudgets(budRes.data || [])
       setRecurring(recRes.data || [])
     } catch {
-      console.error("Failed to load recurring transactions")
+      showMessage("error", "Could not load your bills")
     } finally {
       setLoading(false)
+    }
+  }
+
+  function reload() {
+    loadData()
+    onChanged?.()
+  }
+
+  async function handleAddBill(e: React.FormEvent) {
+    e.preventDefault()
+    try {
+      await recurringApi.create({
+        budget_id: Number(billForm.budget_id),
+        amount: billForm.amount,
+        type: "expense",
+        description: billForm.description,
+        due_day: billForm.due_day ? Number(billForm.due_day) : undefined,
+      })
+      setBillForm(emptyBillForm)
+      setShowBillForm(false)
+      showMessage("success", "Bill added. Its budget amount now includes it.")
+      reload()
+    } catch (error) {
+      showMessage("error", error instanceof Error ? error.message : "Could not add the bill")
     }
   }
 
@@ -76,10 +112,10 @@ export default function RecurringPage() {
     setTriggeringId(item.id)
     try {
       await recurringApi.trigger(item.id, { force: item.triggered_this_period })
-      showMessage("success", `Captured ${item.description} for this period`)
-      loadData()
+      showMessage("success", `Captured ${item.description} for this month`)
+      reload()
     } catch (error) {
-      showMessage("error", error instanceof Error ? error.message : "Failed to trigger transaction")
+      showMessage("error", error instanceof Error ? error.message : "Could not capture the bill")
     } finally {
       setTriggeringId(null)
     }
@@ -92,9 +128,9 @@ export default function RecurringPage() {
       const results = await Promise.all(budgetIds.map((id) => budgetsApi.triggerRecurring(id)))
       const created = results.reduce((sum, r) => sum + (r.data?.created?.length || 0), 0)
       showMessage("success", `Captured ${created} transaction${created === 1 ? "" : "s"}`)
-      loadData()
+      reload()
     } catch (error) {
-      showMessage("error", error instanceof Error ? error.message : "Failed to trigger transactions")
+      showMessage("error", error instanceof Error ? error.message : "Could not capture the bills")
     } finally {
       setTriggeringId(null)
     }
@@ -103,9 +139,9 @@ export default function RecurringPage() {
   async function handleToggleActive(item: RecurringTransaction) {
     try {
       await recurringApi.update(item.id, { is_active: !item.is_active })
-      loadData()
+      reload()
     } catch {
-      showMessage("error", "Failed to update recurring transaction")
+      showMessage("error", "Could not update the bill")
     }
   }
 
@@ -113,10 +149,32 @@ export default function RecurringPage() {
     if (!recurringToDelete) return
     try {
       await recurringApi.delete(recurringToDelete)
-      loadData()
+      reload()
     } catch {
-      showMessage("error", "Failed to delete recurring transaction")
+      showMessage("error", "Could not delete the bill")
     }
+  }
+
+  function renderBillForm() {
+    return (
+      <Card className={cn("border", "glass-card")}>
+        <CardContent className="pt-6">
+          <form onSubmit={handleAddBill} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Input placeholder="e.g. Netflix" value={billForm.description} onChange={(e) => setBillForm({ ...billForm, description: e.target.value })} aria-label="Bill name" required />
+            <Input type="number" step="0.01" min="0.01" placeholder="Amount" value={billForm.amount} onChange={(e) => setBillForm({ ...billForm, amount: e.target.value })} aria-label="Monthly amount" required />
+            <Input type="number" min="1" max="31" placeholder="Day paid (optional)" value={billForm.due_day} onChange={(e) => setBillForm({ ...billForm, due_day: e.target.value })} aria-label="Day of the month it is paid" />
+            <select className="glass-input flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-sm" value={billForm.budget_id} onChange={(e) => setBillForm({ ...billForm, budget_id: e.target.value })} aria-label="Budget" required>
+              <option value="">Which budget?</option>
+              {budgets.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+            <div className="sm:col-span-2 lg:col-span-4 flex gap-2">
+              <Button type="submit" size="sm">Save bill</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setShowBillForm(false)}>Cancel</Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    )
   }
 
   function renderSummaryCard(title: string, value: string, subtitle: string) {
@@ -156,7 +214,7 @@ export default function RecurringPage() {
           {item.is_active && (
             <Button size="sm" variant={item.triggered_this_period ? "outline" : "default"} disabled={triggeringId !== null} onClick={() => handleTrigger(item)}>
               <Play className="h-3.5 w-3.5 mr-1" />
-              {item.triggered_this_period ? "Again" : "Trigger"}
+              {item.triggered_this_period ? "Again" : "Capture"}
             </Button>
           )}
           <Button variant="ghost" size="icon" className={mutedText} onClick={() => handleToggleActive(item)} title={item.is_active ? "Pause" : "Resume"}>
@@ -180,7 +238,7 @@ export default function RecurringPage() {
           <div>
             <CardTitle className={cn("text-base", strongText)}>{budget.name}</CardTitle>
             <p className={cn("text-xs mt-1", mutedText)}>
-              {budget.category?.name} · {budget.period} · {due === 0 ? "all captured" : `${due} due`}
+              {budget.category?.name} · {formatCurrency(budget.amount)} a {budget.period === "weekly" ? "week" : budget.period === "yearly" ? "year" : "month"} · {due === 0 ? "all captured" : `${due} due`}
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => setSelectedBudget(budget)}>
@@ -196,18 +254,26 @@ export default function RecurringPage() {
   return (
     <>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-tutorial="bills-page">
           <div>
-            <h1 className={cn("text-2xl font-bold tracking-tight", strongText)}>Recurring</h1>
-            <p className={mutedText}>Bills and subscriptions you capture once per budget period</p>
+            <h2 className={cn("text-lg sm:text-xl font-semibold", strongText)}>Bills</h2>
+            <p className={cn("text-xs sm:text-sm", mutedText)}>Fixed payments you capture once a month. A budget's amount is the total of its bills.</p>
           </div>
-          {dueItems.length > 0 && (
-            <Button disabled={triggeringId !== null} onClick={handleTriggerAllDue} className="hover:shadow-lg transition-all duration-300">
-              <Play className="h-4 w-4 mr-2" />
-              Trigger all due ({dueItems.length})
+          <div className="flex flex-col sm:flex-row gap-2">
+            {dueItems.length > 0 && (
+              <Button disabled={triggeringId !== null} onClick={handleTriggerAllDue} size="sm" className="hover:shadow-lg transition-all duration-300">
+                <Play className="h-4 w-4 mr-2" />
+                Capture all due ({dueItems.length})
+              </Button>
+            )}
+            <Button variant={dueItems.length > 0 ? "outline" : "default"} size="sm" onClick={() => setShowBillForm(!showBillForm)} disabled={budgets.length === 0}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add a bill
             </Button>
-          )}
+          </div>
         </div>
+
+        {showBillForm && renderBillForm()}
 
         {message && (
           <div className={cn("p-3 rounded-lg text-sm", message.type === "success" ? "bg-[#6BAF92]/20 text-[#6BAF92]" : "bg-red-500/20 text-red-400")}>
@@ -216,9 +282,9 @@ export default function RecurringPage() {
         )}
 
         <div className="grid gap-4 sm:grid-cols-3">
-          {renderSummaryCard("Still due", formatCurrency(dueTotal), `${dueItems.length} item${dueItems.length === 1 ? "" : "s"} not yet captured this period`)}
-          {renderSummaryCard("Per period", formatCurrency(activeTotal), `${recurring.filter((r) => r.is_active).length} active recurring item${recurring.filter((r) => r.is_active).length === 1 ? "" : "s"}`)}
-          {renderSummaryCard("Budgets", String(budgets.filter((b) => b.recurring_count > 0).length), "budgets with recurring items")}
+          {renderSummaryCard("Still due", formatCurrency(dueTotal), `${dueItems.length} bill${dueItems.length === 1 ? "" : "s"} not yet captured this month`)}
+          {renderSummaryCard("Each month", formatCurrency(activeTotal), `${recurring.filter((r) => r.is_active).length} active bill${recurring.filter((r) => r.is_active).length === 1 ? "" : "s"}`)}
+          {renderSummaryCard("Budgets", String(budgets.filter((b) => b.recurring_count > 0).length), "budgets with bills")}
         </div>
 
         {loading ? (
@@ -226,8 +292,12 @@ export default function RecurringPage() {
         ) : recurring.length === 0 ? (
           <div className="text-center py-16">
             <Repeat className={cn("h-12 w-12 mx-auto mb-4", mutedText)} />
-            <h2 className={cn("text-lg font-semibold mb-1", strongText)}>No recurring transactions yet</h2>
-            <p className={cn("text-sm", mutedText)}>Open a budget and add the bills you pay every period to capture them with one click.</p>
+            <h2 className={cn("text-lg font-semibold mb-1", strongText)}>No bills yet</h2>
+            <p className={cn("text-sm", mutedText)}>
+              {budgets.length === 0
+                ? "Create a budget first on the Budgets tab, then add the bills you pay from it."
+                : "Add rent, debit orders and subscriptions, then capture them each month with one click."}
+            </p>
           </div>
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">{budgets.map(renderBudgetGroup)}</div>
@@ -238,15 +308,15 @@ export default function RecurringPage() {
         <BudgetDetailModal
           budget={budgets.find((b) => b.id === selectedBudget.id) || selectedBudget}
           onClose={() => setSelectedBudget(null)}
-          onChanged={loadData}
+          onChanged={reload}
         />
       )}
 
       <ConfirmDialog
         open={recurringToDelete !== null}
         onOpenChange={(open) => !open && setRecurringToDelete(null)}
-        title="Delete recurring transaction"
-        description="This removes the recurring template. Transactions already captured are kept."
+        title="Delete bill"
+        description="This removes the bill and lowers its budget. Payments already captured are kept."
         onConfirm={handleDeleteRecurring}
         confirmText="Delete"
         cancelText="Cancel"

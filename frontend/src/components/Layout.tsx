@@ -4,11 +4,8 @@ import {
   LayoutDashboard,
   ArrowLeftRight,
   PiggyBank,
-  Tags,
-  Wallet,
   Landmark,
   BarChart3,
-  Bell,
   Users,
   Menu,
   X,
@@ -19,13 +16,10 @@ import {
   Moon,
   Sun,
   BookOpen,
-  Target,
   Sparkles,
   Star,
   TrendingUp,
   CheckCircle,
-  CreditCard,
-  Repeat,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -35,16 +29,21 @@ import { alertsApi, accountsApi, type Alert } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
 import { useTheme } from "@/contexts/ThemeContext"
 
+// Kept short on purpose: the monthly routine is plan (budgets and bills),
+// record (transactions), save, and review (insights)
 const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/finance", icon: Target, label: "Finance" },
-  { to: "/recurring", icon: Repeat, label: "Recurring" },
-  { to: "/savings", icon: Landmark, label: "Savings" },
-  { to: "/credits", icon: CreditCard, label: "Credits" },
-  { to: "/analytics", icon: BarChart3, label: "Analytics" },
-  { to: "/alerts", icon: Bell, label: "Alerts" },
+  { to: "/", icon: LayoutDashboard, label: "Home" },
+  { to: "/budgets", icon: PiggyBank, label: "Budgets and bills" },
+  { to: "/transactions", icon: ArrowLeftRight, label: "Transactions" },
+  { to: "/savings", icon: Landmark, label: "Savings and credit" },
+  { to: "/insights", icon: BarChart3, label: "Insights" },
+]
+
+// Less frequent destinations live in the profile menu
+const profileMenuItems = [
+  { to: "/profile", icon: User, label: "Profile and settings" },
   { to: "/partners", icon: Users, label: "Partners" },
-  { to: "/guide", icon: BookOpen, label: "User Guide" },
+  { to: "/guide", icon: BookOpen, label: "User guide" },
 ]
 
 export default function Layout() {
@@ -66,6 +65,11 @@ export default function Layout() {
       try {
         const accountResponse = await accountsApi.getMyAccount()
         if (accountResponse.data && accountResponse.data.length > 0) {
+          // New accounts go through the setup wizard before using the app
+          if (accountResponse.data[0].onboarding_completed_at === null) {
+            navigate("/setup", { replace: true })
+            return
+          }
           const accountId = accountResponse.data[0].id
           const alertsResponse = await alertsApi.list(accountId)
           const unreadCount = alertsResponse.data?.filter((a: Alert) => !a.is_read).length || 0
@@ -186,9 +190,10 @@ export default function Layout() {
     setProfileDropdownOpen(!profileDropdownOpen)
   }
 
-  const handleViewProfile = () => {
+  const handleProfileMenuItem = (to: string) => {
     setProfileDropdownOpen(false)
-    navigate('/profile')
+    closeSidebar()
+    navigate(to)
   }
 
   const handleLogout = async () => {
@@ -314,7 +319,7 @@ export default function Layout() {
                     "group-hover:scale-110 group-[.active]:bg-white/20"
                   )}>
                     <item.icon className="h-4 w-5 xs:h-5 xs:w-5" />
-                    {item.to === "/alerts" && unreadAlertCount > 0 && (
+                    {item.to === "/insights" && unreadAlertCount > 0 && (
                       <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs bg-red-500 hover:bg-red-600">
                         {unreadAlertCount > 9 ? '9+' : unreadAlertCount}
                       </Badge>
@@ -369,25 +374,28 @@ export default function Layout() {
               <div className={cn(
                 "glass-strong absolute bottom-full left-4 xs:left-5 lg:left-6 right-4 xs:right-5 lg:right-6 mb-2 rounded-xl overflow-hidden z-50"
               )}>
-                <button
-                  onClick={handleViewProfile}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200",
-                    theme === "light"
-                      ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24]"
-                      : "text-[#ABA9A2] hover:bg-white/10 hover:text-[#EDEBE6]"
-                  )}
-                >
-                  <User className="h-4 w-4" />
-                  <span className="font-medium">View Profile</span>
-                </button>
+                {profileMenuItems.map((item) => (
+                  <button
+                    key={item.to}
+                    onClick={() => handleProfileMenuItem(item.to)}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200",
+                      theme === "light"
+                        ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24]"
+                        : "text-[#ABA9A2] hover:bg-white/10 hover:text-[#EDEBE6]"
+                    )}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    <span className="font-medium">{item.label}</span>
+                  </button>
+                ))}
                 <div className={cn("border-t", "glass-divider")} />
                 <button
                   onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-4 py-3 text-left text-red-400 hover:bg-red-900/20 hover:text-red-300 transition-all duration-200"
                 >
                   <LogOut className="h-4 w-4" />
-                  <span className="font-medium">Logout</span>
+                  <span className="font-medium">Log out</span>
                 </button>
               </div>
             )}

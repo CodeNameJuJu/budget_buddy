@@ -1,6 +1,8 @@
 package types
 
 import (
+	"time"
+
 	"github.com/shopspring/decimal"
 	"github.com/uptrace/bun"
 )
@@ -18,6 +20,8 @@ type Account struct {
 	Timezone        *string          `json:"timezone,omitempty" bun:"timezone"`
 	BillingCycleDay *int             `json:"billing_cycle_day,omitempty" bun:"billing_cycle_day,default:25"`
 	SavingsBalance  *decimal.Decimal `json:"savings_balance,omitempty" bun:"savings_balance,type:numeric(12,2)"`
+	// Set once the setup wizard is completed or skipped
+	OnboardingCompletedAt *time.Time `json:"onboarding_completed_at" bun:"onboarding_completed_at"`
 
 	Timestamps
 }

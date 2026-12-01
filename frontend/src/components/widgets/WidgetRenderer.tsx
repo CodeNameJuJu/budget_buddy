@@ -14,12 +14,9 @@ interface Widget {
 }
 
 // Lazy load widget components to improve performance
-const WelcomeWidget = lazy(() => import("./WelcomeWidget"))
-const GettingStartedWidget = lazy(() => import("./GettingStartedWidget"))
 const BalanceWidget = lazy(() => import("./BalanceWidget"))
 const RecentTransactionsWidget = lazy(() => import("./RecentTransactionsWidget"))
 const BudgetProgressWidget = lazy(() => import("./BudgetProgressWidget"))
-const GoalsOverviewWidget = lazy(() => import("./GoalsOverviewWidget"))
 const SpendingTrendsWidget = lazy(() => import("./SpendingTrendsWidget"))
 const SavingsWithdrawalsWidget = lazy(() => import("./SavingsWithdrawalsWidget"))
 const AccountSummaryWidget = lazy(() => import("./AccountSummaryWidget"))
@@ -56,19 +53,7 @@ interface WidgetRendererProps {
 export default function WidgetRenderer({ widget, accountId }: WidgetRendererProps) {
   const renderWidget = () => {
     switch (widget.type) {
-      case "welcome":
-        return (
-          <Suspense fallback={<WidgetSkeleton title="Welcome" />}>
-            <WelcomeWidget />
-          </Suspense>
-        )
       
-      case "getting_started":
-        return (
-          <Suspense fallback={<WidgetSkeleton title="Getting Started" />}>
-            <GettingStartedWidget />
-          </Suspense>
-        )
       
       case "balance":
         return (
@@ -91,12 +76,6 @@ export default function WidgetRenderer({ widget, accountId }: WidgetRendererProp
           </Suspense>
         )
       
-      case "goals_overview":
-        return (
-          <Suspense fallback={<WidgetSkeleton title="Savings Goals" />}>
-            <GoalsOverviewWidget accountId={accountId} size={widget.size} />
-          </Suspense>
-        )
       
       case "spending_trends":
         return (

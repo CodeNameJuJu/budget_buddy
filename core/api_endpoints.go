@@ -14,6 +14,7 @@ import (
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/credits"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/dashboard"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/goals"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/onboarding"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/recurring"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/savings"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/tags"
@@ -67,6 +68,11 @@ func RegisterRoutes(r chi.Router) {
 			r.Get("/accounts/{id}", accounts.GETAccount)
 			r.Post("/accounts", accounts.POSTAccount)
 			r.Patch("/accounts/{id}", accounts.PATCHAccount)
+		})
+
+		/* ----------- ONBOARDING ----------- */
+		r.With(authHandler.AuthMiddleware).Group(func(r chi.Router) {
+			r.Post("/onboarding", onboarding.POSTOnboarding)
 		})
 
 		/* ----------- CATEGORIES ----------- */

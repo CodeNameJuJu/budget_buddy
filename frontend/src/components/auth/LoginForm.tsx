@@ -63,7 +63,7 @@ export const LoginForm: React.FC = () => {
     setIsLoading(true);
     try {
       await login(formData.email, formData.password, formData.rememberMe);
-      navigate('/dashboard');
+      navigate('/');
     } catch (error: any) {
       setErrors({ 
         email: error.message || 'Login failed',

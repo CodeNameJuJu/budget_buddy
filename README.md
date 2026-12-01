@@ -103,6 +103,7 @@ The UI will be available at `http://localhost:5173`. API requests are proxied to
 | `DELETE` | `/api/recurring-transactions/:id` | Delete recurring template |
 | `POST` | `/api/recurring-transactions/:id/trigger` | Capture this period's transaction for one template |
 | `GET` | `/api/dashboard/summary` | Dashboard summary |
+| `POST` | `/api/onboarding` | Save the setup wizard (payday, categories, bills, limits); empty lists skip setup |
 
 All list endpoints require `account_id` as a query parameter.
 
@@ -136,6 +137,21 @@ item is created, updated, moved or deleted, the budget amount is overwritten wit
 active recurring expenses (income items and paused items are excluded). While a budget has active
 recurring expenses, `amount_from_recurring` is `true` and any manually supplied amount on
 `PATCH /api/budgets/:id` is ignored. A budget without recurring expenses keeps its manual amount.
+
+## New users and navigation
+
+New accounts have no `onboarding_completed_at` and are sent to the setup wizard at `/setup`. It asks
+for the payday (billing day), lets the user pick starter categories, enter their fixed monthly bills
+and set limits for everyday spending, then saves it all in one call to `POST /api/onboarding`. Each
+expense category with bills becomes a monthly budget sized from its bills; one with only a limit
+becomes a budget of that amount. Skipping setup records the payday and nothing else. Accounts that
+already held data were marked as onboarded by migration `027`.
+
+The sidebar is kept to the monthly routine: Home, Budgets and bills (budgets, bills and categories
+tabs), Transactions, Savings and credit, and Insights (analytics and alerts). Profile, Partners and
+the user guide are in the profile menu. Tabs live in the URL (`?tab=bills`), and the old addresses
+(`/finance`, `/recurring`, `/credits`, `/analytics`, `/alerts`, ...) redirect to their new place.
+The dashboard hides its charts until the account has a transaction.
 
 ## Money totals and billing cycles
 

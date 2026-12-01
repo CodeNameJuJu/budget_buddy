@@ -80,7 +80,7 @@ export const RegisterForm: React.FC = () => {
         last_name: formData.lastName || undefined,
         timezone: timezone || undefined,
       });
-      navigate('/dashboard');
+      navigate('/');
     } catch (error: any) {
       setErrors({ 
         email: error.message || 'Registration failed',

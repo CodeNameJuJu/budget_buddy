@@ -193,18 +193,18 @@ export default function AlertsPage() {
     switch (alert.type) {
       case "budget_threshold":
       case "budget_exceeded":
-        actions.push({ label: "Adjust Budget", action: () => navigate("/finance") })
+        actions.push({ label: "Adjust budget", action: () => navigate("/budgets") })
         break
       case "goal_achieved":
       case "goal_milestone":
-        actions.push({ label: "View Goal", action: () => navigate("/savings") })
+        actions.push({ label: "View savings", action: () => navigate("/savings") })
         break
       case "unusual_transaction":
-        actions.push({ label: "View Transaction", action: () => navigate("/finance") })
+        actions.push({ label: "View transactions", action: () => navigate("/transactions") })
         break
       case "bill_reminder":
       case "bill_overdue":
-        actions.push({ label: "Pay Bill", action: () => navigate("/finance") })
+        actions.push({ label: "Capture bill", action: () => navigate("/budgets?tab=bills") })
         break
     }
 

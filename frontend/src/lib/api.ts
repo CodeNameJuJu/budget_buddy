@@ -149,6 +149,8 @@ export interface Account {
   billing_cycle_day?: number
   savings_balance?: string
   dashboard_layout?: string
+  // Null until the setup wizard is completed or skipped
+  onboarding_completed_at?: string | null
   created_date: string
 }
 
@@ -242,6 +244,18 @@ export const accountsApi = {
     patch<APIResponse<Account>>(`/accounts/${id}`, data),
   // Get the authenticated user's account
   getMyAccount: () => get<APIResponse<Account[]>>("/accounts/my"),
+}
+
+export interface OnboardingRequest {
+  billing_cycle_day: number
+  categories: { name: string; type: "income" | "expense"; colour?: string; limit?: string }[]
+  bills: { description: string; amount: string; due_day?: number; category: string }[]
+}
+
+// Onboarding API - saves the setup wizard; empty lists skip setup
+export const onboardingApi = {
+  complete: (data: OnboardingRequest) =>
+    post<APIResponse<{ categories: number; bills: number }>>("/onboarding", data),
 }
 
 // Dashboard Layout API
