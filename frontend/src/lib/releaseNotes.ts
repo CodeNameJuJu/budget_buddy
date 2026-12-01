@@ -13,6 +13,17 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.1",
+    date: "1 December 2026",
+    features: [
+      "Partners page shows everyone on your account, including who owns it",
+    ],
+    improvements: [
+      "Opening an edit or add form scrolls straight to it",
+    ],
+    fixes: [],
+  },
+  {
     version: "0.2.0",
     date: "1 December 2026",
     summary: "A guided start for new users, bills and income that do the maths for you, Safe to spend, a new alerts bell, phone notifications and much more.",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
 import { Banknote, CheckCircle2, Clock, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -310,6 +311,7 @@ export default function IncomePage() {
           </Button>
         </div>
         <FlashMessage message={message} />
+        {showForm && <ScrollIntoViewAnchor trigger={editingId ?? "new"} />}
         {showForm && renderForm()}
         {renderList()}
         <ConfirmDialog

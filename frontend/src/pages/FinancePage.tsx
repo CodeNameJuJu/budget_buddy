@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
 import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat, Banknote } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -577,6 +578,7 @@ export default function FinancePage({ section }: FinancePageProps) {
           </div>
 
           {/* Add/Edit category form */}
+          {showCategoryForm && <ScrollIntoViewAnchor trigger={editingCategory?.id ?? "new"} />}
           {showCategoryForm && (
             <Card className={cn("border", "glass-card")}>
               <CardHeader>
@@ -707,6 +709,7 @@ export default function FinancePage({ section }: FinancePageProps) {
           </div>
 
           {/* Add/Edit budget form */}
+          {showBudgetForm && <ScrollIntoViewAnchor trigger={editingBudget?.id ?? "new"} />}
           {showBudgetForm && (
             <Card className={cn("border hover:transition-all duration-200", "glass-card glass-hover")}>
               <CardHeader>
@@ -883,6 +886,7 @@ export default function FinancePage({ section }: FinancePageProps) {
           </div>
 
           {/* Advanced transaction form */}
+          {showTransactionForm && <ScrollIntoViewAnchor />}
           {showTransactionForm && (
             <Card>
               <CardHeader className="px-4 py-3 sm:px-6 sm:py-4">

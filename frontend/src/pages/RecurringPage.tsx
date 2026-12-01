@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
 import { Repeat, Play, CheckCircle2, Pause, Trash2, PiggyBank, Plus } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -274,6 +275,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
           </div>
         </div>
 
+        {showBillForm && <ScrollIntoViewAnchor />}
         {showBillForm && renderBillForm()}
 
         {message && (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
 import { UserPlus, Send, Clock, CheckCircle, XCircle, Users, Link as LinkIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,7 +10,12 @@ import { accountMergeApi, type AccountMergeToken } from "@/lib/api"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
 
-export default function AccountMerge() {
+interface AccountMergeProps {
+  // Called after this user joins a shared account
+  onJoined?: () => void
+}
+
+export default function AccountMerge({ onJoined }: AccountMergeProps) {
   const { theme } = useTheme()
   const [pendingTokens, setPendingTokens] = useState<AccountMergeToken[]>([])
   const [loading, setLoading] = useState(true)
@@ -73,6 +79,7 @@ export default function AccountMerge() {
       await accountMergeApi.accept({ token: token.token })
       setInfo("You now share an account with your partner.")
       await loadPendingTokens()
+      onJoined?.()
     } catch (err) {
       console.error("Failed to accept merge", err)
       setError(err instanceof Error ? err.message : "Could not join the shared account")
@@ -230,6 +237,7 @@ export default function AccountMerge() {
       )}
 
       {/* Create merge form */}
+      {showCreateForm && <ScrollIntoViewAnchor />}
       {showCreateForm && (
         <Card>
           <CardHeader>

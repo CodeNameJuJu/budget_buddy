@@ -255,6 +255,8 @@ export interface AccountMember {
   first_name?: string
   last_name?: string
   email: string
+  // Created the account, or took it over
+  is_owner: boolean
 }
 
 export interface SafeToSpend {

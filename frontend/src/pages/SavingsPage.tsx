@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
 import { FlashMessage } from "@/components/ui/flash-message"
 import { useFlashMessage } from "@/hooks/useFlashMessage"
 import {
@@ -594,6 +595,7 @@ export default function SavingsPage() {
       )}
 
       {/* New pot form */}
+      {showPotForm && <ScrollIntoViewAnchor trigger={editingPot?.id ?? "new"} />}
       {showPotForm && (
         <Card className={cn(
           "border",
