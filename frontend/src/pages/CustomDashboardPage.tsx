@@ -7,6 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
 import WidgetRenderer from "@/components/widgets/WidgetRenderer"
 import SafeToSpendCard from "@/components/SafeToSpendCard"
+import InstallAppCard from "@/components/InstallAppCard"
 import { accountsApi, dashboardApi, dashboardLayoutsApi, transactionsApi } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -448,6 +449,8 @@ export default function CustomDashboardPage() {
             </CardContent>
           </Card>
         )}
+
+        {!isCustomizing && <InstallAppCard />}
 
         {!isCustomizing && <SafeToSpendCard />}
 

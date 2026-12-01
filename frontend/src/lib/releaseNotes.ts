@@ -1,0 +1,112 @@
+// Release notes shown when the version number in the sidebar is clicked.
+// Add a new entry at the top for each release and bump APP_VERSION (and the
+// version in package.json) to match.
+
+export interface Release {
+  version: string
+  date: string
+  summary?: string
+  features: string[]
+  improvements: string[]
+  fixes: string[]
+}
+
+export const releases: Release[] = [
+  {
+    version: "0.2.0",
+    date: "1 December 2026",
+    summary: "A guided start for new users, bills and income that do the maths for you, Safe to spend, a new alerts bell, phone notifications and much more.",
+    features: [
+      "Setup wizard for new accounts: payday, take-home pay, starter categories, monthly bills and spending limits",
+      "Safe to spend on Home: what you can still spend before payday, and about how much a day",
+      "Regular income such as salaries, for you and your partner, recorded automatically on payday",
+      "Budgets are sized from their bills, so the total is worked out from what you actually pay",
+      "Bills tab: add bills, see what's due and capture them with one click",
+      "Alerts bell in the header: budgets running low or over, bills due or missed, payday and your month in review",
+      "Alert settings on your profile, including the budget warning percentage and how early bill reminders come",
+      "Install the app on your phone from Home or the profile menu, and get alerts as notifications",
+      "Monthly history: how each pay month went, budget by budget, and what each bill cost over time",
+      "Category rules that file transactions automatically, for example \"Checkers\" goes to Groceries",
+      "Savings pots with a target date and the monthly amount needed to reach it",
+      "Your savings balance, and how much of it isn't in a pot yet",
+      "Upcoming bills on Home, by due date",
+      "Partner invites work before your partner has registered, and they can join your account instead of setting up their own",
+      "On a shared account, each transaction shows who added it",
+      "Download my data, and delete my account, from your profile",
+      "Privacy policy and terms of service",
+      "Short tour of the app, offered after setup and from the user guide",
+    ],
+    improvements: [
+      "Simpler menu: Home, Budgets and bills, Transactions, Savings and credit, and Insights",
+      "Home hides empty charts until you have transactions and shows how to get started",
+      "Transaction list pages through all your transactions instead of stopping at 50",
+      "Saving money into savings no longer counts as income or spending",
+      "Analytics works in your timezone and adds weekly and yearly budgets up correctly",
+      "Billing days of the 29th to 31st fall on the last day of shorter months",
+      "Error messages are shown when something can't be saved",
+      "The budget category list only offers expense categories",
+      "Today's date is filled in correctly just after midnight",
+      "Card content wraps to fit on small screens",
+      "User guide rewritten around the monthly routine",
+      "Savings goals are now savings pots with a target date",
+    ],
+    fixes: [
+      "Fixed alert switches not saving when turned off",
+      "Fixed the alert count not clearing after alerts were read",
+      "Fixed duplicate alerts",
+      "Fixed the alerts panel being cut off on phones",
+      "Fixed the savings balance not saving",
+      "Fixed edited pots not letting you clear the target",
+      "Fixed the upcoming bills widget always being empty",
+      "Fixed recurring items being lost when partners merged accounts",
+      "Fixed deleting a savings deposit or credit payment leaving its transaction behind",
+      "Fixed the transactions export cutting off at 50 rows and breaking on commas",
+      "Fixed quick add saving expenses as negative amounts",
+      "Fixed the checking or savings choice on transactions not being saved",
+      "Fixed budgets with no amount causing errors",
+      "Fixed blank terms of service and privacy policy pages",
+      "Security fixes so every action only ever reads or changes your own account",
+    ],
+  },
+  {
+    version: "0.1.0",
+    date: "Earlier",
+    features: [
+      "Added Credits feature to track credit and debt payoff progress",
+      "Credit pots with monthly payment setup and payoff forecast",
+      "Combined Finance page with Categories, Budgets, and Transactions",
+      "Budget transactions modal (click on budget cards to view transactions)",
+      "Added budget editing functionality",
+      "Added category editing with custom colour picker",
+      "Added savings pot editing with custom colour picker",
+      "Added category filter to transactions page",
+      "Added configurable billing cycle day",
+      "Clickable version number with release notes modal",
+      "Added default budgets and categories on account creation to help new users get started",
+    ],
+    improvements: [
+      "Mobile responsiveness improvements for FinancePage and AlertsPage",
+      "Moved export functionality to transactions page",
+      "Changed \"Advanced\" button to \"Add transaction\" with green styling",
+      "Removed quick add transaction for cleaner UI",
+      "Updated transactions to default to current billing cycle",
+      "Updated analytics to use billing cycle instead of calendar month",
+      "Moved User Guide to bottom of navigation list",
+      "Integrated alert preferences with backend API",
+      "Updated README and user guide with recent changes",
+    ],
+    fixes: [
+      "Fixed frequent logouts bug",
+      "Fixed profile switching bug",
+      "Fixed transactions filter not working",
+      "Fixed transaction form duplicate fields and added description",
+      "Fixed transaction form structure to match original TransactionsPage layout",
+      "Fixed budget card click functionality",
+      "Fixed verify email flow",
+      "Fixed account invite links",
+      "Fixed signup timezone and dashboard save",
+    ],
+  },
+]
+
+export const APP_VERSION = releases[0].version

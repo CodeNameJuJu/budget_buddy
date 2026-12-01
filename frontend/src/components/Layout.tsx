@@ -17,6 +17,7 @@ import {
   Sun,
   BookOpen,
   Shield,
+  Smartphone,
   Sparkles,
   Star,
   TrendingUp,
@@ -28,6 +29,9 @@ import TutorialOverlay from "@/components/tutorial/TutorialOverlay"
 import { useAuth } from "@/hooks"
 import { accountsApi } from "@/lib/api"
 import AlertsBell from "@/components/AlertsBell"
+import { APP_VERSION, releases } from "@/lib/releaseNotes"
+import InstallAppDialog from "@/components/InstallAppDialog"
+import { useInstallApp } from "@/lib/installApp"
 import { AlertsProvider } from "@/contexts/AlertsContext"
 import { Badge } from "@/components/ui/badge"
 import { useTheme } from "@/contexts/ThemeContext"
@@ -55,6 +59,8 @@ export default function Layout() {
   const [isClosing, setIsClosing] = useState(false)
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false)
   const [showReleaseNotes, setShowReleaseNotes] = useState(false)
+  const [showInstallSteps, setShowInstallSteps] = useState(false)
+  const installApp = useInstallApp()
   const sidebarRef = useRef<HTMLElement>(null)
   const profileDropdownRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
@@ -189,6 +195,12 @@ export default function Layout() {
     setProfileDropdownOpen(!profileDropdownOpen)
   }
 
+  // Opens the browser's install prompt, or the steps when there isn't one
+  const handleInstallApp = async () => {
+    setProfileDropdownOpen(false)
+    if (!(await installApp.promptInstall())) setShowInstallSteps(true)
+  }
+
   const handleProfileMenuItem = (to: string) => {
     setProfileDropdownOpen(false)
     closeSidebar()
@@ -209,6 +221,29 @@ export default function Layout() {
     if ('vibrate' in navigator) {
       navigator.vibrate(5)
     }
+  }
+
+  function renderReleaseSection(title: string, items: string[], Icon: typeof Star) {
+    if (items.length === 0) return null
+    const accent = theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
+    return (
+      <div className="rounded-xl p-4 border glass-card">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="p-1.5 rounded-md bg-[#6BAF92]/20">
+            <Icon className={cn("h-4 w-4", accent)} />
+          </div>
+          <h3 className="font-semibold text-lg">{title}</h3>
+        </div>
+        <ul className="space-y-2 text-sm">
+          {items.map((item) => (
+            <li key={item} className="flex items-start gap-2">
+              <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
   }
 
   return (
@@ -369,6 +404,20 @@ export default function Layout() {
               <div className={cn(
                 "glass-strong absolute bottom-full left-4 xs:left-5 lg:left-6 right-4 xs:right-5 lg:right-6 mb-2 rounded-xl overflow-hidden z-50"
               )}>
+                {!installApp.isInstalled && (
+                  <button
+                    onClick={handleInstallApp}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200",
+                      theme === "light"
+                        ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24]"
+                        : "text-[#ABA9A2] hover:bg-white/10 hover:text-[#EDEBE6]"
+                    )}
+                  >
+                    <Smartphone className="h-4 w-4" />
+                    <span className="font-medium">Install app</span>
+                  </button>
+                )}
                 {profileMenuItems.map((item) => (
                   <button
                     key={item.to}
@@ -404,7 +453,7 @@ export default function Layout() {
                   theme === "light" ? "text-[#6C7A73] hover:text-[#6BAF92]" : "text-[#ABA9A2] hover:text-[#88B39B]"
                 )}
               >
-                v0.1.0
+                v{APP_VERSION}
               </button>
             </div>
           </div>
@@ -477,6 +526,8 @@ export default function Layout() {
         </div>
       </main>
 
+      <InstallAppDialog open={showInstallSteps} onOpenChange={setShowInstallSteps} />
+
       {/* Tutorial Overlay */}
       <TutorialOverlay />
 
@@ -498,14 +549,14 @@ export default function Layout() {
                   </div>
                   <div>
                     <h2 className={cn("text-xl font-bold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-                      What's New
+                      What's new
                     </h2>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge className={cn("text-xs", theme === "light" ? "bg-[#6BAF92] text-white" : "bg-[#6BAF92] text-white")}>
-                        v0.1.0
+                        v{APP_VERSION}
                       </Badge>
                       <span className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                        Latest Release
+                        Latest release
                       </span>
                     </div>
                   </div>
@@ -521,166 +572,21 @@ export default function Layout() {
               </div>
 
               <div className={cn("space-y-6", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-                {/* New Features */}
-                <div className={cn(
-                  "rounded-xl p-4 border",
-                  "glass-card"
-                )}>
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className={cn("p-1.5 rounded-md", "bg-[#6BAF92]/20")}>
-                      <Star className={cn("h-4 w-4", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-                    </div>
-                    <h3 className="font-semibold text-lg">New Features</h3>
+                {releases.map((release, index) => (
+                  <div key={release.version} className="space-y-4">
+                    {index > 0 && (
+                      <h3 className={cn("text-sm font-semibold pt-2 border-t glass-divider", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                        v{release.version} · {release.date}
+                      </h3>
+                    )}
+                    {index === 0 && release.summary && (
+                      <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{release.date}. {release.summary}</p>
+                    )}
+                    {renderReleaseSection("New features", release.features, Star)}
+                    {renderReleaseSection("Improvements", release.improvements, TrendingUp)}
+                    {renderReleaseSection("Bug fixes", release.fixes, CheckCircle)}
                   </div>
-                  <ul className="space-y-2 text-sm">
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Added Credits feature to track credit and debt payoff progress</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Credit pots with monthly payment setup and payoff forecast</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Combined Finance page with Categories, Budgets, and Transactions</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Budget transactions modal (click on budget cards to view transactions)</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Added budget editing functionality</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Added category editing with custom color picker</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Added savings pot editing with custom color picker</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Added category filter to transactions page</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Added configurable billing cycle day</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Clickable version number with release notes modal</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Added default budgets and categories on account creation to help new users get started</span>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* Improvements */}
-                <div className={cn(
-                  "rounded-xl p-4 border",
-                  "glass-card"
-                )}>
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className={cn("p-1.5 rounded-md", "bg-[#D9B44A]/20")}>
-                      <TrendingUp className={cn("h-4 w-4", theme === "light" ? "text-[#D9B44A]" : "text-[#C9A24A]")} />
-                    </div>
-                    <h3 className="font-semibold text-lg">Improvements</h3>
-                  </div>
-                  <ul className="space-y-2 text-sm">
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Mobile responsiveness improvements for FinancePage and AlertsPage</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Moved export functionality to transactions page</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Changed "Advanced" button to "Add transaction" with green styling</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Removed quick add transaction for cleaner UI</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Updated transactions to default to current billing cycle</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Updated analytics to use billing cycle instead of calendar month</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Moved User Guide to bottom of navigation list</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Integrated alert preferences with backend API</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#D9B44A]" : "bg-[#C9A24A]")} />
-                      <span>Updated README and user guide with recent changes</span>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* Bug Fixes */}
-                <div className={cn(
-                  "rounded-xl p-4 border",
-                  "glass-card"
-                )}>
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className={cn("p-1.5 rounded-md", "bg-[#6BAF92]/20")}>
-                      <CheckCircle className={cn("h-4 w-4", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-                    </div>
-                    <h3 className="font-semibold text-lg">Bug Fixes</h3>
-                  </div>
-                  <ul className="space-y-2 text-sm">
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed frequent logouts bug</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed profile switching bug</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed transactions filter not working</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed transaction form duplicate fields and added description</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed transaction form structure to match original TransactionsPage layout</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed budget card click functionality</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed verify email flow</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed account invite links</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <div className={cn("w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0", theme === "light" ? "bg-[#6BAF92]" : "bg-[#88B39B]")} />
-                      <span>Fixed signup timezone and dashboard save</span>
-                    </li>
-                  </ul>
-                </div>
+                ))}
               </div>
             </div>
           </div>
