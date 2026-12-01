@@ -426,7 +426,7 @@ export default function BudgetsPage() {
                   className="flex flex-row items-start justify-between pb-2 cursor-pointer"
                   onClick={() => handleBudgetClick(budget)}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <div className={cn(
                       "p-2 rounded-lg text-white transition-colors duration-200",
                       remaining >= 0
@@ -442,20 +442,7 @@ export default function BudgetsPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex gap-1 items-center" onClick={(e) => e.stopPropagation()}>
-                    {budget.recurring_due > 0 && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className={cn("h-7 px-2 text-xs -mt-1", theme === "light" ? "border-[#D9B44A] text-[#8A6D1F] hover:bg-[#D9B44A]/20" : "border-[#C9A24A] text-[#C9A24A] hover:bg-[#C9A24A]/20")}
-                        disabled={triggeringBudgetId !== null}
-                        onClick={() => handleTriggerBudgetRecurring(budget)}
-                        title="Capture all recurring transactions that are still due this period"
-                      >
-                        <Repeat className="h-3 w-3 mr-1" />
-                        {budget.recurring_due} due
-                      </Button>
-                    )}
+                  <div className="flex gap-1 items-center flex-shrink-0" onClick={(e) => e.stopPropagation()}>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -505,12 +492,30 @@ export default function BudgetsPage() {
                     </div>
                   </div>
                   {budget.recurring_count > 0 && (
-                    <p className={cn("text-xs flex items-center gap-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                      <Repeat className="h-3 w-3" />
-                      {budget.recurring_due === 0
-                        ? `All ${budget.recurring_count} recurring captured`
-                        : `${budget.recurring_count - budget.recurring_due} of ${budget.recurring_count} recurring captured`}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className={cn("text-xs flex items-center gap-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                        <Repeat className="h-3 w-3" />
+                        {budget.recurring_due === 0
+                          ? `All ${budget.recurring_count} recurring captured`
+                          : `${budget.recurring_count - budget.recurring_due} of ${budget.recurring_count} recurring captured`}
+                      </p>
+                      {budget.recurring_due > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={cn("h-7 px-2 text-xs flex-shrink-0", theme === "light" ? "border-[#D9B44A] text-[#8A6D1F] hover:bg-[#D9B44A]/20" : "border-[#C9A24A] text-[#C9A24A] hover:bg-[#C9A24A]/20")}
+                          disabled={triggeringBudgetId !== null}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleTriggerBudgetRecurring(budget)
+                          }}
+                          title="Capture all recurring transactions that are still due this period"
+                        >
+                          <Repeat className="h-3 w-3 mr-1" />
+                          {budget.recurring_due} due
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </CardContent>
               </Card>
