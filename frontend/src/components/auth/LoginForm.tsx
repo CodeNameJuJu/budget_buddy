@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getReturnPath } from '@/lib/authRedirect';
 import { useAuth } from '../../hooks';
 import { useTheme } from '../../contexts/ThemeContext';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,7 @@ export const LoginForm: React.FC = () => {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { theme } = useTheme();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -63,7 +65,7 @@ export const LoginForm: React.FC = () => {
     setIsLoading(true);
     try {
       await login(formData.email, formData.password, formData.rememberMe);
-      navigate('/');
+      navigate(getReturnPath(location), { replace: true });
     } catch (error: any) {
       setErrors({ 
         email: error.message || 'Login failed',
@@ -101,7 +103,7 @@ export const LoginForm: React.FC = () => {
             theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
           )}>
             Or{' '}
-            <Link to="/register" className={cn(
+            <Link to="/register" state={location.state} className={cn(
               "font-medium hover:underline",
               theme === "light" ? "text-[#6BAF92] hover:text-[#5E9C7E]" : "text-[#A8D5BA] hover:text-[#6BAF92]"
             )}>

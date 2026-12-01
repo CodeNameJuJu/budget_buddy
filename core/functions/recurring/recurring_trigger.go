@@ -134,13 +134,12 @@ func triggerItems(accountID int64, items []types.RecurringTransaction, req Trigg
 			continue
 		}
 
-		budgetID := item.BudgetID
 		recurringID := item.ID
 		description := item.Description
 		transaction := types.Transaction{
 			AccountID:              accountID,
 			CategoryID:             item.CategoryID,
-			BudgetID:               &budgetID,
+			BudgetID:               item.BudgetID,
 			RecurringTransactionID: &recurringID,
 			Amount:                 item.Amount,
 			Type:                   item.Type,

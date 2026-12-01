@@ -20,6 +20,8 @@ type PATCHRecurringTransactionRequest struct {
 	Notes       *string `json:"notes,omitempty"`
 	DueDay      *int    `json:"due_day,omitempty"`
 	IsActive    *bool   `json:"is_active,omitempty"`
+	// Income only
+	EarnerUserID *int64 `json:"earner_user_id,omitempty"`
 }
 
 func PATCHRecurringTransaction(w http.ResponseWriter, r *http.Request) {
@@ -49,20 +51,48 @@ func PATCHRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 	item := &items[0]
 	previousBudgetID := item.BudgetID
 
+	isIncome := item.Type == "income"
+	// A bill and an income are stored differently (only bills have a budget),
+	// so an item cannot switch between them
+	if req.Type != nil && *req.Type != item.Type {
+		helpers.RespondError(w, http.StatusBadRequest, "A bill cannot become income or the other way around; delete it and add it again")
+		return
+	}
+
 	if req.BudgetID != nil {
+		if isIncome {
+			helpers.RespondError(w, http.StatusBadRequest, "income does not belong to a budget")
+			return
+		}
 		budgets, _, err := db.QueryBudgets(accountID, req.BudgetID)
 		if err != nil || len(budgets) == 0 {
 			helpers.RespondError(w, http.StatusNotFound, "Budget not found")
 			return
 		}
-		item.BudgetID = *req.BudgetID
+		item.BudgetID = req.BudgetID
 	}
 	if req.CategoryID != nil {
-		if owned, err := db.CategoryBelongsToAccount(*req.CategoryID, accountID); err != nil || !owned {
+		if isIncome {
+			if message := validateIncomeLinks(accountID, req.CategoryID, nil); message != "" {
+				helpers.RespondError(w, http.StatusBadRequest, message)
+				return
+			}
+		} else if owned, err := db.CategoryBelongsToAccount(*req.CategoryID, accountID); err != nil || !owned {
 			helpers.RespondError(w, http.StatusBadRequest, "Category not found")
 			return
 		}
 		item.CategoryID = req.CategoryID
+	}
+	if req.EarnerUserID != nil {
+		if !isIncome {
+			helpers.RespondError(w, http.StatusBadRequest, "earner_user_id only applies to income")
+			return
+		}
+		if message := validateIncomeLinks(accountID, nil, req.EarnerUserID); message != "" {
+			helpers.RespondError(w, http.StatusBadRequest, message)
+			return
+		}
+		item.EarnerUserID = req.EarnerUserID
 	}
 	if req.Amount != nil {
 		amount, err := decimal.NewFromString(*req.Amount)
@@ -71,13 +101,6 @@ func PATCHRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		item.Amount = amount
-	}
-	if req.Type != nil {
-		if *req.Type != "income" && *req.Type != "expense" {
-			helpers.RespondError(w, http.StatusBadRequest, "type must be 'income' or 'expense'")
-			return
-		}
-		item.Type = *req.Type
 	}
 	if req.Description != nil {
 		if *req.Description == "" {
@@ -90,7 +113,10 @@ func PATCHRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 		item.Notes = req.Notes
 	}
 	if req.DueDay != nil {
-		if *req.DueDay == 0 {
+		if *req.DueDay == 0 && isIncome {
+			helpers.RespondError(w, http.StatusBadRequest, "income needs a pay day")
+			return
+		} else if *req.DueDay == 0 {
 			item.DueDay = nil
 		} else if *req.DueDay < 1 || *req.DueDay > 31 {
 			helpers.RespondError(w, http.StatusBadRequest, "due_day must be between 1 and 31")
@@ -109,7 +135,7 @@ func PATCHRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Moving an item between budgets changes the total of both
-	for _, budgetID := range []int64{previousBudgetID, item.BudgetID} {
+	for _, budgetID := range []*int64{previousBudgetID, item.BudgetID} {
 		if err := db.RecalculateBudgetAmount(budgetID); err != nil {
 			helpers.RespondError(w, http.StatusInternalServerError, "Could not recalculate budget amount")
 			return

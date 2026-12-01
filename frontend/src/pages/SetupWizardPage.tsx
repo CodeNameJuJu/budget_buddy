@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowLeft, ArrowRight, Check, CalendarDays, Plus, Receipt, Tags, Target, Trash2, Sparkles } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, CalendarDays, Plus, Receipt, Tags, Target, Trash2, Sparkles, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { accountsApi, onboardingApi, type OnboardingRequest } from "@/lib/api"
+import { accountMergeApi, accountsApi, onboardingApi, type AccountMergeToken, type OnboardingRequest } from "@/lib/api"
 import { customCategoryColour, suggestedCategories } from "@/lib/onboardingSuggestions"
 import { tourSteps } from "@/lib/tutorialSteps"
 import { useTutorial } from "@/contexts/TutorialContext"
@@ -64,6 +64,11 @@ export default function SetupWizardPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [billingDay, setBillingDay] = useState(25)
+  const [takeHomePay, setTakeHomePay] = useState("")
+  const [isAlreadyPaid, setIsAlreadyPaid] = useState(true)
+  // A partner's invite waiting for this user; joining replaces setup
+  const [invite, setInvite] = useState<AccountMergeToken | null>(null)
+  const [isJoining, setIsJoining] = useState(false)
   const [chosen, setChosen] = useState<ChosenCategory[]>([])
   const [customName, setCustomName] = useState("")
   const [customType, setCustomType] = useState<"income" | "expense">("expense")
@@ -92,6 +97,9 @@ export default function SetupWizardPage() {
         if (account?.onboarding_completed_at) navigate("/", { replace: true })
         if (account?.billing_cycle_day) setBillingDay(account.billing_cycle_day)
       })
+      .catch(() => undefined)
+    accountMergeApi.getPending()
+      .then((response) => setInvite(response.data?.[0] || null))
       .catch(() => undefined)
   }, [])
 
@@ -177,6 +185,7 @@ export default function SetupWizardPage() {
   function buildRequest(): OnboardingRequest {
     return {
       billing_cycle_day: billingDay,
+      income: toAmount(takeHomePay) > 0 ? { amount: takeHomePay, already_paid: isAlreadyPaid } : undefined,
       categories: chosen.map((c) => ({
         name: c.name,
         type: c.type,
@@ -217,6 +226,22 @@ export default function SetupWizardPage() {
 
   function handleSkip() {
     submit({ billing_cycle_day: billingDay, categories: [], bills: [] }, () => navigate("/", { replace: true }))
+  }
+
+  // Joining moves this (still empty) account into the partner's shared account,
+  // which is already set up
+  async function handleJoinPartner() {
+    if (!invite) return
+    setIsJoining(true)
+    setError(null)
+    try {
+      await accountMergeApi.accept({ token: invite.token })
+      navigate("/", { replace: true })
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Could not join the shared account. Please try again.")
+    } finally {
+      setIsJoining(false)
+    }
   }
 
   function handleStartTour() {
@@ -266,7 +291,7 @@ export default function SetupWizardPage() {
   function renderPayday() {
     return (
       <div className="space-y-6">
-        {renderStepHeader("When does your month start?", "Most people choose their payday. Your budgets reset on this day every month.")}
+        {renderStepHeader("When do you get paid?", "Your month starts on payday, and your budgets reset on this day every month.")}
         <div className="space-y-2">
           <label htmlFor="billing-day" className={cn("text-sm font-medium", mutedText)}>My month starts on the</label>
           <select
@@ -281,6 +306,26 @@ export default function SetupWizardPage() {
           </select>
           {billingDay >= 29 && (
             <p className={cn("text-xs", mutedText)}>In shorter months your budgets reset on the last day of the month instead.</p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="take-home-pay" className={cn("text-sm font-medium", mutedText)}>How much do you take home each month? (optional)</label>
+          <Input
+            id="take-home-pay"
+            className="sm:w-64"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="e.g. 25000"
+            value={takeHomePay}
+            onChange={(e) => setTakeHomePay(e.target.value)}
+          />
+          <p className={cn("text-xs", mutedText)}>We record it for you every payday, so you never have to add your salary by hand.</p>
+          {toAmount(takeHomePay) > 0 && (
+            <label className={cn("flex items-center gap-2 text-sm", mutedText)}>
+              <input type="checkbox" checked={isAlreadyPaid} onChange={(e) => setIsAlreadyPaid(e.target.checked)} />
+              I've already been paid this month
+            </label>
           )}
         </div>
       </div>
@@ -469,6 +514,7 @@ export default function SetupWizardPage() {
         {renderStepHeader("Ready to go", "This is what we'll set up for you. Everything can be changed later.")}
         <div className="glass-divider divide-y rounded-xl border px-4">
           {renderSummaryRow("Month starts on", `the ${ordinal(billingDay)}`)}
+          {toAmount(takeHomePay) > 0 && renderSummaryRow("Take-home pay each month", formatCurrency(toAmount(takeHomePay)))}
           {renderSummaryRow("Categories", String(chosen.length))}
           {renderSummaryRow("Bills", String(completeBills.length))}
           {renderSummaryRow("Budgets", String(budgetCount))}
@@ -496,6 +542,27 @@ export default function SetupWizardPage() {
         <div className="flex flex-col sm:flex-row gap-2 justify-center">
           <Button onClick={handleStartTour}>Show me around</Button>
           <Button variant="outline" onClick={() => navigate("/", { replace: true })}>Go to my dashboard</Button>
+        </div>
+      </div>
+    )
+  }
+
+  function renderInvite(pendingInvite: AccountMergeToken) {
+    return (
+      <div className="space-y-6 text-center py-4">
+        <div className="mx-auto h-14 w-14 rounded-full bg-[#6BAF92] text-white flex items-center justify-center">
+          <Users className="h-7 w-7" />
+        </div>
+        <div className="space-y-2">
+          <h2 className={cn("text-2xl font-semibold", strongText)}>You've been invited</h2>
+          <p className={cn("text-sm", mutedText)}>
+            {pendingInvite.from_email} has invited you to share their budget. Join to see and manage the same budgets, bills and transactions together.
+          </p>
+        </div>
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+        <div className="flex flex-col sm:flex-row gap-2 justify-center">
+          <Button onClick={handleJoinPartner} disabled={isJoining}>{isJoining ? "Joining..." : "Join their account"}</Button>
+          <Button variant="outline" onClick={() => setInvite(null)} disabled={isJoining}>Set up my own instead</Button>
         </div>
       </div>
     )
@@ -541,13 +608,13 @@ export default function SetupWizardPage() {
         <div className="glass-card w-full max-w-2xl space-y-6 p-5 sm:p-8">
           <div className="flex items-center justify-between gap-4">
             <span className={cn("brand-name text-xl", accentText)}>Bêre Bietjie</span>
-            {!isFinished && (
+            {!isFinished && !invite && (
               <button type="button" onClick={handleSkip} disabled={isSubmitting} className={cn("text-sm hover:underline", mutedText)}>
                 Skip setup
               </button>
             )}
           </div>
-          {isFinished ? renderFinished() : (
+          {invite && !isFinished ? renderInvite(invite) : isFinished ? renderFinished() : (
             <>
               {renderProgress()}
               {renderStep()}

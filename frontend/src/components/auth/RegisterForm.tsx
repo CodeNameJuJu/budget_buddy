@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getReturnPath } from '@/lib/authRedirect';
 import { useAuth } from '../../hooks';
 import { useTheme } from '../../contexts/ThemeContext';
 import { cn } from '@/lib/utils';
@@ -27,6 +28,7 @@ export const RegisterForm: React.FC = () => {
 
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { theme } = useTheme();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -80,7 +82,7 @@ export const RegisterForm: React.FC = () => {
         last_name: formData.lastName || undefined,
         timezone: timezone || undefined,
       });
-      navigate('/');
+      navigate(getReturnPath(location), { replace: true });
     } catch (error: any) {
       setErrors({ 
         email: error.message || 'Registration failed',
@@ -118,7 +120,7 @@ export const RegisterForm: React.FC = () => {
             theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
           )}>
             Already have an account?{' '}
-            <Link to="/login" className={cn(
+            <Link to="/login" state={location.state} className={cn(
               "font-medium hover:underline",
               theme === "light" ? "text-[#6BAF92] hover:text-[#5E9C7E]" : "text-[#A8D5BA] hover:text-[#6BAF92]"
             )}>

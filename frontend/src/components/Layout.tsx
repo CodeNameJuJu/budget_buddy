@@ -66,7 +66,8 @@ export default function Layout() {
         const accountResponse = await accountsApi.getMyAccount()
         if (accountResponse.data && accountResponse.data.length > 0) {
           // New accounts go through the setup wizard before using the app
-          if (accountResponse.data[0].onboarding_completed_at === null) {
+          // except when opening a partner invite, which joins an existing account
+          if (accountResponse.data[0].onboarding_completed_at === null && location.pathname !== "/partners") {
             navigate("/setup", { replace: true })
             return
           }

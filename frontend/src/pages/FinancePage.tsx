@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat } from "lucide-react"
+import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat, Banknote } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import BudgetDetailModal from "@/components/budgets/BudgetDetailModal"
 import SectionTabs, { type SectionTab } from "@/components/SectionTabs"
 import RecurringPage from "@/pages/RecurringPage"
+import IncomePage from "@/pages/IncomePage"
 import { useTabParam } from "@/hooks/useTabParam"
 import {
   transactionsApi,
@@ -38,7 +39,7 @@ const COLOUR_OPTIONS = [
 
 const EXPORT_ROW_LIMIT = 10000
 
-type FinanceTab = "budgets" | "bills" | "categories" | "transactions"
+type FinanceTab = "budgets" | "bills" | "income" | "categories" | "transactions"
 
 // The budgets section groups everything about planning; transactions is a page
 // of its own
@@ -46,6 +47,7 @@ const SECTION_TABS: Record<"budgets" | "transactions", SectionTab<FinanceTab>[]>
   budgets: [
     { id: "budgets", label: "Budgets", icon: PiggyBank },
     { id: "bills", label: "Bills", icon: Repeat },
+    { id: "income", label: "Income", icon: Banknote },
     { id: "categories", label: "Categories", icon: Tags },
   ],
   transactions: [{ id: "transactions", label: "Transactions", icon: Target }],
@@ -504,7 +506,7 @@ export default function FinancePage({ section }: FinancePageProps) {
         <>
           <div>
             <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Budgets and bills</h1>
-            <p className={cn("text-sm sm:text-base", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Plan what you spend each month. Budgets with bills are sized from them.</p>
+            <p className={cn("text-sm sm:text-base", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Plan your month: what comes in, the bills that go out, and limits for the rest.</p>
           </div>
           <SectionTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
         </>
@@ -800,6 +802,9 @@ export default function FinancePage({ section }: FinancePageProps) {
 
       {/* Bills Section */}
       {activeTab === "bills" && <RecurringPage onChanged={loadBudgets} />}
+
+      {/* Income Section */}
+      {activeTab === "income" && <IncomePage />}
 
       {/* Transactions Section */}
       {activeTab === "transactions" && (

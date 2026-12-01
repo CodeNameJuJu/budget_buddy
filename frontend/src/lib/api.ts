@@ -206,7 +206,8 @@ export interface Budget {
 export interface RecurringTransaction {
   id: number
   account_id: number
-  budget_id: number
+  // Bills only; income has no budget
+  budget_id?: number
   category_id?: number
   amount: string
   type: "income" | "expense"
@@ -218,7 +219,29 @@ export interface RecurringTransaction {
   category?: Category
   triggered_this_period: boolean
   triggered_transaction?: Transaction
+  // Income only: whose income it is, and this month's pay date
+  earner_user_id?: number
+  pay_date?: string
   created_date: string
+}
+
+export interface AccountMember {
+  id: number
+  first_name?: string
+  last_name?: string
+  email: string
+}
+
+export interface SafeToSpend {
+  amount: string
+  income_received: string
+  spent: string
+  set_aside: string
+  per_day: string
+  days_left: number
+  cycle_start: string
+  next_cycle_start: string
+  expected_income: { description: string; amount: string; pay_date: string }[]
 }
 
 export interface TriggerRecurringResult {
@@ -244,12 +267,16 @@ export const accountsApi = {
     patch<APIResponse<Account>>(`/accounts/${id}`, data),
   // Get the authenticated user's account
   getMyAccount: () => get<APIResponse<Account[]>>("/accounts/my"),
+  // People who share the account (owner and partners)
+  members: () => get<APIResponse<AccountMember[]>>("/accounts/members"),
 }
 
 export interface OnboardingRequest {
   billing_cycle_day: number
   categories: { name: string; type: "income" | "expense"; colour?: string; limit?: string }[]
   bills: { description: string; amount: string; due_day?: number; category: string }[]
+  // Take-home pay, paid on the billing day
+  income?: { amount: string; already_paid: boolean }
 }
 
 // Onboarding API - saves the setup wizard; empty lists skip setup
@@ -338,13 +365,16 @@ export const recurringApi = {
     return get<APIResponse<RecurringTransaction[]>>("/recurring-transactions", query)
   },
   create: (data: {
-    budget_id: number
+    budget_id?: number
     category_id?: number
     amount: string
     type: "income" | "expense"
     description: string
     notes?: string
     due_day?: number
+    earner_user_id?: number
+    // Income only: record this month's payment now
+    record_this_month?: boolean
   }) => post<APIResponse<RecurringTransaction>>("/recurring-transactions", data),
   update: (id: number, data: Partial<Omit<RecurringTransaction, "id" | "budget" | "category">>) =>
     patch<APIResponse<RecurringTransaction>>(`/recurring-transactions/${id}`, data),
@@ -606,6 +636,8 @@ export const alertsApi = {
 
 // Dashboard API
 export const dashboardApi = {
+  // Money left to spend before payday after setting aside budgets and bills
+  safeToSpend: () => get<APIResponse<SafeToSpend>>("/dashboard/safe-to-spend"),
   summary: (_accountID: number, dateFrom?: string, dateTo?: string) => {
     const params: Record<string, string> = {}
     if (dateFrom) params.date_from = dateFrom
@@ -629,7 +661,8 @@ export interface AccountMergeToken {
   id: number
   from_user_id: number
   from_email: string
-  to_user_id: number
+  // Empty until accepted when the partner had not registered yet
+  to_user_id?: number | null
   to_email: string
   token: string
   status: "pending" | "accepted" | "expired"

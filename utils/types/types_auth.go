@@ -137,7 +137,7 @@ type AccountMergeToken struct {
 	ID         int        `json:"id" bun:"id,pk,autoincrement"`
 	FromUserID int        `json:"from_user_id" bun:"from_user_id"`
 	FromEmail  string     `json:"from_email" bun:"from_email"`
-	ToUserID   int        `json:"to_user_id" bun:"to_user_id"`
+	ToUserID   *int       `json:"to_user_id,omitempty" bun:"to_user_id"` // Set when the invite is accepted if the partner had not registered yet
 	ToEmail    string     `json:"to_email" bun:"to_email"`
 	Token      string     `json:"token" bun:"token"`
 	Status     string     `json:"status" bun:"status"` // 'pending', 'accepted', 'expired'

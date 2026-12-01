@@ -6,9 +6,9 @@ import { TutorialStep } from "@/contexts/TutorialContext"
 export const tourSteps: TutorialStep[] = [
   {
     id: "home",
-    title: "Home",
-    description: "Your month at a glance: your balance, how each budget is doing and your latest transactions. More appears here as you add transactions.",
-    target: "dashboard",
+    title: "Safe to spend",
+    description: "The money you can still spend before payday, after setting aside what's left in your budgets and bills. Below it: how each budget is doing and your latest transactions.",
+    target: "safe-to-spend",
     position: "bottom",
     route: "/",
   },
@@ -27,6 +27,14 @@ export const tourSteps: TutorialStep[] = [
     target: "bills-page",
     position: "bottom",
     route: "/budgets?tab=bills",
+  },
+  {
+    id: "income",
+    title: "Your income",
+    description: "Add your salary - and your partner's - once with its pay day. It's recorded for you automatically every month.",
+    target: "income-page",
+    position: "bottom",
+    route: "/budgets?tab=income",
   },
   {
     id: "transactions",

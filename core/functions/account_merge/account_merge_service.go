@@ -40,14 +40,9 @@ func (s *AccountMergeService) CreateMergeToken(userID int, partnerEmail string) 
 		return nil, fmt.Errorf("user not found: %w", err)
 	}
 
-	// Check if partner user exists
-	var partnerUser types.User
-	err = database.NewSelect().
-		Model(&partnerUser).
-		Where("email = ?", partnerEmail).
-		Scan(context.Background())
-	if err != nil {
-		return nil, fmt.Errorf("partner user not found: %w", err)
+	partnerEmail = strings.TrimSpace(partnerEmail)
+	if strings.EqualFold(partnerEmail, user.Email) {
+		return nil, fmt.Errorf("you cannot invite yourself")
 	}
 
 	userAccountID, err := db.GetAccountIDForUser(int64(userID))
@@ -55,13 +50,20 @@ func (s *AccountMergeService) CreateMergeToken(userID int, partnerEmail string) 
 		return nil, fmt.Errorf("user account not found: %w", err)
 	}
 
-	partnerAccountID, err := db.GetAccountIDForUser(int64(partnerUser.ID))
-	if err != nil {
-		return nil, fmt.Errorf("partner account not found: %w", err)
-	}
-
-	if userAccountID == partnerAccountID {
-		return nil, fmt.Errorf("users already share the same account")
+	// The partner may not have registered yet. The invite then waits for them
+	// and is linked to their user when they accept it. The reply is the same
+	// either way, so inviting cannot be used to find out who has an account.
+	var toUserID *int
+	var partnerUser types.User
+	err = database.NewSelect().
+		Model(&partnerUser).
+		Where("LOWER(email) = LOWER(?)", partnerEmail).
+		Scan(context.Background())
+	if err == nil {
+		if partnerAccountID, err := db.GetAccountIDForUser(int64(partnerUser.ID)); err == nil && partnerAccountID == userAccountID {
+			return nil, fmt.Errorf("you already share an account with this person")
+		}
+		toUserID = &partnerUser.ID
 	}
 
 	// Generate token
@@ -74,7 +76,7 @@ func (s *AccountMergeService) CreateMergeToken(userID int, partnerEmail string) 
 	mergeToken := &types.AccountMergeToken{
 		FromUserID: userID,
 		FromEmail:  user.Email,
-		ToUserID:   partnerUser.ID,
+		ToUserID:   toUserID,
 		ToEmail:    partnerEmail,
 		Token:      token,
 		Status:     "pending",
@@ -108,7 +110,7 @@ func (s *AccountMergeService) AcceptMerge(userID int, token string) error {
 	}
 
 	// Verify that the token is for this user
-	if mergeToken.ToUserID != userID {
+	if mergeToken.ToUserID != nil && *mergeToken.ToUserID != userID {
 		return fmt.Errorf("merge token is not for this user")
 	}
 
@@ -146,6 +148,7 @@ func (s *AccountMergeService) AcceptMerge(userID int, token string) error {
 		_, err = database.NewUpdate().
 			Model(&mergeToken).
 			Set("status = ?", "accepted").
+			Set("to_user_id = ?", userID).
 			Set("accepted_at = ?", now).
 			Where("id = ?", mergeToken.ID).
 			Exec(context.Background())
@@ -331,6 +334,7 @@ func (s *AccountMergeService) AcceptMerge(userID int, token string) error {
 		_, err = tx.NewUpdate().
 			Model(&mergeToken).
 			Set("status = ?", "accepted").
+			Set("to_user_id = ?", userID).
 			Set("accepted_at = ?", now).
 			Where("id = ?", mergeToken.ID).
 			Exec(ctx)
@@ -368,7 +372,7 @@ func (s *AccountMergeService) GetPendingMergeTokens(userID int) ([]types.Account
 	var tokens []types.AccountMergeToken
 	err = database.NewSelect().
 		Model(&tokens).
-		Where("to_email = ? AND status = ? AND expires_at > ?", user.Email, "pending", time.Now()).
+		Where("LOWER(to_email) = LOWER(?) AND status = ? AND expires_at > ?", user.Email, "pending", time.Now()).
 		Order("created_date DESC").
 		Scan(context.Background())
 

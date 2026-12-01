@@ -37,3 +37,28 @@ func CreditPotBelongsToAccount(potID int64, accountID int64) (bool, error) {
 func SavingsGoalBelongsToAccount(goalID int64, accountID int64) (bool, error) {
 	return recordBelongsToAccount((*types.SavingsGoal)(nil), goalID, accountID)
 }
+
+// CategoryTypeForAccount returns the type ("income" or "expense") of one of
+// the account's categories, or an error when the account has no such category.
+func CategoryTypeForAccount(categoryID int64, accountID int64) (string, error) {
+	var category types.Category
+	err := GetDb().NewSelect().
+		Model(&category).
+		Column("type").
+		Where("cat.id = ?", categoryID).
+		Where("cat.account_id = ?", accountID).
+		Where("cat.deleted_date IS NULL").
+		Scan(context.Background())
+	return category.Type, err
+}
+
+// UserBelongsToAccount reports whether a user is the owner or a partner on an
+// account, so an earner can only be someone who shares the account.
+func UserBelongsToAccount(userID int64, accountID int64) (bool, error) {
+	return GetDb().NewSelect().
+		Model((*types.Account)(nil)).
+		Where("a.id = ?", accountID).
+		Where("(a.user_id = ? OR ? = ANY(COALESCE(a.user_ids, ARRAY[]::BIGINT[])))", userID, userID).
+		Where("a.deleted_date IS NULL").
+		Exists(context.Background())
+}

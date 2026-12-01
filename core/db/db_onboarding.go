@@ -31,18 +31,30 @@ type OnboardingBill struct {
 	CategoryName string
 }
 
+// OnboardingIncome is the take-home pay entered on the payday step. It becomes
+// a recurring income paid on the billing day.
+type OnboardingIncome struct {
+	Amount decimal.Decimal
+	// Record this month's payment straight away, since the month starts on payday
+	AlreadyPaid bool
+}
+
 type OnboardingSetup struct {
 	BillingCycleDay int
 	Categories      []OnboardingCategory
 	Bills           []OnboardingBill
+	Income          *OnboardingIncome
 }
+
+// OnboardingIncomeCategory is the income category take-home pay is filed under
+const OnboardingIncomeCategory = "Salary"
 
 // CompleteOnboarding saves everything chosen in the setup wizard in one
 // database transaction: the billing day, the categories, a monthly budget for
 // each expense category that has bills or a limit, and the bills as recurring
 // items on those budgets. A budget with bills is sized from them, matching how
 // budget amounts are kept in sync with recurring expenses afterwards.
-func CompleteOnboarding(accountID int64, setup OnboardingSetup) error {
+func CompleteOnboarding(accountID int64, userID int64, setup OnboardingSetup) error {
 	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
 		// Claim the account first so a double submit cannot run twice
 		var claimedID int64
@@ -69,6 +81,7 @@ func CompleteOnboarding(accountID int64, setup OnboardingSetup) error {
 
 		_, loc := GetAccountBillingSettings(accountID)
 		periodStart, _ := CycleBounds(setup.BillingCycleDay, time.Now().In(loc))
+		var salaryCategoryID *int64
 
 		for _, item := range setup.Categories {
 			category := types.Category{
@@ -80,6 +93,9 @@ func CompleteOnboarding(accountID int64, setup OnboardingSetup) error {
 			}
 			if _, err := tx.NewInsert().Model(&category).Returning("*").Exec(ctx); err != nil {
 				return err
+			}
+			if item.Type == "income" && item.Name == OnboardingIncomeCategory {
+				salaryCategoryID = &category.ID
 			}
 
 			bills := billsByCategory[item.Name]
@@ -113,7 +129,7 @@ func CompleteOnboarding(accountID int64, setup OnboardingSetup) error {
 			for _, bill := range bills {
 				recurring := types.RecurringTransaction{
 					AccountID:   accountID,
-					BudgetID:    budget.ID,
+					BudgetID:    &budget.ID,
 					CategoryID:  &category.ID,
 					Amount:      bill.Amount,
 					Type:        "expense",
@@ -127,6 +143,43 @@ func CompleteOnboarding(accountID int64, setup OnboardingSetup) error {
 			}
 		}
 
-		return nil
+		if setup.Income == nil {
+			return nil
+		}
+		return createOnboardingIncome(ctx, tx, accountID, userID, setup, salaryCategoryID, periodStart)
 	})
+}
+
+// createOnboardingIncome saves take-home pay as a recurring income on the
+// billing day, filed under the Salary category (created if it was not picked)
+func createOnboardingIncome(ctx context.Context, tx bun.Tx, accountID int64, userID int64, setup OnboardingSetup, salaryCategoryID *int64, cycleStart time.Time) error {
+	if salaryCategoryID == nil {
+		category := types.Category{AccountID: accountID, Name: OnboardingIncomeCategory, Type: "income"}
+		if _, err := tx.NewInsert().Model(&category).Returning("*").Exec(ctx); err != nil {
+			return err
+		}
+		salaryCategoryID = &category.ID
+	}
+
+	payDay := setup.BillingCycleDay
+	income := types.RecurringTransaction{
+		AccountID:    accountID,
+		CategoryID:   salaryCategoryID,
+		Amount:       setup.Income.Amount,
+		Type:         "income",
+		Description:  OnboardingIncomeCategory,
+		DueDay:       &payDay,
+		IsActive:     true,
+		EarnerUserID: &userID,
+	}
+	if _, err := tx.NewInsert().Model(&income).Returning("*").Exec(ctx); err != nil {
+		return err
+	}
+
+	if !setup.Income.AlreadyPaid {
+		return nil
+	}
+	nextCycleStart := ShiftCycle(cycleStart, setup.BillingCycleDay, 1)
+	_, err := RecordIncomeForCycle(ctx, tx, income, cycleStart, cycleStart, nextCycleStart)
+	return err
 }

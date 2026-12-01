@@ -97,12 +97,14 @@ The UI will be available at `http://localhost:5173`. API requests are proxied to
 | `DELETE` | `/api/budgets/:id` | Delete budget |
 | `GET` | `/api/budgets/:id/transactions` | Transactions counted against the budget this period |
 | `POST` | `/api/budgets/:id/trigger-recurring` | Capture all recurring items still due this period |
-| `GET` | `/api/recurring-transactions` | List recurring templates (`budget_id`, `active_only` filters) |
-| `POST` | `/api/recurring-transactions` | Create recurring template |
+| `GET` | `/api/recurring-transactions` | List bills and recurring income (`budget_id`, `active_only` filters) |
+| `POST` | `/api/recurring-transactions` | Create a bill (`type: expense`, needs `budget_id`) or recurring income (`type: income`, needs an income `category_id` and `due_day`) |
 | `PATCH` | `/api/recurring-transactions/:id` | Update recurring template |
 | `DELETE` | `/api/recurring-transactions/:id` | Delete recurring template |
 | `POST` | `/api/recurring-transactions/:id/trigger` | Capture this period's transaction for one template |
 | `GET` | `/api/dashboard/summary` | Dashboard summary |
+| `GET` | `/api/dashboard/safe-to-spend` | Money left to spend before payday after budgets and bills |
+| `GET` | `/api/accounts/members` | People who share the account (owner and partners) |
 | `POST` | `/api/onboarding` | Save the setup wizard (payday, categories, bills, limits); empty lists skip setup |
 
 All list endpoints require `account_id` as a query parameter.
@@ -137,6 +139,31 @@ item is created, updated, moved or deleted, the budget amount is overwritten wit
 active recurring expenses (income items and paused items are excluded). While a budget has active
 recurring expenses, `amount_from_recurring` is `true` and any manually supplied amount on
 `PATCH /api/budgets/:id` is ignored. A budget without recurring expenses keeps its manual amount.
+
+## Recurring income
+
+Recurring income (a salary, a partner's salary, rent received) has no budget. It needs an income
+category and a pay day, and can name its earner on a shared account. On its pay day each month it is
+recorded as an income transaction automatically, by an hourly job in `main.go` and again whenever
+Safe to spend is loaded. Recording is idempotent per item and billing cycle (an advisory lock plus a
+check for an existing payment), and a payment the user deleted is not added back. Pay days before
+the income was added are skipped; `record_this_month` on create records the current month when its
+pay day has already passed.
+
+## Safe to spend
+
+`GET /api/dashboard/safe-to-spend` returns income received this billing cycle, minus spending this
+cycle, minus what is set aside: what is left in each active budget (bills still due included).
+Weekly budgets add a week's amount for every week left in the cycle; yearly budgets count at most a
+month's share. Savings transfers are ignored. Income that is expected but not yet received is listed
+but not counted. The amount is also given per day until the next payday.
+
+## Partner invites
+
+A partner can be invited by email before they have registered; the reply is the same either way, so
+invites cannot be used to find out who has an account. The invite link survives logging in or
+registering, and a new user with a pending invite is offered "Join their account" instead of the
+setup wizard, so their account does not start with a duplicate set of categories.
 
 ## New users and navigation
 

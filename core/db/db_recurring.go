@@ -51,21 +51,29 @@ func QueryRecurringTransactions(filters RecurringTransactionFilters) ([]types.Re
 
 	billingCycleDay, loc := GetAccountBillingSettings(filters.AccountID)
 
+	// Income has no budget, so it uses the account's billing cycle
+	cycleStart, _ := CycleBounds(billingCycleDay, time.Now().In(loc))
+	nextCycleStart := ShiftCycle(cycleStart, billingCycleDay, 1)
+
 	// Period windows are per budget, so compute each once
 	windows := map[int64][2]*time.Time{}
 	for i := range items {
-		budget := items[i].Budget
-		if budget == nil {
-			continue
+		window := [2]*time.Time{&cycleStart, &nextCycleStart}
+		if budget := items[i].Budget; budget != nil {
+			var ok bool
+			window, ok = windows[budget.ID]
+			if !ok {
+				periodStart, periodEnd := getCurrentPeriodWindow(budget.StartDate, budget.Period, budget.EndDate, billingCycleDay, loc)
+				window = [2]*time.Time{&periodStart, periodEnd}
+				windows[budget.ID] = window
+			}
+			budget.PeriodStart = window[0]
+			budget.PeriodEnd = window[1]
 		}
-		window, ok := windows[budget.ID]
-		if !ok {
-			periodStart, periodEnd := getCurrentPeriodWindow(budget.StartDate, budget.Period, budget.EndDate, billingCycleDay, loc)
-			window = [2]*time.Time{&periodStart, periodEnd}
-			windows[budget.ID] = window
+		if items[i].Type == "income" && items[i].DueDay != nil {
+			payDate := IncomePayDate(cycleStart, billingCycleDay, *items[i].DueDay)
+			items[i].NextPayDate = &payDate
 		}
-		budget.PeriodStart = window[0]
-		budget.PeriodEnd = window[1]
 
 		triggered, err := findTriggeredTransaction(items[i].ID, *window[0], window[1])
 		if err == nil && triggered != nil {
@@ -167,8 +175,12 @@ func sumRecurringExpensesForBudget(budgetID int64) (decimal.Decimal, int, error)
 // RecalculateBudgetAmount overwrites a budget's amount with the sum of its
 // active recurring expenses, so the budget reflects what is actually paid
 // rather than a guess. Budgets without recurring expenses keep their amount.
-func RecalculateBudgetAmount(budgetID int64) error {
-	total, count, err := sumRecurringExpensesForBudget(budgetID)
+// Income has no budget, so a nil budget ID does nothing.
+func RecalculateBudgetAmount(budgetID *int64) error {
+	if budgetID == nil {
+		return nil
+	}
+	total, count, err := sumRecurringExpensesForBudget(*budgetID)
 	if err != nil || count == 0 {
 		return err
 	}
@@ -177,7 +189,7 @@ func RecalculateBudgetAmount(budgetID int64) error {
 		Model((*types.Budget)(nil)).
 		Set("amount = ?", total).
 		Set("modified_date = ?", time.Now()).
-		Where("id = ?", budgetID).
+		Where("id = ?", *budgetID).
 		Where("amount <> ?", total).
 		Exec(context.Background())
 	return err
@@ -197,7 +209,7 @@ func UpdateRecurringTransaction(item *types.RecurringTransaction) error {
 	item.ModifiedDate = &now
 
 	_, err := db.NewUpdate().Model(item).
-		Column("budget_id", "category_id", "amount", "type", "description", "notes", "due_day", "is_active", "modified_date").
+		Column("budget_id", "category_id", "amount", "type", "description", "notes", "due_day", "is_active", "earner_user_id", "modified_date").
 		WherePK().
 		Where("rt.account_id = ?", item.AccountID).
 		Returning("*").

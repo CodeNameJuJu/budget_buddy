@@ -71,7 +71,8 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     try {
       const [budRes, recRes] = await Promise.all([budgetsApi.list(accountId), recurringApi.list()])
       setBudgets(budRes.data || [])
-      setRecurring(recRes.data || [])
+      // Income has its own tab
+      setRecurring((recRes.data || []).filter((r) => r.type === "expense"))
     } catch {
       showMessage("error", "Could not load your bills")
     } finally {
@@ -124,10 +125,10 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
   async function handleTriggerAllDue() {
     setTriggeringId("all")
     try {
-      const budgetIds = Array.from(new Set(dueItems.map((r) => r.budget_id)))
+      const budgetIds = Array.from(new Set(dueItems.flatMap((r) => (r.budget_id ? [r.budget_id] : []))))
       const results = await Promise.all(budgetIds.map((id) => budgetsApi.triggerRecurring(id)))
       const created = results.reduce((sum, r) => sum + (r.data?.created?.length || 0), 0)
-      showMessage("success", `Captured ${created} transaction${created === 1 ? "" : "s"}`)
+      showMessage("success", `Captured ${created} bill${created === 1 ? "" : "s"}`)
       reload()
     } catch (error) {
       showMessage("error", error instanceof Error ? error.message : "Could not capture the bills")

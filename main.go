@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/backend/migrations"
 	"github.com/CodeNameJuJu/budget_buddy/core"
@@ -67,6 +68,16 @@ func main() {
 
 	// Register all API routes
 	core.RegisterRoutes(r)
+
+	// Record recurring income (such as salaries) on its pay day. Runs at
+	// startup and then hourly; recording is idempotent, so a restart or a
+	// second instance never adds a payment twice.
+	go func() {
+		db.RecordDueIncomeForAllAccounts()
+		for range time.Tick(time.Hour) {
+			db.RecordDueIncomeForAllAccounts()
+		}
+	}()
 
 	// Start server
 	port := os.Getenv("PORT")

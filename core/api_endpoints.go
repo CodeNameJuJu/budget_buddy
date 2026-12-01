@@ -65,6 +65,7 @@ func RegisterRoutes(r chi.Router) {
 		r.With(authHandler.AuthMiddleware).Group(func(r chi.Router) {
 			r.Get("/accounts", accounts.GETAccount)
 			r.Get("/accounts/my", accounts.GETMyAccount)
+			r.Get("/accounts/members", accounts.GETAccountMembers)
 			r.Get("/accounts/{id}", accounts.GETAccount)
 			r.Post("/accounts", accounts.POSTAccount)
 			r.Patch("/accounts/{id}", accounts.PATCHAccount)
@@ -147,6 +148,7 @@ func RegisterRoutes(r chi.Router) {
 		/* ----------- DASHBOARD ----------- */
 		r.With(authHandler.AuthMiddleware).Group(func(r chi.Router) {
 			r.Get("/dashboard/summary", dashboard.GETSummary)
+			r.Get("/dashboard/safe-to-spend", dashboard.GETSafeToSpend)
 			r.Get("/dashboard/layout", dashboard.GETDashboardLayout)
 			r.Post("/dashboard/layout", dashboard.POSTDashboardLayout)
 			r.Get("/dashboard/widgets", dashboard.GETAvailableWidgets)

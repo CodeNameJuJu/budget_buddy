@@ -37,7 +37,7 @@ export default function AccountMerge() {
       setPendingTokens(res.data ?? [])
     } catch (err) {
       console.error("Failed to load pending merge tokens", err)
-      setError(err instanceof Error ? err.message : "Failed to load pending merge tokens")
+      setError(err instanceof Error ? err.message : "Could not load your invites")
     } finally {
       setLoading(false)
     }
@@ -55,27 +55,27 @@ export default function AccountMerge() {
       setCreateForm({ partnerEmail: "" })
       if (res.data) {
         setLastToken(res.data)
-        setInfo("Merge token created. Send the link below to your partner.")
+        setInfo("Invite created. Send your partner the link below.")
       }
       await loadPendingTokens()
     } catch (err) {
       console.error("Failed to create merge token", err)
-      setError(err instanceof Error ? err.message : "Failed to create merge token")
+      setError(err instanceof Error ? err.message : "Could not create the invite")
     }
   }
 
   async function handleAcceptMerge(token: AccountMergeToken) {
-    if (!confirm("This will merge your account with your partner's account. All your data will be combined. Continue?")) {
+    if (!confirm("Your budgets, bills and transactions will be combined with your partner's into one shared account. This cannot be undone. Do you want to continue?")) {
       return
     }
     setError(null)
     try {
       await accountMergeApi.accept({ token: token.token })
-      setInfo("Accounts merged successfully! You can now view shared data.")
+      setInfo("You now share an account with your partner.")
       await loadPendingTokens()
     } catch (err) {
       console.error("Failed to accept merge", err)
-      setError(err instanceof Error ? err.message : "Failed to accept merge")
+      setError(err instanceof Error ? err.message : "Could not join the shared account")
     }
   }
 
@@ -138,12 +138,12 @@ export default function AccountMerge() {
         <div className="flex items-center gap-2">
           <Users className={cn("h-5 w-5", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
           <h2 className={cn("text-xl font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            Account Merge
+            Share with a partner
           </h2>
         </div>
         <Button onClick={() => setShowCreateForm(!showCreateForm)}>
           <UserPlus className="h-4 w-4 mr-2" />
-          Merge with partner
+          Invite a partner
         </Button>
       </div>
 
@@ -166,7 +166,7 @@ export default function AccountMerge() {
         <Card>
           <CardHeader>
             <CardTitle className={cn(theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-              You have a pending account merge request
+              You have been invited to share an account
             </CardTitle>
           </CardHeader>
           <CardContent className="flex gap-2">
@@ -183,7 +183,7 @@ export default function AccountMerge() {
               )}
             >
               <CheckCircle className="h-4 w-4 mr-1" />
-              Accept Merge
+              Join shared account
             </Button>
             <Button
               variant="outline"
@@ -200,7 +200,7 @@ export default function AccountMerge() {
         <Card>
           <CardHeader>
             <CardTitle className={cn(theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-              Merge link for {lastToken.to_email}
+              Invite link for {lastToken.to_email}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -234,7 +234,7 @@ export default function AccountMerge() {
         <Card>
           <CardHeader>
             <CardTitle className={cn(theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-              Merge accounts with partner
+              Invite a partner
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -253,13 +253,13 @@ export default function AccountMerge() {
                   required
                 />
                 <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-                  Your partner must have an account with this email address.
+                  They can register with this email address before or after you send the link.
                 </p>
               </div>
               <div className="flex gap-2">
                 <Button type="submit" className="flex-1">
                   <Send className="h-4 w-4 mr-2" />
-                  Create merge link
+                  Create invite link
                 </Button>
                 <Button
                   type="button"
@@ -291,7 +291,7 @@ export default function AccountMerge() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className={cn("font-medium", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-                      Merge request from {token.from_email}
+                      Invite from {token.from_email}
                     </span>
                     {getStatusBadge(token.status)}
                   </div>
@@ -324,7 +324,7 @@ export default function AccountMerge() {
         <Alert>
           <Users className="h-4 w-4" />
           <AlertDescription>
-            No pending merge requests. Create one to merge your account with your partner's account.
+            No invites waiting. Invite your partner to budget together on one shared account.
           </AlertDescription>
         </Alert>
       )}

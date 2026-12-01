@@ -101,3 +101,27 @@ func UpdateAccount(account *types.Account) error {
 		Exec(context.Background())
 	return err
 }
+
+// AccountMember is a person who shares an account, shown as the earner of
+// recurring income
+type AccountMember struct {
+	ID        int64   `json:"id"`
+	FirstName *string `json:"first_name,omitempty"`
+	LastName  *string `json:"last_name,omitempty"`
+	Email     string  `json:"email"`
+}
+
+// QueryAccountMembers lists the owner and partners of an account
+func QueryAccountMembers(accountID int64) ([]AccountMember, error) {
+	var members []AccountMember
+	err := GetDb().NewSelect().
+		TableExpr("users AS u").
+		ColumnExpr("u.id, u.first_name, u.last_name, u.email").
+		Join("JOIN accounts AS a ON (a.user_id = u.id OR u.id = ANY(COALESCE(a.user_ids, ARRAY[]::BIGINT[])))").
+		Where("a.id = ?", accountID).
+		Where("a.deleted_date IS NULL").
+		GroupExpr("u.id, u.first_name, u.last_name, u.email").
+		OrderExpr("u.id ASC").
+		Scan(context.Background(), &members)
+	return members, err
+}

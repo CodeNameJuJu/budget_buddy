@@ -9,12 +9,13 @@ import { cn } from "@/lib/utils"
 
 // The monthly routine the app is built around, in the order a new user follows it
 const routine = [
-  { title: "Set your payday", text: "Your month - and every budget - starts on this day. Change it any time in your profile." },
+  { title: "Set your payday and income", text: "Your month - and every budget - starts on payday. Add your salary once and it is recorded for you every month." },
   { title: "Add your bills", text: "Rent, debit orders and subscriptions. A budget with bills is sized from them, so you never have to guess." },
   { title: "Set limits for everyday spending", text: "Groceries, fuel and eating out change month to month, so give them a limit instead." },
   { title: "Record what you spend", text: "Add transactions as they happen. Each one counts towards its category's budget." },
   { title: "Capture your bills each month", text: "When a bill goes off, capture it from the Bills tab with one click instead of typing it in again." },
-  { title: "Check how you're doing", text: "Insights shows your spending trends, where your money goes and alerts when a budget runs low." },
+  { title: "Check what's safe to spend", text: "Home shows how much you can still spend before payday once your budgets and bills are covered." },
+  { title: "Look back", text: "Insights shows your spending trends, where your money goes and alerts when a budget runs low." },
 ]
 
 const sections = [
@@ -22,13 +23,13 @@ const sections = [
     icon: Home,
     title: "Home",
     path: "/",
-    description: "Your month at a glance: balance, budget progress and recent transactions. Use Customise to choose what you see.",
+    description: "Safe to spend until payday, budget progress and recent transactions. Use Customise to choose what you see.",
   },
   {
     icon: PiggyBank,
     title: "Budgets and bills",
     path: "/budgets",
-    description: "Budgets for each category, the bills that set them, and your categories. Click a budget to see what counted towards it.",
+    description: "Budgets for each category, the bills that set them, your regular income and your categories. Click a budget to see what counted towards it.",
   },
   {
     icon: ArrowLeftRight,

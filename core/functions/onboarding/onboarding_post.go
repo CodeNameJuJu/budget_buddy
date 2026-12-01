@@ -31,10 +31,16 @@ type POSTOnboardingBill struct {
 
 // POSTOnboardingRequest is the result of the setup wizard. Sending empty
 // lists skips setup and only records the billing day.
+type POSTOnboardingIncome struct {
+	Amount      string `json:"amount"`
+	AlreadyPaid bool   `json:"already_paid"`
+}
+
 type POSTOnboardingRequest struct {
 	BillingCycleDay int                      `json:"billing_cycle_day"`
 	Categories      []POSTOnboardingCategory `json:"categories"`
 	Bills           []POSTOnboardingBill     `json:"bills"`
+	Income          *POSTOnboardingIncome    `json:"income,omitempty"` // Take-home pay, paid on the billing day
 }
 
 func (p *POSTOnboardingRequest) toSetup() (db.OnboardingSetup, error) {
@@ -97,12 +103,21 @@ func (p *POSTOnboardingRequest) toSetup() (db.OnboardingSetup, error) {
 		setup.Bills = append(setup.Bills, db.OnboardingBill{Description: description, Amount: amount, DueDay: bill.DueDay, CategoryName: category})
 	}
 
+	if p.Income != nil && strings.TrimSpace(p.Income.Amount) != "" {
+		amount, err := decimal.NewFromString(strings.TrimSpace(p.Income.Amount))
+		if err != nil || !amount.IsPositive() {
+			return setup, fmt.Errorf("take-home pay must be a number greater than zero")
+		}
+		setup.Income = &db.OnboardingIncome{Amount: amount, AlreadyPaid: p.Income.AlreadyPaid}
+	}
+
 	return setup, nil
 }
 
 func POSTOnboarding(w http.ResponseWriter, r *http.Request) {
 	accountID, ok := auth.GetAccountIDFromContext(r)
-	if !ok {
+	userID, hasUser := auth.GetUserIDFromContext(r)
+	if !ok || !hasUser {
 		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
 		return
 	}
@@ -119,7 +134,7 @@ func POSTOnboarding(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := db.CompleteOnboarding(accountID, setup); err != nil {
+	if err := db.CompleteOnboarding(accountID, int64(userID), setup); err != nil {
 		if errors.Is(err, db.ErrOnboardingCompleted) {
 			helpers.RespondError(w, http.StatusConflict, "Setup has already been completed for this account")
 			return
