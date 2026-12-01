@@ -3,7 +3,9 @@ import { cn } from "@/lib/utils"
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("glass-card text-card-foreground", className)} {...props} />
+    // min-w-0 lets a card shrink inside grid and flex layouts instead of being
+    // pushed wider by its content, and long words or amounts wrap to fit
+    <div ref={ref} className={cn("glass-card text-card-foreground min-w-0 break-words", className)} {...props} />
   )
 )
 Card.displayName = "Card"

@@ -23,7 +23,6 @@ const AccountSummaryWidget = lazy(() => import("./AccountSummaryWidget"))
 const CategoryBreakdownWidget = lazy(() => import("./CategoryBreakdownWidget"))
 const MonthlyComparisonWidget = lazy(() => import("./MonthlyComparisonWidget"))
 const UpcomingBillsWidget = lazy(() => import("./UpcomingBillsWidget"))
-const AlertsWidget = lazy(() => import("./AlertsWidget"))
 const SavingsSummaryWidget = lazy(() => import("./SavingsSummaryWidget"))
 const FinancialHealthWidget = lazy(() => import("./FinancialHealthWidget"))
 
@@ -119,12 +118,6 @@ export default function WidgetRenderer({ widget, accountId }: WidgetRendererProp
           </Suspense>
         )
 
-      case "alerts":
-        return (
-          <Suspense fallback={<WidgetSkeleton title="Alerts" />}>
-            <AlertsWidget accountId={accountId} size={widget.size} />
-          </Suspense>
-        )
 
       case "savings_summary":
         return (

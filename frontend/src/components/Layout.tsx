@@ -25,7 +25,9 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import TutorialOverlay from "@/components/tutorial/TutorialOverlay"
 import { useAuth } from "@/hooks"
-import { alertsApi, accountsApi, type Alert } from "@/lib/api"
+import { accountsApi } from "@/lib/api"
+import AlertsBell from "@/components/AlertsBell"
+import { AlertsProvider } from "@/contexts/AlertsContext"
 import { Badge } from "@/components/ui/badge"
 import { useTheme } from "@/contexts/ThemeContext"
 
@@ -50,7 +52,6 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false)
-  const [unreadAlertCount, setUnreadAlertCount] = useState(0)
   const [showReleaseNotes, setShowReleaseNotes] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
   const profileDropdownRef = useRef<HTMLDivElement>(null)
@@ -59,9 +60,9 @@ export default function Layout() {
   const { logout, user } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
-  // Load unread alert count
+  // New accounts go through the setup wizard before using the app
   useEffect(() => {
-    async function loadUnreadAlerts() {
+    async function checkOnboarding() {
       try {
         const accountResponse = await accountsApi.getMyAccount()
         if (accountResponse.data && accountResponse.data.length > 0) {
@@ -69,18 +70,13 @@ export default function Layout() {
           // except when opening a partner invite, which joins an existing account
           if (accountResponse.data[0].onboarding_completed_at === null && location.pathname !== "/partners") {
             navigate("/setup", { replace: true })
-            return
           }
-          const accountId = accountResponse.data[0].id
-          const alertsResponse = await alertsApi.list(accountId)
-          const unreadCount = alertsResponse.data?.filter((a: Alert) => !a.is_read).length || 0
-          setUnreadAlertCount(unreadCount)
         }
       } catch (error) {
-        console.error('Failed to load unread alerts:', error)
+        console.error('Failed to load account:', error)
       }
     }
-    loadUnreadAlerts()
+    checkOnboarding()
   }, [])
 
   // Close sidebar on route change
@@ -214,6 +210,7 @@ export default function Layout() {
   }
 
   return (
+    <AlertsProvider>
     <div className={cn(
       "app-backdrop flex h-screen relative mobile-safe-area transition-colors duration-300"
     )}>
@@ -320,11 +317,6 @@ export default function Layout() {
                     "group-hover:scale-110 group-[.active]:bg-white/20"
                   )}>
                     <item.icon className="h-4 w-5 xs:h-5 xs:w-5" />
-                    {item.to === "/insights" && unreadAlertCount > 0 && (
-                      <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs bg-red-500 hover:bg-red-600">
-                        {unreadAlertCount > 9 ? '9+' : unreadAlertCount}
-                      </Badge>
-                    )}
                   </div>
                   <span className="truncate font-medium">{item.label}</span>
                 </NavLink>
@@ -449,6 +441,8 @@ export default function Layout() {
                 theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
               )}>Bêre Bietjie</span>
             </div>
+            <div className="flex items-center gap-1">
+            <AlertsBell />
             <button
               onClick={toggleTheme}
               className={cn(
@@ -461,7 +455,13 @@ export default function Layout() {
             >
               {theme === "light" ? <Moon className="h-5 w-5 xs:h-6 xs:w-6" /> : <Sun className="h-5 w-5 xs:h-6 xs:w-6" />}
             </button>
+            </div>
           </div>
+        </div>
+
+        {/* Desktop header with the alerts bell */}
+        <div className="hidden lg:flex justify-end responsive-padding pb-0">
+          <AlertsBell />
         </div>
 
         {/* Page content with smooth transitions */}
@@ -685,5 +685,6 @@ export default function Layout() {
         </div>
       )}
     </div>
+    </AlertsProvider>
   )
 }

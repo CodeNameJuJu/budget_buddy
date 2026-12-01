@@ -69,13 +69,18 @@ func main() {
 	// Register all API routes
 	core.RegisterRoutes(r)
 
-	// Record recurring income (such as salaries) on its pay day. Runs at
-	// startup and then hourly; recording is idempotent, so a restart or a
-	// second instance never adds a payment twice.
+	// Hourly background work, also run at startup: record recurring income
+	// (such as salaries) on its pay day, then raise any alerts that are due.
+	// Both are idempotent, so a restart or a second instance never adds a
+	// payment or an alert twice.
 	go func() {
-		db.RecordDueIncomeForAllAccounts()
-		for range time.Tick(time.Hour) {
+		runHourlyJobs := func() {
 			db.RecordDueIncomeForAllAccounts()
+			db.GenerateAlertsForAllAccounts()
+		}
+		runHourlyJobs()
+		for range time.Tick(time.Hour) {
+			runHourlyJobs()
 		}
 	}()
 

@@ -650,24 +650,24 @@ export default function CreditsPage() {
                 "border",
                 "glass-card"
               )}>
-                <CardHeader className="flex flex-row items-start justify-between pb-2">
-                  <div className="flex items-center gap-2">
+                <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div
-                      className="h-9 w-9 rounded-full flex items-center justify-center text-sm text-white font-bold"
+                      className="h-9 w-9 rounded-full flex items-center justify-center text-sm text-white font-bold flex-shrink-0"
                       style={{
                         backgroundColor: pot.colour || "#C97C5D",
                       }}
                     >
                       {pot.icon || pot.name[0]}
                     </div>
-                    <div>
-                      <CardTitle className={cn("text-base", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{pot.name}</CardTitle>
+                    <div className="min-w-0">
+                      <CardTitle className={cn("text-base break-words", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{pot.name}</CardTitle>
                       <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
                         Total: {formatCurrency(total)}
                       </p>
                     </div>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1 flex-shrink-0">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -740,11 +740,11 @@ export default function CreditsPage() {
                   )}
 
                   {/* Payment actions */}
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
                       variant="outline"
-                      className="flex-1"
+                      className="flex-1 min-w-[8rem]"
                       onClick={() => {
                         setPayingPotID(
                           payingPotID === pot.id ? null : pot.id
@@ -760,6 +760,7 @@ export default function CreditsPage() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="flex-1"
                       onClick={() => {
                         setViewingPotID(
                           viewingPotID === pot.id ? null : pot.id
@@ -771,6 +772,7 @@ export default function CreditsPage() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="flex-1"
                       onClick={() => handleViewTransactions(pot.id)}
                     >
                       {viewingTransactionsPotID === pot.id ? "Hide" : "Transactions"}

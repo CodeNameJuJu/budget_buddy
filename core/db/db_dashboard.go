@@ -315,16 +315,6 @@ func GetAvailableWidgets() []types.WidgetDefinition {
 			Configurable: false,
 		},
 		{
-			Type:         types.WidgetAlerts,
-			Name:         "Recent Alerts",
-			Description:  "Shows your most recent alerts and notifications",
-			DefaultSize:  types.SizeSmall,
-			Sizes:        []types.WidgetSize{types.SizeSmall, types.SizeMedium},
-			MinSize:      types.SizeSmall,
-			MaxSize:      types.SizeMedium,
-			Configurable: true, // Number of alerts to show
-		},
-		{
 			Type:         types.WidgetSavingsSummary,
 			Name:         "Savings Summary",
 			Description:  "Overview of your savings accounts and pots",

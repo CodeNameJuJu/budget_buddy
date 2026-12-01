@@ -103,6 +103,14 @@ The UI will be available at `http://localhost:5173`. API requests are proxied to
 | `DELETE` | `/api/recurring-transactions/:id` | Delete recurring template |
 | `POST` | `/api/recurring-transactions/:id/trigger` | Capture this period's transaction for one template |
 | `GET` | `/api/dashboard/summary` | Dashboard summary |
+| `GET` | `/api/alerts` | Alerts, newest first (raises any that are due first; `unread_only`, `limit`) |
+| `GET` | `/api/alerts/unread-count` | Number shown on the bell |
+| `POST` | `/api/alerts/{id}/read` | Mark one alert as read |
+| `POST` | `/api/alerts/read-all` | Mark every alert as read |
+| `DELETE` | `/api/alerts/{id}` | Dismiss an alert |
+| `POST` | `/api/alerts/clear` | Dismiss every alert |
+| `GET` | `/api/alerts/settings` | Alert settings, with defaults filled in |
+| `PUT` | `/api/alerts/settings/{type}` | Save one setting (`budgets`, `bills`, `payday`, `month_review`) |
 | `GET` | `/api/dashboard/safe-to-spend` | Money left to spend before payday after budgets and bills |
 | `GET` | `/api/accounts/members` | People who share the account (owner and partners) |
 | `POST` | `/api/onboarding` | Save the setup wizard (payday, categories, bills, limits); empty lists skip setup |
@@ -158,6 +166,25 @@ Weekly budgets add a week's amount for every week left in the cycle; yearly budg
 month's share. Savings transfers are ignored. Income that is expected but not yet received is listed
 but not counted. The amount is also given per day until the next payday.
 
+## Alerts
+
+Alerts are shown in the bell in the header; their settings are on the Profile page. There are four
+settings, each on by default:
+
+| Setting | Alerts | Threshold |
+|---------|--------|-----------|
+| `budgets` | `budget_low` when a budget passes the threshold this period, `budget_over` when it is overspent | Percentage used, 50-100 (default 80) |
+| `bills` | `bill_due` before a bill's due day, `bill_missed` once the day passes without it being captured | Days ahead, 0-14 (default 3) |
+| `payday` | `payday` when recurring income is recorded, with Safe to spend | - |
+| `month_review` | `month_review` in the first days of a cycle, summarising the one that ended | - |
+
+Alerts are raised by the hourly job and whenever the alert list is opened. Each event has a dedupe
+key that is unique per account (for example `budget_low:12:2026-11-25`), so generating repeatedly
+never duplicates an alert. Capturing a bill marks its bill alerts as read, a bill reminder expires
+after its due day, and dismissing an alert hides it without letting it come back. Settings are saved
+with an upsert, so switching one off is stored. The bell polls the unread count every minute and
+on window focus, and marking alerts as read updates the badge straight away.
+
 ## Partner invites
 
 A partner can be invited by email before they have registered; the reply is the same either way, so
@@ -175,7 +202,7 @@ becomes a budget of that amount. Skipping setup records the payday and nothing e
 already held data were marked as onboarded by migration `027`.
 
 The sidebar is kept to the monthly routine: Home, Budgets and bills (budgets, bills and categories
-tabs), Transactions, Savings and credit, and Insights (analytics and alerts). Profile, Partners and
+tabs), Transactions, Savings and credit, and Insights (analytics). Alerts are in the bell in the header. Profile, Partners and
 the user guide are in the profile menu. Tabs live in the URL (`?tab=bills`), and the old addresses
 (`/finance`, `/recurring`, `/credits`, `/analytics`, `/alerts`, ...) redirect to their new place.
 The dashboard hides its charts until the account has a transaction.

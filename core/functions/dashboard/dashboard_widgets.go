@@ -144,8 +144,6 @@ func getWidgetDataByType(accountID int64, widgetType types.WidgetType) (interfac
 		return getCategoryBreakdownWidgetData(accountID)
 	case types.WidgetFinancialHealth:
 		return getFinancialHealthWidgetData(accountID)
-	case types.WidgetAlerts:
-		return getAlertsWidgetData(accountID)
 	case types.WidgetSavingsSummary:
 		return getSavingsSummaryWidgetData(accountID)
 	default:
@@ -345,25 +343,6 @@ func getFinancialHealthWidgetData(accountID int64) (interface{}, error) {
 		"income_stability": health.IncomeStability.String(),
 		"recommendations":  health.Recommendations,
 		"period":           from.Format("Jan 2") + " - " + to.Format("Jan 2"),
-	}, nil
-}
-
-func getAlertsWidgetData(accountID int64) (interface{}, error) {
-	alerts, _, err := db.GetAlerts(accountID, false, 5) // Get 5 most recent alerts
-	if err != nil {
-		return nil, err
-	}
-
-	// Get actual unread count
-	_, unreadCount, err := db.GetAlerts(accountID, true, 0)
-	if err != nil {
-		unreadCount = 0
-	}
-
-	return map[string]interface{}{
-		"alerts": alerts,
-		"count":  len(alerts),
-		"unread": unreadCount,
 	}, nil
 }
 

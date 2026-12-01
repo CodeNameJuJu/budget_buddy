@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { authApi, accountsApi, type Account } from '../lib/api';
 import { useTheme } from '../contexts/ThemeContext';
 import { cn } from '../lib/utils';
+import AlertSettingsCard from '../components/AlertSettingsCard';
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
@@ -691,6 +692,8 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+
+      <AlertSettingsCard />
     </div>
   );
 }

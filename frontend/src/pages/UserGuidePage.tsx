@@ -15,7 +15,7 @@ const routine = [
   { title: "Record what you spend", text: "Add transactions as they happen. Each one counts towards its category's budget." },
   { title: "Capture your bills each month", text: "When a bill goes off, capture it from the Bills tab with one click instead of typing it in again." },
   { title: "Check what's safe to spend", text: "Home shows how much you can still spend before payday once your budgets and bills are covered." },
-  { title: "Look back", text: "Insights shows your spending trends, where your money goes and alerts when a budget runs low." },
+  { title: "Look back", text: "Insights shows your spending trends and where your money goes. The bell at the top tells you when a budget runs low, a bill is due or payday arrives." },
 ]
 
 const sections = [
@@ -47,7 +47,7 @@ const sections = [
     icon: BarChart3,
     title: "Insights",
     path: "/insights",
-    description: "Spending trends, a breakdown by category, your financial health score and alerts.",
+    description: "Spending trends, a breakdown by category and your financial health score. Alerts are in the bell at the top; choose which you get in your profile.",
   },
 ]
 

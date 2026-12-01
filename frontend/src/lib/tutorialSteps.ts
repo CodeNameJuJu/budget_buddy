@@ -55,7 +55,7 @@ export const tourSteps: TutorialStep[] = [
   {
     id: "insights",
     title: "Insights",
-    description: "Once you've added a few weeks of transactions, see your spending trends, where your money goes and alerts when a budget runs low.",
+    description: "Once you've added a few weeks of transactions, see your spending trends and where your money goes. Alerts, such as a budget running low or a bill that's due, appear in the bell at the top.",
     target: "analytics-page",
     position: "bottom",
     route: "/insights",

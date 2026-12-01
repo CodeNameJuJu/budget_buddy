@@ -21,9 +21,10 @@ interface Widget {
   updated_at: string
 }
 
-// Widgets that no longer exist: setup is done by the setup wizard, and goals
-// cannot be created anywhere. They are dropped from saved layouts.
-const RETIRED_WIDGET_TYPES = ["welcome", "getting_started", "goals_overview"]
+// Widgets that no longer exist: setup is done by the setup wizard, goals
+// cannot be created anywhere, and alerts live in the bell. They are dropped
+// from saved layouts.
+const RETIRED_WIDGET_TYPES = ["welcome", "getting_started", "goals_overview", "alerts"]
 
 // Charts that are empty until there are transactions, so they stay hidden
 // until then instead of greeting a new user with blank cards
@@ -256,7 +257,6 @@ export default function CustomDashboardPage() {
       category_breakdown: "See spending breakdown by category",
       monthly_comparison: "Compare your spending across different months",
       upcoming_bills: "Track upcoming bills and due dates",
-      alerts: "View important alerts and notifications",
       financial_health: "Assess your overall financial health score"
     }
     return descriptions[widgetType] || "Custom widget for your dashboard"

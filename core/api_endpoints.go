@@ -188,12 +188,13 @@ func RegisterRoutes(r chi.Router) {
 		/* ----------- ALERTS ----------- */
 		r.With(authHandler.AuthMiddleware).Group(func(r chi.Router) {
 			r.Get("/alerts", alerts.GETAlerts)
-			r.Get("/alerts/preferences", alerts.GETAlertPreferences)
-			r.Post("/alerts/mark-read", alerts.POSTMarkAlertAsRead)
-			r.Post("/alerts/mark-all-read", alerts.POSTMarkAllAlertsAsRead)
-			r.Post("/alerts/preferences", alerts.POSTAlertPreference)
-			r.Post("/alerts/trigger", alerts.POSTTriggerAlerts)
-			r.Post("/alerts/init", alerts.POSTInitializeAlerts)
+			r.Get("/alerts/unread-count", alerts.GETUnreadAlertCount)
+			r.Post("/alerts/read-all", alerts.POSTMarkAllAlertsAsRead)
+			r.Post("/alerts/clear", alerts.POSTClearAlerts)
+			r.Post("/alerts/{id}/read", alerts.POSTMarkAlertAsRead)
+			r.Delete("/alerts/{id}", alerts.DELETEAlert)
+			r.Get("/alerts/settings", alerts.GETAlertSettings)
+			r.Put("/alerts/settings/{type}", alerts.PUTAlertSetting)
 		})
 	})
 }

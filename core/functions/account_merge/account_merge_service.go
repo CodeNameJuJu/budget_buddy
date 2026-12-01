@@ -266,6 +266,8 @@ func (s *AccountMergeService) AcceptMerge(userID int, token string) error {
 			Model((*types.Alert)(nil)).
 			Set("account_id = ?", fromAccountID).
 			Where("account_id = ?", toAccountID).
+			// An event both accounts were alerted about keeps the shared account's alert
+			Where("dedupe_key IS NULL OR dedupe_key NOT IN (SELECT dedupe_key FROM alerts WHERE account_id = ? AND dedupe_key IS NOT NULL)", fromAccountID).
 			Exec(ctx)
 		if err != nil {
 			return fmt.Errorf("failed to merge alerts: %w", err)
@@ -286,6 +288,8 @@ func (s *AccountMergeService) AcceptMerge(userID int, token string) error {
 			Model((*types.AlertPreference)(nil)).
 			Set("account_id = ?", fromAccountID).
 			Where("account_id = ?", toAccountID).
+			// Settings are one per type, so the shared account's own choices win
+			Where("type NOT IN (SELECT type FROM alert_preferences WHERE account_id = ?)", fromAccountID).
 			Exec(ctx)
 		if err != nil {
 			return fmt.Errorf("failed to merge alert preferences: %w", err)

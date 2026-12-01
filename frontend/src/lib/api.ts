@@ -116,6 +116,10 @@ export function patch<T>(path: string, body: unknown, isFormData?: boolean): Pro
   return request<T>(path, { method: "PATCH", body: JSON.stringify(body) })
 }
 
+export function put<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: "PUT", body: JSON.stringify(body) })
+}
+
 export function del<T>(path: string): Promise<T> {
   return request<T>(path, { method: "DELETE" })
 }
@@ -448,25 +452,29 @@ export interface PopularTag {
 }
 
 // Alert types
+export type AlertSeverity = "info" | "warning" | "critical"
+
 export interface Alert {
   id: number
   account_id: number
-  type: string
+  type: "budget_low" | "budget_over" | "bill_due" | "bill_missed" | "payday" | "month_review"
   title: string
   message: string
-  severity: string
+  severity: AlertSeverity
   is_read: boolean
   expires_at?: string
   reference_id?: number
-  metadata?: string
+  // Page the alert opens
+  link?: string
   created_date: string
 }
 
-export interface AlertPreference {
-  id: number
-  account_id: number
-  type: string
+export type AlertSettingType = "budgets" | "bills" | "payday" | "month_review"
+
+export interface AlertSetting {
+  type: AlertSettingType
   enabled: boolean
+  // Percentage of the budget used (budgets) or days before the due day (bills)
   threshold?: number
 }
 
@@ -616,22 +624,22 @@ export const tagsApi = {
 
 // Alerts API
 export const alertsApi = {
-  list: (accountID: number, unreadOnly?: boolean, limit?: number) => {
-    const params: Record<string, string> = { account_id: String(accountID) }
-    if (unreadOnly) params.unread_only = "true"
-    if (limit) params.limit = String(limit)
+  // Also raises any alerts that have become due
+  list: (options?: { unreadOnly?: boolean; limit?: number }) => {
+    const params: Record<string, string> = {}
+    if (options?.unreadOnly) params.unread_only = "true"
+    if (options?.limit) params.limit = String(options.limit)
     return get<APIResponse<Alert[]>>("/alerts", params)
   },
-  getPreferences: (accountID: number) =>
-    get<APIResponse<AlertPreference[]>>("/alerts/preferences", { account_id: String(accountID) }),
-  markAsRead: (alertID: number) =>
-    post<APIResponse<null>>(`/alerts/mark-read?alert_id=${alertID}`, {}),
-  markAllAsRead: (accountID: number) =>
-    post<APIResponse<null>>("/alerts/mark-all-read", { account_id: accountID }),
-  updatePreference: (data: { account_id: number; type: string; enabled: boolean; threshold?: number }) =>
-    post<APIResponse<AlertPreference>>("/alerts/preferences", data),
-  triggerAlerts: (accountID: number, alertType?: string) =>
-    post<APIResponse<{ message: string }>>("/alerts/trigger", { account_id: accountID, alert_type: alertType }),
+  unreadCount: () => get<APIResponse<{ unread: number }>>("/alerts/unread-count"),
+  markAsRead: (alertID: number) => post<APIResponse<null>>(`/alerts/${alertID}/read`, {}),
+  markAllAsRead: () => post<APIResponse<null>>("/alerts/read-all", {}),
+  dismiss: (alertID: number) => del<APIResponse<null>>(`/alerts/${alertID}`),
+  // Dismiss every alert
+  clearAll: () => post<APIResponse<null>>("/alerts/clear", {}),
+  getSettings: () => get<APIResponse<AlertSetting[]>>("/alerts/settings"),
+  saveSetting: (type: AlertSettingType, data: { enabled: boolean; threshold?: number }) =>
+    put<APIResponse<AlertSetting>>(`/alerts/settings/${type}`, data),
 }
 
 // Dashboard API

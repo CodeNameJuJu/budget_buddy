@@ -56,7 +56,7 @@ export default function App() {
             <Route path="/recurring" element={<Navigate to="/budgets?tab=bills" replace />} />
             <Route path="/credits" element={<Navigate to="/savings?tab=credit" replace />} />
             <Route path="/analytics" element={<Navigate to="/insights" replace />} />
-            <Route path="/alerts" element={<Navigate to="/insights?tab=alerts" replace />} />
+            <Route path="/alerts" element={<Navigate to="/profile#alerts" replace />} />
           </Route>
         </Routes>
       </TutorialProvider>
