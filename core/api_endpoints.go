@@ -11,10 +11,11 @@ import (
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/budgets"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/categories"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/category_rules"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/credits"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/dashboard"
-	"github.com/CodeNameJuJu/budget_buddy/core/functions/goals"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/onboarding"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/push"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/recurring"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/savings"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/tags"
@@ -52,6 +53,7 @@ func RegisterRoutes(r chi.Router) {
 				r.Delete("/devices", authHandler.RevokeDevice)
 				r.Post("/profile-picture", authHandler.POSTProfilePicture)
 				r.Delete("/account", authHandler.DeleteAccount)
+				r.Get("/export", authHandler.ExportData)
 			})
 		})
 
@@ -129,6 +131,7 @@ func RegisterRoutes(r chi.Router) {
 			r.Post("/savings/allocations", savings.POSTAllocation)
 			r.Delete("/savings/allocations/{id}", savings.DELETEAllocation)
 			r.Get("/savings/summary", savings.GETSavingsSummary)
+			r.Post("/savings/balance", savings.POSTSavingsBalance)
 			r.Get("/savings/forecast", savings.GETSavingsForecast)
 		})
 
@@ -162,22 +165,22 @@ func RegisterRoutes(r chi.Router) {
 			r.Get("/analytics/trends", analytics.GETAnalyticsTrends)
 			r.Get("/analytics/category-breakdown", analytics.GETAnalyticsCategoryBreakdown)
 			r.Get("/analytics/financial-health", analytics.GETAnalyticsFinancialHealth)
+			r.Get("/analytics/history", analytics.GETAnalyticsHistory)
 		})
 
-		/* ----------- GOALS ----------- */
+		/* ----------- PHONE NOTIFICATIONS ----------- */
+		r.Get("/push/config", push.GETPushConfig)
 		r.With(authHandler.AuthMiddleware).Group(func(r chi.Router) {
-			r.Get("/goals", goals.GETGoals)
-			r.Get("/goals/{id}", goals.GETGoals)
-			r.Post("/goals", goals.POSTGoal)
-			r.Patch("/goals/{id}", goals.PATCHGoal)
-			r.Delete("/goals/{id}", goals.DELETEGoal)
+			r.Post("/push/subscription", push.POSTPushSubscription)
+			r.Delete("/push/subscription", push.DELETEPushSubscription)
 		})
+
+		/* ----------- CATEGORY RULES ----------- */
 		r.With(authHandler.AuthMiddleware).Group(func(r chi.Router) {
-			r.Get("/goals/contributions", goals.GETGoalContributions)
-			r.Get("/goals/contributions/{id}", goals.GETGoalContributions)
-			r.Post("/goals/contributions", goals.POSTGoalContribution)
-			r.Delete("/goals/contributions/{id}", goals.DELETEGoalContribution)
-			r.Get("/goals/summary", goals.GETGoalsSummary)
+			r.Get("/category-rules", category_rules.GETCategoryRules)
+			r.Post("/category-rules", category_rules.POSTCategoryRule)
+			r.Post("/category-rules/apply", category_rules.POSTApplyCategoryRules)
+			r.Delete("/category-rules/{id}", category_rules.DELETECategoryRule)
 		})
 
 		/* ----------- TAGS ----------- */

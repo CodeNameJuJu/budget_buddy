@@ -59,6 +59,7 @@ export default function SavingsPage() {
     icon: "",
     colour: "#6BAF92",
     target: "",
+    target_date: "",
     contribution: "",
     contribution_period: "monthly",
   })
@@ -153,10 +154,11 @@ export default function SavingsPage() {
         icon: potForm.icon || undefined,
         colour: potForm.colour || undefined,
         target: potForm.target || undefined,
+        target_date: potForm.target_date || undefined,
         contribution: potForm.contribution || undefined,
         contribution_period: potForm.contribution ? potForm.contribution_period : undefined,
       })
-      setPotForm({ name: "", icon: "", colour: "#6BAF92", target: "", contribution: "", contribution_period: "monthly" })
+      setPotForm({ name: "", icon: "", colour: "#6BAF92", target: "", target_date: "", contribution: "", contribution_period: "monthly" })
       setShowPotForm(false)
       loadData()
     } catch (error) {
@@ -186,6 +188,7 @@ export default function SavingsPage() {
       icon: pot.icon || "",
       colour: pot.colour || "#6BAF92",
       target: pot.target || "",
+      target_date: pot.target_date ? pot.target_date.split("T")[0] : "",
       contribution: pot.contribution || "",
       contribution_period: pot.contribution_period || "monthly",
     })
@@ -201,12 +204,14 @@ export default function SavingsPage() {
         name: potForm.name,
         icon: potForm.icon || undefined,
         colour: potForm.colour || undefined,
-        target: potForm.target || undefined,
-        contribution: potForm.contribution || undefined,
-        contribution_period: potForm.contribution ? potForm.contribution_period : undefined,
+        // Empty fields are sent as "" so clearing them is saved
+        target: potForm.target,
+        target_date: potForm.target_date,
+        contribution: potForm.contribution,
+        contribution_period: potForm.contribution ? potForm.contribution_period : "",
       })
       setEditingPot(null)
-      setPotForm({ name: "", icon: "", colour: "#6BAF92", target: "", contribution: "", contribution_period: "monthly" })
+      setPotForm({ name: "", icon: "", colour: "#6BAF92", target: "", target_date: "", contribution: "", contribution_period: "monthly" })
       setShowPotForm(false)
       loadData()
     } catch (error) {
@@ -293,7 +298,9 @@ export default function SavingsPage() {
     ? parseFloat(summary.savings_balance)
     : 0
   const totalAllocated = summary ? parseFloat(summary.total_allocated) : 0
-  const unallocated = summary ? parseFloat(summary.unallocated) : 0
+  // Only known once the real savings balance has been entered
+  const unallocated = summary?.unallocated != null ? parseFloat(summary.unallocated) : 0
+  const hasBalance = summary?.unallocated != null
   const pots = summary?.pots || []
 
   return (
@@ -403,12 +410,14 @@ export default function SavingsPage() {
                   : "text-red-400"
               )}
             >
-              {formatCurrency(Math.abs(unallocated))}
+              {hasBalance ? formatCurrency(Math.abs(unallocated)) : "-"}
             </div>
             <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-              {unallocated >= 0
-                ? "Savings not yet assigned to a pot"
-                : "You've allocated more than your balance"}
+              {!hasBalance
+                ? "Enter your savings balance to see what isn't in a pot yet"
+                : unallocated >= 0
+                  ? "In your savings account but not in a pot yet"
+                  : "Your pots add up to more than your savings balance"}
             </p>
           </CardContent>
         </Card>
@@ -626,6 +635,17 @@ export default function SavingsPage() {
                 />
               </div>
               <div className="space-y-2">
+                <label htmlFor="pot-target-date" className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                  Reach it by (optional)
+                </label>
+                <Input
+                  id="pot-target-date"
+                  type="date"
+                  value={potForm.target_date}
+                  onChange={(e) => setPotForm({ ...potForm, target_date: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
                 <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Colour</label>
                 <div className="flex gap-1.5 flex-wrap items-center">
                   {COLOUR_OPTIONS.map((c) => (
@@ -702,7 +722,7 @@ export default function SavingsPage() {
                   onClick={() => {
                     setShowPotForm(false)
                     setEditingPot(null)
-                    setPotForm({ name: "", icon: "", colour: "#6BAF92", target: "", contribution: "", contribution_period: "monthly" })
+                    setPotForm({ name: "", icon: "", colour: "#6BAF92", target: "", target_date: "", contribution: "", contribution_period: "monthly" })
                   }}
                 >
                   Cancel
@@ -804,7 +824,13 @@ export default function SavingsPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {progressPct.toFixed(0)}% of target
+                        {pot.target_date && ` by ${new Date(pot.target_date).toLocaleDateString("en-ZA", { month: "short", year: "numeric" })}`}
                       </p>
+                      {pot.monthly_needed && parseFloat(pot.monthly_needed) > 0 && (
+                        <p className={cn("text-xs font-medium", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>
+                          Save {formatCurrency(pot.monthly_needed)} a month to get there
+                        </p>
+                      )}
                     </div>
                   )}
 

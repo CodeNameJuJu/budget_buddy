@@ -166,12 +166,13 @@ func POSTCreditPayment(w http.ResponseWriter, r *http.Request) {
 	accountType := "credit"
 	description := "Credit payment"
 	transaction := types.Transaction{
-		AccountID:   accountID,
-		Amount:      amount,
-		Type:        "expense",
-		Description: &description,
-		Date:        time.Now(),
-		AccountType: &accountType,
+		AccountID:       accountID,
+		Amount:          amount,
+		Type:            "expense",
+		Description:     &description,
+		Date:            time.Now(),
+		AccountType:     &accountType,
+		CreatedByUserID: createdByUser(r),
 	}
 
 	if err := db.InsertCreditPaymentWithTransaction(&payment, &transaction); err != nil {
@@ -180,4 +181,14 @@ func POSTCreditPayment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	helpers.RespondData(w, payment, 1)
+}
+
+// createdByUser is the signed-in user, recorded as who added the transaction
+func createdByUser(r *http.Request) *int64 {
+	userID, ok := auth.GetUserIDFromContext(r)
+	if !ok {
+		return nil
+	}
+	id := int64(userID)
+	return &id
 }

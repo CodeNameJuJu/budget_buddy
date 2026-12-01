@@ -116,12 +116,31 @@ export function patch<T>(path: string, body: unknown, isFormData?: boolean): Pro
   return request<T>(path, { method: "PATCH", body: JSON.stringify(body) })
 }
 
+// Downloads a file from the API (for example the data export) and saves it
+// with the name the server suggests
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const token = getAccessToken()
+  const res = await fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.error || "Could not download the file")
+  }
+  const disposition = res.headers.get("Content-Disposition") || ""
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] || fallbackName
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement("a")
+  link.href = url
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 export function put<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: "PUT", body: JSON.stringify(body) })
 }
 
-export function del<T>(path: string): Promise<T> {
-  return request<T>(path, { method: "DELETE" })
+export function del<T>(path: string, body?: unknown): Promise<T> {
+  return request<T>(path, body === undefined ? { method: "DELETE" } : { method: "DELETE", body: JSON.stringify(body) })
 }
 
 // Types matching the backend API response
@@ -181,6 +200,8 @@ export interface Transaction {
   tags?: string // JSON array of tags
   account_type?: "checking" | "savings" // Track which account the transaction is from
   recurring_transaction_id?: number
+  // Who added it; empty when recorded automatically
+  created_by_user_id?: number
   category?: Category
   budget?: Budget
   created_date: string
@@ -287,6 +308,37 @@ export interface OnboardingRequest {
 export const onboardingApi = {
   complete: (data: OnboardingRequest) =>
     post<APIResponse<{ categories: number; bills: number }>>("/onboarding", data),
+}
+
+export interface CategoryRule {
+  id: number
+  pattern: string
+  category_id: number
+  category?: Category
+}
+
+// Rules that categorise transactions by their description
+export const categoryRulesApi = {
+  list: () => get<APIResponse<CategoryRule[]>>("/category-rules"),
+  create: (data: { pattern: string; category_id: number }) => post<APIResponse<CategoryRule>>("/category-rules", data),
+  delete: (id: number) => del<APIResponse<null>>(`/category-rules/${id}`),
+  // Files existing uncategorised transactions that match a rule
+  apply: () => post<APIResponse<{ categorised: number }>>("/category-rules/apply", {}),
+}
+
+export interface CycleHistory {
+  cycle_start: string
+  // Last day of the cycle
+  cycle_end: string
+  income: string
+  spent: string
+  budgets: { budget_id: number; name: string; planned: string; spent: string }[]
+  bills: { recurring_id: number; description: string; amount: string }[]
+}
+
+// Past pay months, newest first
+export const historyApi = {
+  list: (months: number) => get<APIResponse<CycleHistory[]>>("/analytics/history", { months: String(months) }),
 }
 
 // Dashboard Layout API
@@ -397,7 +449,11 @@ export interface SavingsPot {
   target?: string
   contribution?: string
   contribution_period?: string
+  // Save the target by this date (YYYY-MM-DD)
+  target_date?: string
   allocated?: string
+  // How much to put in each month to reach the target by its date
+  monthly_needed?: string
   created_date: string
 }
 
@@ -434,7 +490,8 @@ export interface SavingsAllocation {
 export interface SavingsSummary {
   savings_balance: string | null
   total_allocated: string
-  unallocated: string
+  // Balance minus what's in pots; null until a balance has been entered
+  unallocated: string | null
   pots: SavingsPot[]
 }
 
@@ -518,8 +575,9 @@ export const savingsApi = {
     get<APIResponse<SavingsSummary>>("/savings/summary", { account_id: String(accountID) }),
   listPots: (accountID: number) =>
     get<APIResponse<SavingsPot[]>>("/savings/pots", { account_id: String(accountID) }),
-  createPot: (data: { account_id: number; name: string; icon?: string; colour?: string; target?: string; contribution?: string; contribution_period?: string }) =>
+  createPot: (data: { account_id: number; name: string; icon?: string; colour?: string; target?: string; contribution?: string; contribution_period?: string; target_date?: string }) =>
     post<APIResponse<SavingsPot>>("/savings/pots", data),
+  // Send "" to clear target, contribution, contribution_period or target_date
   updatePot: (id: number, data: Partial<SavingsPot>) =>
     patch<APIResponse<SavingsPot>>(`/savings/pots/${id}`, data),
   deletePot: (id: number) => del<APIResponse<null>>(`/savings/pots/${id}`),

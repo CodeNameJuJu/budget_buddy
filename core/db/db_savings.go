@@ -38,6 +38,7 @@ func QuerySavingsPots(accountID int64, potID *int64) ([]types.SavingsPot, int, e
 			continue
 		}
 		pots[i].Allocated = &allocated
+		pots[i].MonthlyNeeded = monthlyNeeded(pots[i], time.Now())
 	}
 
 	return pots, count, nil
@@ -66,14 +67,15 @@ func InsertSavingsPot(pot *types.SavingsPot) error {
 	return err
 }
 
+// UpdateSavingsPot writes every editable column, so clearing an optional field
+// such as the target is saved too
 func UpdateSavingsPot(pot *types.SavingsPot) error {
-	db := GetDb()
-	now := time.Now()
-	pot.ModifiedDate = &now
-
-	_, err := db.NewUpdate().Model(pot).
+	timeNow := time.Now()
+	pot.ModifiedDate = &timeNow
+	_, err := GetDb().NewUpdate().Model(pot).
+		Column("name", "icon", "colour", "target", "contribution", "contribution_period", "target_date", "modified_date").
 		WherePK().
-		OmitZero().
+		Where("account_id = ?", pot.AccountID).
 		Returning("*").
 		Exec(context.Background())
 	return err
@@ -162,49 +164,78 @@ func SoftDeleteSavingsAllocationForAccount(id int64, accountID int64) error {
 // ====================================================================================================
 
 type SavingsSummary struct {
-	SavingsBalance *decimal.Decimal   `json:"savings_balance"`
+	SavingsBalance *decimal.Decimal   `json:"savings_balance"` // Entered by the user; nil until set
 	TotalAllocated decimal.Decimal    `json:"total_allocated"`
-	Unallocated    decimal.Decimal    `json:"unallocated"`
+	Unallocated    *decimal.Decimal   `json:"unallocated"` // Balance minus pots; nil until a balance is set
 	Pots           []types.SavingsPot `json:"pots"`
 }
 
+// GetSavingsSummary compares the savings balance the user entered (what is
+// actually in their savings account) with what is in their pots. Unallocated
+// is money in savings that no pot is holding yet; it is empty until a balance
+// has been entered.
 func GetSavingsSummary(accountID int64) (*SavingsSummary, error) {
-	db := GetDb()
-
-	// Calculate savings balance from all savings allocations (sum of all allocation amounts)
-	var savingsBalance decimal.Decimal
-	err := db.NewSelect().
-		Model((*types.SavingsAllocation)(nil)).
-		ColumnExpr("COALESCE(SUM(amount), 0)").
-		Where("account_id = ?", accountID).
-		Where("deleted_date IS NULL").
-		Scan(context.Background(), &savingsBalance)
+	var account types.Account
+	err := GetDb().NewSelect().Model(&account).Column("savings_balance").Where("a.id = ?", accountID).Scan(context.Background())
 	if err != nil {
 		return nil, err
 	}
 
-	// Get all pots with their allocated amounts
 	pots, _, err := QuerySavingsPots(accountID, nil)
 	if err != nil {
 		return nil, err
 	}
-
-	// Sum all allocations across all pots
-	var totalAllocated decimal.Decimal
+	totalAllocated := decimal.Zero
 	for _, pot := range pots {
 		if pot.Allocated != nil {
 			totalAllocated = totalAllocated.Add(*pot.Allocated)
 		}
 	}
 
-	unallocated := savingsBalance.Sub(totalAllocated)
-
-	return &SavingsSummary{
-		SavingsBalance: &savingsBalance,
+	summary := &SavingsSummary{
+		SavingsBalance: account.SavingsBalance,
 		TotalAllocated: totalAllocated,
-		Unallocated:    unallocated,
 		Pots:           pots,
-	}, nil
+	}
+	if account.SavingsBalance != nil {
+		unallocated := account.SavingsBalance.Sub(totalAllocated)
+		summary.Unallocated = &unallocated
+	}
+	return summary, nil
+}
+
+// SetSavingsBalance records what is in the user's savings account. Nil clears it.
+func SetSavingsBalance(accountID int64, balance *decimal.Decimal) error {
+	_, err := GetDb().NewUpdate().
+		Model((*types.Account)(nil)).
+		Set("savings_balance = ?", balance).
+		Set("modified_date = ?", time.Now()).
+		Where("id = ?", accountID).
+		Exec(context.Background())
+	return err
+}
+
+// monthlyNeeded spreads what is left to save over the whole months until the
+// target date (at least one), so "R 20 000 by December" becomes a monthly amount
+func monthlyNeeded(pot types.SavingsPot, timeNow time.Time) *decimal.Decimal {
+	if pot.Target == nil || pot.TargetDate == nil {
+		return nil
+	}
+	allocated := decimal.Zero
+	if pot.Allocated != nil {
+		allocated = *pot.Allocated
+	}
+	remaining := pot.Target.Sub(allocated)
+	if !remaining.IsPositive() {
+		zero := decimal.Zero
+		return &zero
+	}
+	months := (pot.TargetDate.Year()-timeNow.Year())*12 + int(pot.TargetDate.Month()-timeNow.Month())
+	if months < 1 {
+		months = 1
+	}
+	needed := remaining.Div(decimal.NewFromInt(int64(months))).Round(2)
+	return &needed
 }
 
 // endregion

@@ -10,6 +10,7 @@ import (
 	"github.com/CodeNameJuJu/budget_buddy/backend/migrations"
 	"github.com/CodeNameJuJu/budget_buddy/core"
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/push"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -68,6 +69,9 @@ func main() {
 
 	// Register all API routes
 	core.RegisterRoutes(r)
+
+	// Send new alerts to phones that turned notifications on
+	db.OnAlertCreated = push.NotifyAlert
 
 	// Hourly background work, also run at startup: record recurring income
 	// (such as salaries) on its pay day, then raise any alerts that are due.

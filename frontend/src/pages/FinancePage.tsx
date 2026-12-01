@@ -10,6 +10,7 @@ import BudgetDetailModal from "@/components/budgets/BudgetDetailModal"
 import SectionTabs, { type SectionTab } from "@/components/SectionTabs"
 import RecurringPage from "@/pages/RecurringPage"
 import IncomePage from "@/pages/IncomePage"
+import CategoryRulesCard from "@/components/CategoryRulesCard"
 import { useTabParam } from "@/hooks/useTabParam"
 import {
   transactionsApi,
@@ -21,6 +22,7 @@ import {
   type Category,
   type Budget,
   type PopularTag,
+  type AccountMember,
 } from "@/lib/api"
 import { formatCurrency, formatDate, toCsv, todayLocal } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
@@ -38,6 +40,7 @@ const COLOUR_OPTIONS = [
 ]
 
 const EXPORT_ROW_LIMIT = 10000
+const TRANSACTIONS_PAGE_SIZE = 50
 
 type FinanceTab = "budgets" | "bills" | "income" | "categories" | "transactions"
 
@@ -97,6 +100,9 @@ export default function FinancePage({ section }: FinancePageProps) {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [popularTags, setPopularTags] = useState<PopularTag[]>([])
   const [count, setCount] = useState(0)
+  const [transactionPage, setTransactionPage] = useState(0)
+  // People on the account, to show who added each transaction when shared
+  const [members, setMembers] = useState<AccountMember[]>([])
   const [showTransactionForm, setShowTransactionForm] = useState(false)
   const [filterTransactionType, setFilterTransactionType] = useState<string>("")
   const [filterTransactionCategory, setFilterTransactionCategory] = useState<string>("")
@@ -124,13 +130,16 @@ export default function FinancePage({ section }: FinancePageProps) {
       loadBudgets()
       loadTransactions()
       loadPopularTags()
+      accountsApi.members().then((response) => setMembers(response.data || [])).catch(() => setMembers([]))
     }
   }, [accountId])
 
   useEffect(() => {
     if (accountId) {
-      loadTransactions()
+      loadTransactions(0)
     }
+    // A new filter starts again from the first page
+    setTransactionPage(0)
   }, [filterTransactionType, filterTransactionCategory])
 
   // Bills change budget amounts, so refresh budgets when coming back to them
@@ -178,12 +187,14 @@ export default function FinancePage({ section }: FinancePageProps) {
     }
   }
 
-  async function loadTransactions() {
+  async function loadTransactions(page = transactionPage) {
     if (!accountId) return
     try {
       const params: Record<string, string> = {}
       if (filterTransactionType) params.type = filterTransactionType
       if (filterTransactionCategory) params.category_id = filterTransactionCategory
+      params.limit = String(TRANSACTIONS_PAGE_SIZE)
+      params.offset = String(page * TRANSACTIONS_PAGE_SIZE)
       const response = await transactionsApi.list(accountId, params)
       setTransactions(response.data || [])
       setCount(response.count)
@@ -191,6 +202,17 @@ export default function FinancePage({ section }: FinancePageProps) {
       console.error("Failed to load data", error)
       setMessage({ type: "error", text: error instanceof Error ? `Could not load transactions: ${error.message}` : "Could not load transactions" })
     }
+  }
+
+  function goToTransactionPage(page: number) {
+    setTransactionPage(page)
+    loadTransactions(page)
+  }
+
+  function getMemberName(userID?: number): string | null {
+    if (!userID || members.length < 2) return null
+    const member = members.find((m) => m.id === userID)
+    return member ? member.first_name || member.email : null
   }
 
   async function loadPopularTags() {
@@ -497,6 +519,21 @@ export default function FinancePage({ section }: FinancePageProps) {
     }
   }
 
+  function renderTransactionPaging() {
+    const first = transactionPage * TRANSACTIONS_PAGE_SIZE + 1
+    const last = Math.min(count, (transactionPage + 1) * TRANSACTIONS_PAGE_SIZE)
+    const lastPage = Math.ceil(count / TRANSACTIONS_PAGE_SIZE) - 1
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 xs:px-4 lg:px-6 py-3 border-t glass-divider">
+        <span className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Showing {first}-{last} of {count}</span>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" disabled={transactionPage === 0} onClick={() => goToTransactionPage(transactionPage - 1)}>Previous</Button>
+          <Button variant="outline" size="sm" disabled={transactionPage >= lastPage} onClick={() => goToTransactionPage(transactionPage + 1)}>Next</Button>
+        </div>
+      </div>
+    )
+  }
+
   const incomeCategories = categories.filter((c) => c.type === "income")
   const expenseCategories = categories.filter((c) => c.type === "expense")
 
@@ -649,6 +686,10 @@ export default function FinancePage({ section }: FinancePageProps) {
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === "categories" && categories.length > 0 && (
+        <CategoryRulesCard categories={categories} onApplied={loadTransactions} />
       )}
 
       {/* Budgets Section */}
@@ -930,6 +971,12 @@ export default function FinancePage({ section }: FinancePageProps) {
                             </div>
                             <div className={cn("flex flex-wrap items-center gap-1.5 text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
                               <span>{formatDate(t.date)}</span>
+                              {getMemberName(t.created_by_user_id) && (
+                                <>
+                                  <span>·</span>
+                                  <span>Added by {getMemberName(t.created_by_user_id)}</span>
+                                </>
+                              )}
                               {t.category && (
                                 <>
                                   <span>·</span>
@@ -968,6 +1015,7 @@ export default function FinancePage({ section }: FinancePageProps) {
                   ))}
                 </div>
               )}
+              {count > TRANSACTIONS_PAGE_SIZE && renderTransactionPaging()}
             </CardContent>
           </Card>
         </div>

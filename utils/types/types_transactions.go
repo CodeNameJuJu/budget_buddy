@@ -25,6 +25,7 @@ type Transaction struct {
 	CreditPaymentID        *int64          `json:"credit_payment_id,omitempty" bun:"credit_payment_id"`
 	AccountType            *string         `json:"account_type,omitempty" bun:"account_type"` // "checking", "savings", or "credit"
 	RecurringTransactionID *int64          `json:"recurring_transaction_id,omitempty" bun:"recurring_transaction_id"`
+	CreatedByUserID        *int64          `json:"created_by_user_id,omitempty" bun:"created_by_user_id"` // Who added it; empty when recorded automatically
 
 	Account           *Account           `json:"account,omitempty" bun:"rel:belongs-to,join:account_id=id"`
 	Category          *Category          `json:"category,omitempty" bun:"rel:belongs-to,join:category_id=id"`

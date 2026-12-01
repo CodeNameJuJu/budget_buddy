@@ -1,0 +1,14 @@
+{
+  "name": "Bêre Bietjie",
+  "short_name": "Bêre Bietjie",
+  "description": "Budget your month, capture your bills and see what's safe to spend.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1F2A24",
+  "theme_color": "#6BAF92",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -136,8 +136,6 @@ func getWidgetDataByType(accountID int64, widgetType types.WidgetType) (interfac
 		return getRecentTransactionsWidgetData(accountID)
 	case types.WidgetBudgetProgress:
 		return getBudgetProgressWidgetData(accountID)
-	case types.WidgetGoalsOverview:
-		return getGoalsOverviewWidgetData(accountID)
 	case types.WidgetSpendingTrends:
 		return getSpendingTrendsWidgetData(accountID)
 	case types.WidgetCategoryBreakdown:
@@ -146,6 +144,8 @@ func getWidgetDataByType(accountID int64, widgetType types.WidgetType) (interfac
 		return getFinancialHealthWidgetData(accountID)
 	case types.WidgetSavingsSummary:
 		return getSavingsSummaryWidgetData(accountID)
+	case types.WidgetUpcomingBills:
+		return db.GetUpcomingBills(accountID)
 	default:
 		return nil, nil
 	}
@@ -241,38 +241,6 @@ func getBudgetProgressWidgetData(accountID int64) (interface{}, error) {
 	return map[string]interface{}{
 		"budgets": activeBudgets,
 		"count":   len(activeBudgets),
-	}, nil
-}
-
-func getGoalsOverviewWidgetData(accountID int64) (interface{}, error) {
-	goals, _, err := db.QuerySavingsGoals(accountID, nil)
-	if err != nil {
-		// Return empty data instead of error
-		return map[string]interface{}{
-			"goals": []interface{}{},
-			"count": 0,
-		}, nil
-	}
-
-	var activeGoals []map[string]interface{}
-	for _, goal := range goals {
-		if !goal.IsActive {
-			continue
-		}
-
-		activeGoals = append(activeGoals, map[string]interface{}{
-			"id":                   goal.ID,
-			"name":                 goal.Name,
-			"current_amount":       goal.CurrentAmount.String(),
-			"target_amount":        goal.TargetAmount.String(),
-			"progress":             goal.ProgressPercentage.InexactFloat64(),
-			"monthly_contribution": goal.MonthlyRequired.String(),
-		})
-	}
-
-	return map[string]interface{}{
-		"goals": activeGoals,
-		"count": len(activeGoals),
 	}, nil
 }
 

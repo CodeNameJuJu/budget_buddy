@@ -315,6 +315,16 @@ func GetAvailableWidgets() []types.WidgetDefinition {
 			Configurable: false,
 		},
 		{
+			Type:         types.WidgetUpcomingBills,
+			Name:         "Upcoming bills",
+			Description:  "Bills still to be paid this month, by due date",
+			DefaultSize:  types.SizeMedium,
+			Sizes:        []types.WidgetSize{types.SizeSmall, types.SizeMedium, types.SizeLarge},
+			MinSize:      types.SizeSmall,
+			MaxSize:      types.SizeLarge,
+			Configurable: false,
+		},
+		{
 			Type:         types.WidgetSavingsSummary,
 			Name:         "Savings Summary",
 			Description:  "Overview of your savings accounts and pots",
@@ -330,5 +340,5 @@ func GetAvailableWidgets() []types.WidgetDefinition {
 // GetDefaultDashboardLayout matches the default layout the frontend uses for
 // new accounts. Goals have no screen to create them, so they are not shown.
 func GetDefaultDashboardLayout() string {
-	return `[{"id":"balance-1","type":"balance","title":"This month","size":"medium","is_visible":true},{"id":"budget_progress-1","type":"budget_progress","title":"Budget progress","size":"medium","is_visible":true},{"id":"recent_transactions-1","type":"recent_transactions","title":"Recent transactions","size":"medium","is_visible":true},{"id":"spending_trends-1","type":"spending_trends","title":"Spending trends","size":"medium","is_visible":true},{"id":"category_breakdown-1","type":"category_breakdown","title":"Where your money goes","size":"medium","is_visible":true}]`
+	return `[{"id":"balance-1","type":"balance","title":"This month","size":"medium","is_visible":true},{"id":"budget_progress-1","type":"budget_progress","title":"Budget progress","size":"medium","is_visible":true},{"id":"upcoming_bills-1","type":"upcoming_bills","title":"Upcoming bills","size":"medium","is_visible":true},{"id":"recent_transactions-1","type":"recent_transactions","title":"Recent transactions","size":"medium","is_visible":true},{"id":"spending_trends-1","type":"spending_trends","title":"Spending trends","size":"medium","is_visible":true},{"id":"category_breakdown-1","type":"category_breakdown","title":"Where your money goes","size":"medium","is_visible":true}]`
 }

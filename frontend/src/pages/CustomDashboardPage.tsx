@@ -240,6 +240,7 @@ export default function CustomDashboardPage() {
     return [
       widget("balance", "This month"),
       widget("budget_progress", "Budget progress"),
+      widget("upcoming_bills", "Upcoming bills"),
       widget("recent_transactions", "Recent transactions"),
       widget("spending_trends", "Spending trends"),
       widget("category_breakdown", "Where your money goes"),
@@ -256,7 +257,7 @@ export default function CustomDashboardPage() {
       account_summary: "Overview of all your linked accounts",
       category_breakdown: "See spending breakdown by category",
       monthly_comparison: "Compare your spending across different months",
-      upcoming_bills: "Track upcoming bills and due dates",
+      upcoming_bills: "Bills still to be paid this month, by due date",
       financial_health: "Assess your overall financial health score"
     }
     return descriptions[widgetType] || "Custom widget for your dashboard"

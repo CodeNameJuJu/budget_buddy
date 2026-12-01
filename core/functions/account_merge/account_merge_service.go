@@ -201,24 +201,11 @@ func (s *AccountMergeService) AcceptMerge(userID int, token string) error {
 			return fmt.Errorf("failed to merge categories: %w", err)
 		}
 
-		// Update savings goals
-		_, err = tx.NewUpdate().
-			Model((*types.SavingsGoal)(nil)).
-			Set("account_id = ?", fromAccountID).
-			Where("account_id = ?", toAccountID).
-			Exec(ctx)
-		if err != nil {
-			return fmt.Errorf("failed to merge savings goals: %w", err)
-		}
-
-		// Update goal contributions
-		_, err = tx.NewUpdate().
-			Model((*types.GoalContribution)(nil)).
-			Set("account_id = ?", fromAccountID).
-			Where("account_id = ?", toAccountID).
-			Exec(ctx)
-		if err != nil {
-			return fmt.Errorf("failed to merge goal contributions: %w", err)
+		// Category rules and phone notification devices move with the account
+		for _, table := range []string{"category_rules", "push_subscriptions"} {
+			if _, err := tx.ExecContext(ctx, "UPDATE ? SET account_id = ? WHERE account_id = ?", bun.Ident(table), fromAccountID, toAccountID); err != nil {
+				return fmt.Errorf("failed to merge %s: %w", table, err)
+			}
 		}
 
 		// Update savings pots

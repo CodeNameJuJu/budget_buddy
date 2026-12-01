@@ -34,10 +34,6 @@ func CreditPotBelongsToAccount(potID int64, accountID int64) (bool, error) {
 	return recordBelongsToAccount((*types.CreditPot)(nil), potID, accountID)
 }
 
-func SavingsGoalBelongsToAccount(goalID int64, accountID int64) (bool, error) {
-	return recordBelongsToAccount((*types.SavingsGoal)(nil), goalID, accountID)
-}
-
 // CategoryTypeForAccount returns the type ("income" or "expense") of one of
 // the account's categories, or an error when the account has no such category.
 func CategoryTypeForAccount(categoryID int64, accountID int64) (string, error) {

@@ -3,9 +3,11 @@ package db
 import (
 	"context"
 	"log"
+	"sort"
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
+	"github.com/shopspring/decimal"
 	"github.com/uptrace/bun"
 )
 
@@ -140,4 +142,51 @@ func RecordDueIncomeForAllAccounts() {
 			log.Printf("Recurring income: recorded %d payment(s) for account %d", recorded, accountID)
 		}
 	}
+}
+
+type UpcomingBill struct {
+	ID          int64           `json:"id"`
+	Name        string          `json:"name"`
+	Amount      decimal.Decimal `json:"amount"`
+	DueDate     time.Time       `json:"due_date"`
+	Category    string          `json:"category,omitempty"`
+	IsRecurring bool            `json:"is_recurring"`
+}
+
+type UpcomingBills struct {
+	Bills    []UpcomingBill  `json:"bills"`
+	TotalDue decimal.Decimal `json:"total_due"`
+	Count    int             `json:"count"`
+}
+
+// GetUpcomingBills lists the bills not yet captured this billing cycle,
+// earliest due first. Bills without a due day are listed last.
+func GetUpcomingBills(accountID int64) (*UpcomingBills, error) {
+	items, _, err := QueryRecurringTransactions(RecurringTransactionFilters{AccountID: accountID, ActiveOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	billingCycleDay, loc := GetAccountBillingSettings(accountID)
+	cycleStart, _ := CycleBounds(billingCycleDay, time.Now().In(loc))
+	lastDay := ShiftCycle(cycleStart, billingCycleDay, 1).AddDate(0, 0, -1)
+
+	result := &UpcomingBills{Bills: []UpcomingBill{}, TotalDue: decimal.Zero}
+	for _, item := range items {
+		if item.Type != "expense" || item.TriggeredThisPeriod {
+			continue
+		}
+		dueDate := lastDay
+		if item.DueDay != nil {
+			dueDate = IncomePayDate(cycleStart, billingCycleDay, *item.DueDay)
+		}
+		bill := UpcomingBill{ID: item.ID, Name: item.Description, Amount: item.Amount, DueDate: dueDate, IsRecurring: true}
+		if item.Category != nil {
+			bill.Category = item.Category.Name
+		}
+		result.Bills = append(result.Bills, bill)
+		result.TotalDue = result.TotalDue.Add(item.Amount)
+	}
+	sort.SliceStable(result.Bills, func(i, j int) bool { return result.Bills[i].DueDate.Before(result.Bills[j].DueDate) })
+	result.Count = len(result.Bills)
+	return result, nil
 }

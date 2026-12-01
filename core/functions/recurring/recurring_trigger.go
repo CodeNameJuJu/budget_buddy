@@ -50,7 +50,7 @@ func POSTTriggerRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := triggerItems(accountID, items, req)
+	result, err := triggerItems(accountID, capturedBy(r), items, req)
 	if err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not create transaction")
 		return
@@ -92,7 +92,7 @@ func POSTTriggerBudgetRecurring(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := triggerItems(accountID, items, req)
+	result, err := triggerItems(accountID, capturedBy(r), items, req)
 	if err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not create transactions")
 		return
@@ -117,7 +117,17 @@ func decodeTriggerRequest(r *http.Request) (TriggerRecurringRequest, error) {
 	return req, nil
 }
 
-func triggerItems(accountID int64, items []types.RecurringTransaction, req TriggerRecurringRequest) (TriggerRecurringResponse, error) {
+// capturedBy is the signed-in user, recorded as who added captured bills
+func capturedBy(r *http.Request) *int64 {
+	userID, ok := auth.GetUserIDFromContext(r)
+	if !ok {
+		return nil
+	}
+	id := int64(userID)
+	return &id
+}
+
+func triggerItems(accountID int64, createdBy *int64, items []types.RecurringTransaction, req TriggerRecurringRequest) (TriggerRecurringResponse, error) {
 	result := TriggerRecurringResponse{Created: []types.Transaction{}, Skipped: []types.RecurringTransaction{}}
 
 	_, loc := db.GetAccountBillingSettings(accountID)
@@ -146,6 +156,7 @@ func triggerItems(accountID int64, items []types.RecurringTransaction, req Trigg
 			Description:            &description,
 			Date:                   date,
 			Notes:                  item.Notes,
+			CreatedByUserID:        createdBy,
 		}
 		if err := db.InsertTransaction(&transaction); err != nil {
 			return result, err

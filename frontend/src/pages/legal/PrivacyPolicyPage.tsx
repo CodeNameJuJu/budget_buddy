@@ -15,9 +15,10 @@ const sections: LegalSection[] = [
     points: [
       "Account details: your email address, first and last name, password (stored only as a secure hash, never in readable form) and timezone.",
       "A profile picture, if you upload one.",
-      "What you enter to budget: categories, budgets, bills, regular income, transactions, savings pots, credits and loans, and your payday.",
+      "What you enter to budget: categories and the rules that file transactions into them, budgets, bills, regular income, transactions, savings pots and your savings balance, credits and loans, and your payday. On a shared account we also record who added each transaction.",
       "Login details: for each device you sign in on, we record the date, your IP address and your browser and device type, so you can see and sign out your devices and so we can protect your account.",
       "People you invite: the email address of a partner you invite to share your account.",
+      "Notifications: if you turn on notifications on a device, the address your browser gives us for sending them to that device.",
     ],
     paragraphs: [
       "We do not connect to your bank, and we only see the financial information you type in yourself.",
@@ -43,6 +44,7 @@ const sections: LegalSection[] = [
       "Railway, which hosts the app and its database.",
       "Cloudinary, which stores profile pictures.",
       "Resend, which sends our emails.",
+      "The push service of your browser or phone (for example Apple, Google or Mozilla), which delivers notifications to devices where you turned them on. It receives the alert's title and message.",
       "Partners you choose to share with: everyone on a shared account can see and change all of its information.",
     ],
   },
@@ -55,7 +57,7 @@ const sections: LegalSection[] = [
   {
     heading: "What is stored in your browser",
     paragraphs: [
-      "To keep you signed in, the app stores login tokens in your browser's local or session storage. We do not use cookies for tracking.",
+      "To keep you signed in, the app stores login tokens in your browser's local or session storage. It also installs a small background script (a service worker) so it can be added to your home screen and show notifications. We do not use cookies for tracking.",
     ],
   },
   {
@@ -74,7 +76,7 @@ const sections: LegalSection[] = [
   {
     heading: "Your rights",
     paragraphs: [
-      `You can see and correct most of your information in the app, and delete your account yourself from your profile. You can also ask us for a copy of your information, ask us to correct or delete it, or object to how we use it, by emailing ${legalContactEmail}. If you are unhappy with how we have handled your information, you can complain to the Information Regulator of South Africa (inforegulator.org.za).`,
+      `You can see and correct most of your information in the app, download a copy of all of it under Profile, Download my data, and delete your account yourself from your profile. You can also ask us for a copy of your information, ask us to correct or delete it, or object to how we use it, by emailing ${legalContactEmail}. If you are unhappy with how we have handled your information, you can complain to the Information Regulator of South Africa (inforegulator.org.za).`,
     ],
   },
   {

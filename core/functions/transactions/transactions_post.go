@@ -97,6 +97,16 @@ func POSTTransaction(w http.ResponseWriter, r *http.Request) {
 		Tags:        req.Tags,
 		AccountType: req.AccountType,
 	}
+	if userID, ok := auth.GetUserIDFromContext(r); ok {
+		createdBy := int64(userID)
+		transaction.CreatedByUserID = &createdBy
+	}
+	// Category rules file a transaction that was added without a category
+	if transaction.CategoryID == nil && transaction.Description != nil {
+		if categoryID, err := db.CategoryForDescription(accountID, *transaction.Description, transaction.Type); err == nil {
+			transaction.CategoryID = categoryID
+		}
+	}
 
 	if err := db.InsertTransaction(&transaction); err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not create transaction")

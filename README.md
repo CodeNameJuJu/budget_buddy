@@ -200,6 +200,30 @@ their password again. In one database transaction:
 If anything fails, nothing is deleted. Their profile pictures are then removed from Cloudinary (a
 failure there is logged, not shown). The privacy policy describes this, so update it with any change.
 
+## Phone notifications
+
+The app is installable (manifest and service worker in `frontend/public`). New alerts are also sent as
+push notifications to devices that turned them on under Profile, Alerts, Notifications on this device.
+This needs a VAPID key pair in the backend's environment: run `go run ./cmd/vapidkeys` once and add
+`VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to Railway (optionally `VAPID_SUBJECT`, a `mailto:`
+contact). Never commit the private key; changing the keys means every device has to turn
+notifications on again. Without the keys the option is hidden. On iPhone and iPad, notifications
+only work once the app has been added to the Home Screen.
+
+## Savings, rules, history and data export
+
+- **Savings balance:** what is actually in the user's savings account (`POST /api/savings/balance`).
+  Unallocated is that balance minus what is in pots, and is empty until a balance is entered. Pots can
+  have a target date; `monthly_needed` spreads what is left over the months until then. Savings goals
+  were folded into pots by migration `030`.
+- **Category rules** (`/api/category-rules`): "description contains X" files a transaction under a
+  category. Rules apply to new transactions added without a category, longest pattern first and only
+  to the category's type; `POST /api/category-rules/apply` files existing uncategorised ones.
+- **History** (`GET /api/analytics/history?months=6`): per billing cycle, income, spending, each
+  budget's spending against its current amount, and what each bill cost.
+- **Download my data** (`GET /api/auth/export`): a ZIP with a CSV per table that holds the user's or
+  account's data, plus `data.json`. Password hashes, tokens and notification keys are left out.
+
 ## Partner invites
 
 A partner can be invited by email before they have registered; the reply is the same either way, so

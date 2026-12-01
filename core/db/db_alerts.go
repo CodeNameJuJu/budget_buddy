@@ -177,11 +177,23 @@ func ClearAlerts(accountID int64) error {
 // createAlertOnce saves an alert unless one with the same dedupe key already
 // exists for the account, so generating repeatedly never duplicates alerts
 func createAlertOnce(alert types.Alert) error {
-	_, err := GetDb().NewInsert().Model(&alert).
+	result, err := GetDb().NewInsert().Model(&alert).
 		On("CONFLICT (account_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING").
 		Exec(context.Background())
-	return err
+	if err != nil {
+		return err
+	}
+	// Only a genuinely new alert is sent to phones
+	if created, _ := result.RowsAffected(); created == 1 && OnAlertCreated != nil {
+		go OnAlertCreated(alert)
+	}
+	return nil
 }
+
+// OnAlertCreated is called (in the background) for each new alert. The push
+// package sets it to send phone notifications; it is a hook because the db
+// package cannot import the packages that use it.
+var OnAlertCreated func(alert types.Alert)
 
 // resolveAlerts marks unread alerts as read once what they warned about has
 // been dealt with (for example a bill that has now been captured)
@@ -508,7 +520,7 @@ func generateMonthReviewAlert(ac alertContext) error {
 		Message:   summary + budgetsLine,
 		Severity:  severity,
 		DedupeKey: stringPointer("month_review:" + dayKey(previousStart)),
-		Link:      stringPointer("/insights"),
+		Link:      stringPointer("/insights?tab=history"),
 	})
 }
 

@@ -24,7 +24,7 @@ interface PotData {
 interface SavingsSummaryData {
   total_balance: string
   total_allocated: string
-  unallocated: string
+  unallocated: string | null
   pots: PotData[]
   monthly_contribution: string
 }
@@ -101,7 +101,7 @@ export default function SavingsSummaryWidget({ accountId, size }: SavingsSummary
 
   const balance = parseFloat(data.total_balance)
   const allocated = parseFloat(data.total_allocated)
-  const unallocated = parseFloat(data.unallocated)
+  const unallocated = data.unallocated != null ? parseFloat(data.unallocated) : 0
   const defaultDisplayCount = size === "small" ? 2 : size === "large" ? 6 : 4
   const displayCount = isExpanded ? data.pots.length : defaultDisplayCount
   const pots = data.pots.slice(0, displayCount)

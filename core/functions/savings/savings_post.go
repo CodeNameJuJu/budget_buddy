@@ -19,6 +19,7 @@ type POSTPotRequest struct {
 	Target             *string `json:"target,omitempty"`
 	Contribution       *string `json:"contribution,omitempty"`
 	ContributionPeriod *string `json:"contribution_period,omitempty"`
+	TargetDate         *string `json:"target_date,omitempty"` // YYYY-MM-DD
 }
 
 func (p *POSTPotRequest) Validate() error {
@@ -80,6 +81,14 @@ func POSTPot(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.ContributionPeriod != nil {
 		pot.ContributionPeriod = req.ContributionPeriod
+	}
+	if req.TargetDate != nil {
+		targetDate, err := optionalDate(*req.TargetDate, "target_date")
+		if err != nil {
+			helpers.RespondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		pot.TargetDate = targetDate
 	}
 
 	if err := db.InsertSavingsPot(&pot); err != nil {
@@ -158,12 +167,13 @@ func POSTAllocation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	transaction := types.Transaction{
-		AccountID:   accountID,
-		Amount:      transactionAmount,
-		Type:        transactionType,
-		Description: &description,
-		Date:        time.Now(),
-		AccountType: &accountType,
+		AccountID:       accountID,
+		Amount:          transactionAmount,
+		Type:            transactionType,
+		Description:     &description,
+		Date:            time.Now(),
+		AccountType:     &accountType,
+		CreatedByUserID: createdByUser(r),
 	}
 
 	if err := db.InsertSavingsAllocationWithTransaction(&allocation, &transaction); err != nil {
@@ -172,4 +182,14 @@ func POSTAllocation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	helpers.RespondData(w, allocation, 1)
+}
+
+// createdByUser is the signed-in user, recorded as who added the transaction
+func createdByUser(r *http.Request) *int64 {
+	userID, ok := auth.GetUserIDFromContext(r)
+	if !ok {
+		return nil
+	}
+	id := int64(userID)
+	return &id
 }

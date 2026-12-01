@@ -13,12 +13,12 @@ const (
 	WidgetBalance            WidgetType = "balance"
 	WidgetRecentTransactions WidgetType = "recent_transactions"
 	WidgetBudgetProgress     WidgetType = "budget_progress"
-	WidgetGoalsOverview      WidgetType = "goals_overview"
 	WidgetSpendingTrends     WidgetType = "spending_trends"
 	WidgetCategoryBreakdown  WidgetType = "category_breakdown"
 	WidgetFinancialHealth    WidgetType = "financial_health"
 	WidgetAlerts             WidgetType = "alerts"
 	WidgetSavingsSummary     WidgetType = "savings_summary"
+	WidgetUpcomingBills      WidgetType = "upcoming_bills"
 )
 
 // WidgetSize represents widget size options
