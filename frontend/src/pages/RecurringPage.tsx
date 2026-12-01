@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
-import { Repeat, Play, CheckCircle2, Pause, Trash2, PiggyBank, Plus } from "lucide-react"
+import { Repeat, Play, CheckCircle2, Pause, Trash2, PiggyBank, Plus, Pencil } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -24,6 +24,8 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
   const { theme } = useTheme()
   const [showBillForm, setShowBillForm] = useState(false)
   const [billForm, setBillForm] = useState(emptyBillForm)
+  // The bill being edited, or null when adding a new one
+  const [editingBillID, setEditingBillID] = useState<number | null>(null)
   const [accountId, setAccountId] = useState<number | null>(null)
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [recurring, setRecurring] = useState<RecurringTransaction[]>([])
@@ -86,22 +88,59 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     onChanged?.()
   }
 
-  async function handleAddBill(e: React.FormEvent) {
+  function openAddBill() {
+    if (showBillForm && editingBillID === null) {
+      closeBillForm()
+      return
+    }
+    setEditingBillID(null)
+    setBillForm(emptyBillForm)
+    setShowBillForm(true)
+  }
+
+  function openEditBill(item: RecurringTransaction) {
+    setEditingBillID(item.id)
+    setBillForm({
+      description: item.description,
+      amount: item.amount,
+      due_day: item.due_day ? String(item.due_day) : "",
+      budget_id: item.budget_id ? String(item.budget_id) : "",
+    })
+    setShowBillForm(true)
+  }
+
+  function closeBillForm() {
+    setShowBillForm(false)
+    setEditingBillID(null)
+    setBillForm(emptyBillForm)
+  }
+
+  async function handleSaveBill(e: React.FormEvent) {
     e.preventDefault()
     try {
-      await recurringApi.create({
-        budget_id: Number(billForm.budget_id),
-        amount: billForm.amount,
-        type: "expense",
-        description: billForm.description,
-        due_day: billForm.due_day ? Number(billForm.due_day) : undefined,
-      })
-      setBillForm(emptyBillForm)
-      setShowBillForm(false)
-      showMessage("success", "Bill added. Its budget amount now includes it.")
+      if (editingBillID !== null) {
+        await recurringApi.update(editingBillID, {
+          budget_id: Number(billForm.budget_id),
+          amount: billForm.amount,
+          description: billForm.description,
+          // 0 clears the day it is paid
+          due_day: billForm.due_day ? Number(billForm.due_day) : 0,
+        })
+        showMessage("success", "Bill updated. Its budget amount has been adjusted.")
+      } else {
+        await recurringApi.create({
+          budget_id: Number(billForm.budget_id),
+          amount: billForm.amount,
+          type: "expense",
+          description: billForm.description,
+          due_day: billForm.due_day ? Number(billForm.due_day) : undefined,
+        })
+        showMessage("success", "Bill added. Its budget amount now includes it.")
+      }
+      closeBillForm()
       reload()
     } catch (error) {
-      showMessage("error", error instanceof Error ? error.message : "Could not add the bill")
+      showMessage("error", error instanceof Error ? error.message : "Could not save the bill")
     }
   }
 
@@ -161,7 +200,8 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     return (
       <Card className={cn("border", "glass-card")}>
         <CardContent className="pt-6">
-          <form onSubmit={handleAddBill} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {editingBillID !== null && <p className={cn("text-sm font-medium mb-3", strongText)}>Edit bill</p>}
+          <form onSubmit={handleSaveBill} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Input placeholder="e.g. Netflix" value={billForm.description} onChange={(e) => setBillForm({ ...billForm, description: e.target.value })} aria-label="Bill name" required />
             <Input type="number" step="0.01" min="0.01" placeholder="Amount" value={billForm.amount} onChange={(e) => setBillForm({ ...billForm, amount: e.target.value })} aria-label="Monthly amount" required />
             <Input type="number" min="1" max="31" placeholder="Day paid (optional)" value={billForm.due_day} onChange={(e) => setBillForm({ ...billForm, due_day: e.target.value })} aria-label="Day of the month it is paid" />
@@ -170,8 +210,8 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
               {budgets.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
             <div className="sm:col-span-2 lg:col-span-4 flex gap-2">
-              <Button type="submit" size="sm">Save bill</Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => setShowBillForm(false)}>Cancel</Button>
+              <Button type="submit" size="sm">{editingBillID !== null ? "Save changes" : "Save bill"}</Button>
+              <Button type="button" variant="outline" size="sm" onClick={closeBillForm}>Cancel</Button>
             </div>
           </form>
         </CardContent>
@@ -219,6 +259,9 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
               {item.triggered_this_period ? "Again" : "Capture"}
             </Button>
           )}
+          <Button variant="ghost" size="icon" className={mutedText} onClick={() => openEditBill(item)} aria-label={`Edit ${item.description}`}>
+            <Pencil className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" className={mutedText} onClick={() => handleToggleActive(item)} title={item.is_active ? "Pause" : "Resume"}>
             {item.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           </Button>
@@ -268,14 +311,14 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
                 Capture all due ({dueItems.length})
               </Button>
             )}
-            <Button variant={dueItems.length > 0 ? "outline" : "default"} size="sm" onClick={() => setShowBillForm(!showBillForm)} disabled={budgets.length === 0}>
+            <Button variant={dueItems.length > 0 ? "outline" : "default"} size="sm" onClick={openAddBill} disabled={budgets.length === 0}>
               <Plus className="h-4 w-4 mr-2" />
               Add a bill
             </Button>
           </div>
         </div>
 
-        {showBillForm && <ScrollIntoViewAnchor />}
+        {showBillForm && <ScrollIntoViewAnchor trigger={editingBillID ?? "new"} />}
         {showBillForm && renderBillForm()}
 
         {message && (

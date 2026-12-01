@@ -13,6 +13,15 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.2",
+    date: "1 December 2026",
+    features: [
+      "Edit existing bills: change the name, amount, day paid or budget without recreating them",
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: "0.2.1",
     date: "1 December 2026",
     features: [
