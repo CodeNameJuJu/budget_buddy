@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { createPortal } from "react-dom"
 import { useNavigate } from "react-router-dom"
 import { AlertCircle, AlertTriangle, Bell, CheckCheck, Info, Settings, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -18,28 +19,56 @@ function timeAgo(isoDate: string): string {
   return formatDate(isoDate)
 }
 
-interface AlertsBellProps {
-  // Which way the dropdown opens: from the right edge (header) or left (sidebar)
-  align?: "left" | "right"
-}
+// Below this width the panel spans the screen instead of hanging off the bell
+const MOBILE_BREAKPOINT = 640
+const SCREEN_MARGIN = 12
+const PANEL_WIDTH = 352
 
 // Bell with the unread count. Opening it loads the latest alerts; clicking an
 // alert marks it as read and opens the page it is about.
-export default function AlertsBell({ align = "right" }: AlertsBellProps) {
+export default function AlertsBell() {
   const { alerts, unreadCount, isLoading, error, loadAlerts, markAsRead, markAllAsRead, dismiss, clearAll } = useAlerts()
   const { theme } = useTheme()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
+  const [panelStyle, setPanelStyle] = useState<CSSProperties>({})
   const containerRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const isLight = theme === "light"
   const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
+
+  // The panel is rendered at the top of the page (so scroll areas and the
+  // header cannot clip it) and placed from the bell's position on screen
+  useLayoutEffect(() => {
+    if (!isOpen) return
+    function position() {
+      const bell = containerRef.current?.getBoundingClientRect()
+      if (!bell) return
+      const top = bell.bottom + 8
+      const maxHeight = window.innerHeight - top - SCREEN_MARGIN
+      if (window.innerWidth < MOBILE_BREAKPOINT) {
+        setPanelStyle({ top, left: SCREEN_MARGIN, right: SCREEN_MARGIN, maxHeight })
+        return
+      }
+      const right = Math.max(SCREEN_MARGIN, window.innerWidth - bell.right)
+      setPanelStyle({ top, right, width: Math.min(PANEL_WIDTH, window.innerWidth - right - SCREEN_MARGIN), maxHeight })
+    }
+    position()
+    window.addEventListener("resize", position)
+    window.addEventListener("scroll", position, true)
+    return () => {
+      window.removeEventListener("resize", position)
+      window.removeEventListener("scroll", position, true)
+    }
+  }, [isOpen])
 
   // Close when clicking outside or pressing Escape
   useEffect(() => {
     if (!isOpen) return
     function handleClick(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) setIsOpen(false)
+      const target = event.target as Node
+      if (!containerRef.current?.contains(target) && !panelRef.current?.contains(target)) setIsOpen(false)
     }
     function handleKey(event: KeyboardEvent) {
       if (event.key === "Escape") setIsOpen(false)
@@ -111,19 +140,21 @@ export default function AlertsBell({ align = "right" }: AlertsBellProps) {
         </div>
       )
     }
-    return <ul className="max-h-[60vh] overflow-y-auto">{alerts.map(renderAlert)}</ul>
+    return <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{alerts.map(renderAlert)}</ul>
   }
 
   function renderPanel() {
     return (
       <div
+        ref={panelRef}
         role="dialog"
         aria-label="Alerts"
-        className={cn("glass-strong absolute z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl overflow-hidden shadow-xl", align === "right" ? "right-0" : "left-0")}
+        style={panelStyle}
+        className="glass-strong fixed z-[60] flex flex-col rounded-xl overflow-hidden shadow-xl"
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b glass-divider">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b glass-divider flex-shrink-0">
           <p className={cn("font-semibold", strongText)}>Alerts</p>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {unreadCount > 0 && (
               <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={markAllAsRead}>
                 <CheckCheck className="h-3.5 w-3.5 mr-1" />
@@ -138,9 +169,9 @@ export default function AlertsBell({ align = "right" }: AlertsBellProps) {
             )}
           </div>
         </div>
-        {error && <p role="alert" className="px-4 py-2 text-xs text-red-400">{error}</p>}
+        {error && <p role="alert" className="px-4 py-2 text-xs text-red-400 flex-shrink-0">{error}</p>}
         {renderList()}
-        <button type="button" onClick={openSettings} className={cn("w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-medium hover:underline", mutedText)}>
+        <button type="button" onClick={openSettings} className={cn("w-full flex-shrink-0 flex items-center justify-center gap-2 px-4 py-3 text-xs font-medium hover:underline border-t glass-divider", mutedText)}>
           <Settings className="h-3.5 w-3.5" />
           Alert settings
         </button>
@@ -165,7 +196,7 @@ export default function AlertsBell({ align = "right" }: AlertsBellProps) {
             </span>
           )}
         </button>
-        {isOpen && renderPanel()}
+        {isOpen && createPortal(renderPanel(), document.body)}
       </div>
     )
   }
