@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/shopspring/decimal"
+	"github.com/uptrace/bun"
 )
 
 // ====================================================================================================
@@ -116,26 +117,42 @@ func QuerySavingsAllocations(accountID int64, potID *int64) ([]types.SavingsAllo
 	return allocations, count, err
 }
 
-func InsertSavingsAllocation(allocation *types.SavingsAllocation) error {
-	db := GetDb()
-	_, err := db.NewInsert().Model(allocation).
-		Returning("*").
-		Exec(context.Background())
-	return err
+// InsertSavingsAllocationWithTransaction saves an allocation and the
+// transaction that records it together, so one never exists without the other.
+func InsertSavingsAllocationWithTransaction(allocation *types.SavingsAllocation, transaction *types.Transaction) error {
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewInsert().Model(allocation).Returning("*").Exec(ctx); err != nil {
+			return err
+		}
+		transaction.SavingsAllocationID = &allocation.ID
+		_, err := tx.NewInsert().Model(transaction).Returning("*").Exec(ctx)
+		return err
+	})
 }
 
+// SoftDeleteSavingsAllocationForAccount deletes an allocation together with
+// the transaction that records it.
 func SoftDeleteSavingsAllocationForAccount(id int64, accountID int64) error {
-	db := GetDb()
 	now := time.Now()
-
-	_, err := db.NewUpdate().
-		Model((*types.SavingsAllocation)(nil)).
-		Set("deleted_date = ?", now).
-		Where("id = ?", id).
-		Where("account_id = ?", accountID).
-		Where("deleted_date IS NULL").
-		Exec(context.Background())
-	return err
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewUpdate().
+			Model((*types.SavingsAllocation)(nil)).
+			Set("deleted_date = ?", now).
+			Where("id = ?", id).
+			Where("account_id = ?", accountID).
+			Where("deleted_date IS NULL").
+			Exec(ctx); err != nil {
+			return err
+		}
+		_, err := tx.NewUpdate().
+			Model((*types.Transaction)(nil)).
+			Set("deleted_date = ?", now).
+			Where("savings_allocation_id = ?", id).
+			Where("account_id = ?", accountID).
+			Where("deleted_date IS NULL").
+			Exec(ctx)
+		return err
+	})
 }
 
 // endregion

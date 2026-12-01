@@ -33,7 +33,7 @@ export default function GettingStartedWidget() {
         <div className="space-y-3">
           <div
             className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg cursor-pointer hover:bg-muted/80 transition-colors"
-            onClick={() => navigate("/budgets")}
+            onClick={() => navigate("/finance?tab=budgets")}
           >
             <div className={cn(
               "p-2 rounded-full",
@@ -53,7 +53,7 @@ export default function GettingStartedWidget() {
 
           <div
             className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg cursor-pointer hover:bg-muted/80 transition-colors"
-            onClick={() => navigate("/categories")}
+            onClick={() => navigate("/finance?tab=categories")}
           >
             <div className={cn(
               "p-2 rounded-full",
@@ -73,7 +73,7 @@ export default function GettingStartedWidget() {
 
           <div
             className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg cursor-pointer hover:bg-muted/80 transition-colors"
-            onClick={() => navigate("/transactions")}
+            onClick={() => navigate("/finance?tab=transactions")}
           >
             <div className={cn(
               "p-2 rounded-full",

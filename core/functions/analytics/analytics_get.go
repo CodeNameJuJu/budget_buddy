@@ -1,14 +1,12 @@
 package analytics
 
 import (
-	"context"
 	"net/http"
 	"strconv"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
-	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 )
 
 func GETAnalyticsTrends(w http.ResponseWriter, r *http.Request) {
@@ -16,22 +14,6 @@ func GETAnalyticsTrends(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		helpers.RespondError(w, http.StatusUnauthorized, "Account not found in context")
 		return
-	}
-
-	// Get account to retrieve billing cycle day
-	var account types.Account
-	err := db.GetDb().NewSelect().
-		Model(&account).
-		Where("id = ?", accountID).
-		Scan(context.Background())
-	if err != nil {
-		helpers.RespondError(w, http.StatusInternalServerError, "Could not get account")
-		return
-	}
-
-	billingCycleDay := 25
-	if account.BillingCycleDay != nil && *account.BillingCycleDay > 0 && *account.BillingCycleDay <= 31 {
-		billingCycleDay = *account.BillingCycleDay
 	}
 
 	// Get months parameter (default to 6 months)
@@ -42,7 +24,7 @@ func GETAnalyticsTrends(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	trends, err := db.GetSpendingTrendsByBillingCycle(accountID, billingCycleDay, months)
+	trends, err := db.GetSpendingTrendsByBillingCycle(accountID, months)
 	if err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not get spending trends")
 		return
@@ -58,29 +40,13 @@ func GETAnalyticsCategoryBreakdown(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get account to retrieve billing cycle day
-	var account types.Account
-	err := db.GetDb().NewSelect().
-		Model(&account).
-		Where("id = ?", accountID).
-		Scan(context.Background())
-	if err != nil {
-		helpers.RespondError(w, http.StatusInternalServerError, "Could not get account")
-		return
-	}
-
-	billingCycleDay := 25
-	if account.BillingCycleDay != nil && *account.BillingCycleDay > 0 && *account.BillingCycleDay <= 31 {
-		billingCycleDay = *account.BillingCycleDay
-	}
-
 	// Get period (default to current billing cycle)
 	period := "current_cycle"
 	if p := r.URL.Query().Get("period"); p != "" {
 		period = p
 	}
 
-	breakdown, err := db.GetCategoryBreakdown(accountID, period, billingCycleDay)
+	breakdown, err := db.GetCategoryBreakdown(accountID, period)
 	if err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not get category breakdown")
 		return
@@ -96,23 +62,7 @@ func GETAnalyticsFinancialHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get account to retrieve billing cycle day
-	var account types.Account
-	err := db.GetDb().NewSelect().
-		Model(&account).
-		Where("id = ?", accountID).
-		Scan(context.Background())
-	if err != nil {
-		helpers.RespondError(w, http.StatusInternalServerError, "Could not get account")
-		return
-	}
-
-	billingCycleDay := 25
-	if account.BillingCycleDay != nil && *account.BillingCycleDay > 0 && *account.BillingCycleDay <= 31 {
-		billingCycleDay = *account.BillingCycleDay
-	}
-
-	healthScore, err := db.CalculateFinancialHealth(accountID, billingCycleDay)
+	healthScore, err := db.CalculateFinancialHealth(accountID)
 	if err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not calculate financial health")
 		return

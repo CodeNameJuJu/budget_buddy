@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react"
+import { FlashMessage } from "@/components/ui/flash-message"
+import { useFlashMessage } from "@/hooks/useFlashMessage"
 import {
   Bell,
   BellOff,
@@ -23,6 +25,7 @@ import { cn } from "@/lib/utils"
 import { useNavigate } from "react-router-dom"
 
 export default function AlertsPage() {
+  const { message, showError } = useFlashMessage()
   const { theme } = useTheme()
   const navigate = useNavigate()
   const [accountId, setAccountId] = useState<number | null>(null)
@@ -50,7 +53,7 @@ export default function AlertsPage() {
         setAccountId(response.data[0].id)
       }
     } catch (error) {
-      console.error("Failed to load user account", error)
+      showError(error, "Could not load user account")
     }
   }
 
@@ -66,8 +69,8 @@ export default function AlertsPage() {
       setAlerts(alertsRes.data || [])
       setPreferences(prefsRes.data || [])
       setUnreadCount(alertsRes.data?.filter(a => !a.is_read).length || 0)
-    } catch {
-      console.error("Failed to load alerts")
+    } catch (error) {
+      showError(error, "Could not load alerts")
     } finally {
       setLoading(false)
     }
@@ -81,7 +84,7 @@ export default function AlertsPage() {
       ))
       setUnreadCount(prev => Math.max(0, prev - 1))
     } catch (error) {
-      console.error("Failed to mark alert as read", error)
+      showError(error, "Could not mark alert as read")
     }
   }
 
@@ -93,7 +96,7 @@ export default function AlertsPage() {
       setAlerts(alerts.map(alert => ({ ...alert, is_read: true })))
       setUnreadCount(0)
     } catch (error) {
-      console.error("Failed to mark all as read", error)
+      showError(error, "Could not mark all as read")
     }
   }
 
@@ -111,7 +114,7 @@ export default function AlertsPage() {
         p.id === preference.id ? updated.data : p
       ))
     } catch (error) {
-      console.error("Failed to update preference", error)
+      showError(error, "Could not update preference")
     }
   }
 
@@ -123,7 +126,7 @@ export default function AlertsPage() {
       await alertsApi.triggerAlerts(accountId, alertTypeToSend)
       loadData() // Reload alerts to show newly generated ones
     } catch (error) {
-      console.error("Failed to trigger alerts", error)
+      showError(error, "Could not trigger alerts")
     }
   }
 
@@ -225,6 +228,7 @@ export default function AlertsPage() {
 
   return (
     <div className="space-y-6 px-2 sm:px-4">
+      <FlashMessage message={message} />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className={cn(

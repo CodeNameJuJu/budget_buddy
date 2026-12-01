@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { transactionsApi, type Transaction } from "@/lib/api"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, todayLocal } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
 
@@ -21,6 +21,7 @@ export default function QuickAddTransaction({ onTransactionAdded }: QuickAddTran
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [notes, setNotes] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [suggestedCategory, setSuggestedCategory] = useState<any>(null)
 
   // Removed smart categorization for now
@@ -30,12 +31,14 @@ export default function QuickAddTransaction({ onTransactionAdded }: QuickAddTran
     if (!amount || !description) return
 
     setIsSubmitting(true)
+    setErrorMessage(null)
     try {
+      // A leading minus marks an expense; the amount itself is always sent as a
+      // positive number
       const response = await transactionsApi.create({
-        account_id: 1, // Default account for now
-        amount,
+        amount: amount.replace(/^-/, ""),
         description,
-        date: new Date().toISOString().split('T')[0],
+        date: todayLocal(),
         notes: notes || undefined,
         type: amount.startsWith('-') ? 'expense' : 'income',
       })
@@ -50,7 +53,7 @@ export default function QuickAddTransaction({ onTransactionAdded }: QuickAddTran
       setShowAdvanced(false)
       setIsOpen(false)
     } catch (error) {
-      console.error("Failed to create transaction:", error)
+      setErrorMessage(error instanceof Error && error.message ? error.message : "Could not save the transaction")
     } finally {
       setIsSubmitting(false)
     }
@@ -176,6 +179,7 @@ export default function QuickAddTransaction({ onTransactionAdded }: QuickAddTran
               Cancel
             </Button>
           </div>
+          {errorMessage && <p role="alert" className="text-sm text-red-400">{errorMessage}</p>}
         </form>
       </CardContent>
     </Card>

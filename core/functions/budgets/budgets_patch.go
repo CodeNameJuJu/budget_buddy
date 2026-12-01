@@ -8,11 +8,12 @@ import (
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
-	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/go-chi/chi/v5"
 	"github.com/shopspring/decimal"
 )
 
+// PATCHBudgetRequest updates only the fields that are sent. Send end_date as
+// "" to remove it.
 type PATCHBudgetRequest struct {
 	CategoryID *int64  `json:"category_id,omitempty"`
 	Name       *string `json:"name,omitempty"`
@@ -29,8 +30,7 @@ func PATCHBudget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	idStr := chi.URLParam(r, "id")
-	id, err := strconv.ParseInt(idStr, 10, 64)
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid budget ID")
 		return
@@ -42,6 +42,7 @@ func PATCHBudget(w http.ResponseWriter, r *http.Request) {
 		helpers.RespondError(w, http.StatusNotFound, "Budget not found")
 		return
 	}
+	budget := &existing[0]
 
 	var req PATCHBudgetRequest
 	if err := helpers.DecodeBody(r, &req); err != nil {
@@ -49,20 +50,27 @@ func PATCHBudget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	budget := types.Budget{ID: id}
-
 	if req.CategoryID != nil {
+		if owned, err := db.CategoryBelongsToAccount(*req.CategoryID, accountID); err != nil || !owned {
+			helpers.RespondError(w, http.StatusBadRequest, "Category not found")
+			return
+		}
 		budget.CategoryID = *req.CategoryID
+		budget.Category = nil
 	}
 	if req.Name != nil {
+		if *req.Name == "" {
+			helpers.RespondError(w, http.StatusBadRequest, "name cannot be empty")
+			return
+		}
 		budget.Name = *req.Name
 	}
 	// A budget with recurring expenses is calculated from them, so a manual
 	// amount is ignored
-	if req.Amount != nil && !existing[0].AmountFromRecurring {
+	if req.Amount != nil && !budget.AmountFromRecurring {
 		amount, parseErr := decimal.NewFromString(*req.Amount)
-		if parseErr != nil {
-			helpers.RespondError(w, http.StatusBadRequest, "Invalid amount")
+		if parseErr != nil || amount.IsNegative() {
+			helpers.RespondError(w, http.StatusBadRequest, "amount must be a number of zero or more")
 			return
 		}
 		budget.Amount = amount
@@ -85,19 +93,25 @@ func PATCHBudget(w http.ResponseWriter, r *http.Request) {
 		budget.StartDate = startDate
 	}
 	if req.EndDate != nil {
-		endDate, parseErr := time.Parse("2006-01-02", *req.EndDate)
-		if parseErr != nil {
-			helpers.RespondError(w, http.StatusBadRequest, "Invalid end_date format")
-			return
+		budget.EndDate = nil
+		if *req.EndDate != "" {
+			endDate, parseErr := time.Parse("2006-01-02", *req.EndDate)
+			if parseErr != nil {
+				helpers.RespondError(w, http.StatusBadRequest, "Invalid end_date format")
+				return
+			}
+			budget.EndDate = &endDate
 		}
-		budget.EndDate = &endDate
+	}
+	if budget.EndDate != nil && !budget.EndDate.After(budget.StartDate) {
+		helpers.RespondError(w, http.StatusBadRequest, "end_date must be after start_date")
+		return
 	}
 
-	if err := db.UpdateBudget(&budget); err != nil {
+	if err := db.UpdateBudget(budget); err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not update budget")
 		return
 	}
 
-	budget.AmountFromRecurring = existing[0].AmountFromRecurring
 	helpers.RespondData(w, budget, 1)
 }

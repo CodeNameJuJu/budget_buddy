@@ -8,8 +8,10 @@ export default function TutorialOverlay() {
   const location = useLocation()
   const navigate = useNavigate()
 
+  // Steps can target a tab through the query string, e.g. /finance?tab=budgets
+  const currentRoute = location.pathname + location.search
   const currentStep = steps[currentStepIndex]
-  const shouldShow = isActive && currentStep && currentStep.route === location.pathname
+  const shouldShow = isActive && currentStep && currentStep.route === currentRoute
 
   useEffect(() => {
     if (!shouldShow || !currentStep) {
@@ -96,13 +98,13 @@ export default function TutorialOverlay() {
     if (element) {
       element.scrollIntoView({ behavior: "smooth", block: "center" })
     }
-  }, [shouldShow, currentStep, location.pathname])
+  }, [shouldShow, currentStep, currentRoute])
 
   const handleNext = () => {
     const nextStepIndex = currentStepIndex + 1
     if (nextStepIndex < steps.length) {
       const nextStepData = steps[nextStepIndex]
-      if (nextStepData.route !== location.pathname) {
+      if (nextStepData.route !== currentRoute) {
         navigate(nextStepData.route)
       }
     }
@@ -113,7 +115,7 @@ export default function TutorialOverlay() {
     const prevStepIndex = currentStepIndex - 1
     if (prevStepIndex >= 0) {
       const prevStepData = steps[prevStepIndex]
-      if (prevStepData.route !== location.pathname) {
+      if (prevStepData.route !== currentRoute) {
         navigate(prevStepData.route)
       }
     }

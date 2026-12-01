@@ -44,7 +44,7 @@ func GetAlerts(accountID int64, unreadOnly bool, limit int) ([]types.Alert, int,
 	return alerts, count, nil
 }
 
-func MarkAlertAsRead(alertID int64) error {
+func MarkAlertAsRead(alertID int64, accountID int64) error {
 	db := GetDb()
 	now := time.Now()
 
@@ -53,6 +53,7 @@ func MarkAlertAsRead(alertID int64) error {
 		Set("is_read = ?", true).
 		Set("modified_date = ?", now).
 		Where("id = ?", alertID).
+		Where("account_id = ?", accountID).
 		Exec(context.Background())
 	return err
 }
@@ -113,7 +114,8 @@ func GenerateBudgetThresholdAlerts(accountID int64) error {
 			continue // Skip inactive budgets
 		}
 
-		if budget.Spent == nil {
+		// A budget without an amount yet has no threshold to cross
+		if budget.Spent == nil || !budget.Amount.IsPositive() {
 			continue
 		}
 
@@ -251,6 +253,10 @@ func GenerateWeeklySummaryAlerts(accountID int64) error {
 
 	var totalIncome, totalExpenses decimal.Decimal
 	for _, t := range transactions {
+		// Moving money in or out of savings is a transfer, not income or spending
+		if t.SavingsAllocationID != nil {
+			continue
+		}
 		if t.Type == "income" {
 			totalIncome = totalIncome.Add(t.Amount)
 		} else if t.Type == "expense" {
@@ -313,6 +319,10 @@ func GenerateMonthlySummaryAlerts(accountID int64) error {
 
 	var totalIncome, totalExpenses decimal.Decimal
 	for _, t := range transactions {
+		// Moving money in or out of savings is a transfer, not income or spending
+		if t.SavingsAllocationID != nil {
+			continue
+		}
 		if t.Type == "income" {
 			totalIncome = totalIncome.Add(t.Amount)
 		} else if t.Type == "expense" {

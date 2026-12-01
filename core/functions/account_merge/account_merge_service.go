@@ -178,6 +178,16 @@ func (s *AccountMergeService) AcceptMerge(userID int, token string) error {
 			return fmt.Errorf("failed to merge budgets: %w", err)
 		}
 
+		// Update recurring transactions
+		_, err = tx.NewUpdate().
+			Model((*types.RecurringTransaction)(nil)).
+			Set("account_id = ?", fromAccountID).
+			Where("account_id = ?", toAccountID).
+			Exec(ctx)
+		if err != nil {
+			return fmt.Errorf("failed to merge recurring transactions: %w", err)
+		}
+
 		// Update categories
 		_, err = tx.NewUpdate().
 			Model((*types.Category)(nil)).

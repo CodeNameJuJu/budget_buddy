@@ -1,12 +1,8 @@
-import { Routes, Route } from "react-router-dom"
+import { Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "./hooks"
 import { TutorialProvider } from "./contexts/TutorialContext"
 import Layout from "./components/Layout"
-import DashboardPage from "./pages/DashboardPage"
 import CustomDashboardPage from "./pages/CustomDashboardPage"
-import TransactionsPage from "./pages/TransactionsPage"
-import BudgetsPage from "./pages/BudgetsPage"
-import CategoriesPage from "./pages/CategoriesPage"
 import SavingsPage from "./pages/SavingsPage"
 import CreditsPage from "./pages/CreditsPage"
 import AnalyticsPage from "./pages/AnalyticsPage"
@@ -40,21 +36,9 @@ export default function App() {
                 <CustomDashboardPage />
               </ProtectedRoute>
             } />
-            <Route path="/dashboard-old" element={
-              <ProtectedRoute>
-                <DashboardPage />
-              </ProtectedRoute>
-            } />
-            <Route path="/transactions" element={
-              <ProtectedRoute>
-                <TransactionsPage />
-              </ProtectedRoute>
-            } />
-            <Route path="/budgets" element={
-              <ProtectedRoute>
-                <BudgetsPage />
-              </ProtectedRoute>
-            } />
+            <Route path="/dashboard-old" element={<Navigate to="/" replace />} />
+            <Route path="/transactions" element={<Navigate to="/finance?tab=transactions" replace />} />
+            <Route path="/budgets" element={<Navigate to="/finance?tab=budgets" replace />} />
             <Route path="/savings" element={
               <ProtectedRoute>
                 <SavingsPage />
@@ -65,11 +49,7 @@ export default function App() {
                 <CreditsPage />
               </ProtectedRoute>
             } />
-            <Route path="/categories" element={
-              <ProtectedRoute>
-                <CategoriesPage />
-              </ProtectedRoute>
-            } />
+            <Route path="/categories" element={<Navigate to="/finance?tab=categories" replace />} />
             <Route path="/analytics" element={
               <ProtectedRoute>
                 <AnalyticsPage />

@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/shopspring/decimal"
+	"github.com/uptrace/bun"
 )
 
 func QuerySavingsGoals(accountID int64, goalID *int64) ([]types.SavingsGoal, int, error) {
@@ -121,61 +122,52 @@ func SoftDeleteSavingsGoalForAccount(id int64, accountID int64) error {
 	return err
 }
 
+// InsertGoalContribution saves a contribution and adds it to the goal's
+// current amount in one database transaction.
 func InsertGoalContribution(contribution *types.GoalContribution) error {
-	db := GetDb()
-	_, err := db.NewInsert().Model(contribution).
-		Returning("*").
-		Exec(context.Background())
-	if err != nil {
-		return err
-	}
-
-	// Update the goal's current amount
-	return UpdateGoalCurrentAmount(contribution.GoalID, contribution.AccountID, contribution.Amount)
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewInsert().Model(contribution).Returning("*").Exec(ctx); err != nil {
+			return err
+		}
+		return updateGoalCurrentAmount(ctx, tx, contribution.GoalID, contribution.AccountID, contribution.Amount)
+	})
 }
 
-func UpdateGoalCurrentAmount(goalID int64, accountID int64, additionalAmount decimal.Decimal) error {
-	db := GetDb()
-
-	_, err := db.NewUpdate().
+func updateGoalCurrentAmount(ctx context.Context, tx bun.Tx, goalID int64, accountID int64, additionalAmount decimal.Decimal) error {
+	_, err := tx.NewUpdate().
 		Model((*types.SavingsGoal)(nil)).
 		Set("current_amount = current_amount + ?", additionalAmount).
 		Where("id = ?", goalID).
 		Where("account_id = ?", accountID).
-		Exec(context.Background())
-
+		Exec(ctx)
 	return err
 }
 
+// SoftDeleteGoalContributionForAccount deletes a contribution and takes it off
+// the goal's current amount in one database transaction.
 func SoftDeleteGoalContributionForAccount(id int64, accountID int64) error {
-	db := GetDb()
-	now := time.Now()
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		var contribution types.GoalContribution
+		if err := tx.NewSelect().
+			Model(&contribution).
+			Where("id = ?", id).
+			Where("account_id = ?", accountID).
+			Where("deleted_date IS NULL").
+			Scan(ctx); err != nil {
+			return err
+		}
 
-	// Get the contribution to subtract from goal, scoped to account
-	var contribution types.GoalContribution
-	err := db.NewSelect().
-		Model(&contribution).
-		Where("id = ?", id).
-		Where("account_id = ?", accountID).
-		Where("deleted_date IS NULL").
-		Scan(context.Background())
-	if err != nil {
-		return err
-	}
+		if _, err := tx.NewUpdate().
+			Model((*types.GoalContribution)(nil)).
+			Set("deleted_date = ?", time.Now()).
+			Where("id = ?", id).
+			Where("account_id = ?", accountID).
+			Exec(ctx); err != nil {
+			return err
+		}
 
-	// Soft delete the contribution
-	_, err = db.NewUpdate().
-		Model((*types.GoalContribution)(nil)).
-		Set("deleted_date = ?", now).
-		Where("id = ?", id).
-		Where("account_id = ?", accountID).
-		Exec(context.Background())
-	if err != nil {
-		return err
-	}
-
-	// Subtract the amount from the goal
-	return UpdateGoalCurrentAmount(contribution.GoalID, contribution.AccountID, contribution.Amount.Neg())
+		return updateGoalCurrentAmount(ctx, tx, contribution.GoalID, contribution.AccountID, contribution.Amount.Neg())
+	})
 }
 
 func GetGoalsSummary(accountID int64) (map[string]int, error) {

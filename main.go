@@ -9,6 +9,7 @@ import (
 	"github.com/CodeNameJuJu/budget_buddy/backend/migrations"
 	"github.com/CodeNameJuJu/budget_buddy/core"
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
+	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
@@ -36,9 +37,13 @@ func main() {
 	// Create router
 	r := chi.NewRouter()
 
-	// Resolve the real client IP from proxy headers (Railway sits in front of
-	// the app), so rate limiting keys on the actual client rather than the proxy
-	r.Use(middleware.RealIP)
+	// Resolve the real client IP from the header Railway's proxy sets, so rate
+	// limiting keys on the actual client rather than the proxy
+	r.Use(helpers.RailwayClientIP)
+
+	// Turn a panic in a handler into a 500 response instead of a dropped
+	// connection
+	r.Use(middleware.Recoverer)
 
 	// Configure CORS. Set ALLOWED_ORIGINS to a comma-separated list of
 	// frontend origins in production; it falls back to allowing all origins

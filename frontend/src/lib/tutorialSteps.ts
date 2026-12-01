@@ -15,7 +15,7 @@ export const setupTutorialSteps: TutorialStep[] = [
     description: "Categories organize where your money goes. We've created common ones like Groceries, Rent, Utilities, Transport, and Entertainment. You can edit these or add new ones anytime to match your lifestyle.",
     target: "categories-page",
     position: "bottom",
-    route: "/categories",
+    route: "/finance?tab=categories",
   },
   {
     id: "categories-step-2",
@@ -23,7 +23,7 @@ export const setupTutorialSteps: TutorialStep[] = [
     description: "Click on any category to edit its name, icon, or color. Add new categories for things specific to you - like 'Pet expenses' or 'Hobbies'. The more specific your categories, the better you can track your spending.",
     target: "categories-list",
     position: "bottom",
-    route: "/categories",
+    route: "/finance?tab=categories",
   },
   {
     id: "budgets-step-1",
@@ -31,7 +31,7 @@ export const setupTutorialSteps: TutorialStep[] = [
     description: "Budgets help you control spending by setting limits for each category. We've created starter budgets for Groceries, Rent, Utilities, Transport, and Entertainment. Adjust these amounts based on what you actually spend.",
     target: "budgets-page",
     position: "bottom",
-    route: "/budgets",
+    route: "/finance?tab=budgets",
   },
   {
     id: "budgets-step-2",
@@ -39,7 +39,7 @@ export const setupTutorialSteps: TutorialStep[] = [
     description: "Click on any budget to change the amount or period. You can also click on a budget card to see all transactions in that category. This helps you understand where your money is going.",
     target: "budgets-list",
     position: "bottom",
-    route: "/budgets",
+    route: "/finance?tab=budgets",
   },
   {
     id: "transactions-step-1",
@@ -47,7 +47,7 @@ export const setupTutorialSteps: TutorialStep[] = [
     description: "Transactions are your actual income and expenses. Adding them regularly is key to understanding your finances. You can add them here or use the quick add on the dashboard.",
     target: "transactions-page",
     position: "bottom",
-    route: "/transactions",
+    route: "/finance?tab=transactions",
   },
   {
     id: "transactions-step-2",
@@ -55,7 +55,7 @@ export const setupTutorialSteps: TutorialStep[] = [
     description: "Click 'Add Transaction' to record purchases or income. Select a category, enter the amount, and add a description. The more you track, the clearer your financial picture becomes.",
     target: "add-transaction-button",
     position: "bottom",
-    route: "/transactions",
+    route: "/finance?tab=transactions",
   },
   {
     id: "savings-step-1",

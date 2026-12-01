@@ -136,3 +136,16 @@ item is created, updated, moved or deleted, the budget amount is overwritten wit
 active recurring expenses (income items and paused items are excluded). While a budget has active
 recurring expenses, `amount_from_recurring` is `true` and any manually supplied amount on
 `PATCH /api/budgets/:id` is ignored. A budget without recurring expenses keeps its manual amount.
+
+## Money totals and billing cycles
+
+- Every endpoint acts on the signed-in user's account. Any `account_id` sent in a request body is
+  ignored, and linked records (categories, budgets, savings pots, credit pots, goals) must belong
+  to that account.
+- Moving money into or out of savings is a transfer, not income or spending. Transactions created
+  for savings allocations are left out of income, expense and spending totals on the dashboard,
+  analytics and alerts. Credit payments are real spending and are counted.
+- A savings allocation or credit payment and its transaction are saved and deleted together.
+- Billing cycles run from the account's billing day in the account's timezone. A billing day of
+  29-31 falls on the last day of shorter months (see `core/db/db_cycles.go`). Analytics converts
+  weekly and yearly budgets to a monthly amount before adding them up.

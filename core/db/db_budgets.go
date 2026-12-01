@@ -161,20 +161,16 @@ func getCurrentPeriodWindow(startDate time.Time, period string, endDate *time.Ti
 		periodEnd = periodStart.AddDate(0, 0, 7)
 	case "yearly":
 		// Yearly periods anchor to the billing cycle day in the start month
-		yearsElapsed := now.Year() - startDate.Year()
-		if now.Month() < startDate.Month() || (now.Month() == startDate.Month() && now.Day() < billingCycleDay) {
-			yearsElapsed--
+		periodStart = dateOnDay(now.Year(), startDate.Month(), billingCycleDay, loc)
+		if now.Before(periodStart) {
+			periodStart = dateOnDay(now.Year()-1, startDate.Month(), billingCycleDay, loc)
 		}
-		periodStart = time.Date(startDate.Year()+yearsElapsed, startDate.Month(), billingCycleDay, 0, 0, 0, 0, loc)
-		periodEnd = periodStart.AddDate(1, 0, 0)
+		periodEnd = dateOnDay(periodStart.Year()+1, startDate.Month(), billingCycleDay, loc)
 	default: // "monthly"
 		// Monthly periods reset on the billing cycle day
-		monthsElapsed := (now.Year()-startDate.Year())*12 + int(now.Month()-startDate.Month())
-		if now.Day() < billingCycleDay {
-			monthsElapsed--
-		}
-		periodStart = time.Date(startDate.Year(), startDate.Month(), billingCycleDay, 0, 0, 0, 0, loc).AddDate(0, monthsElapsed, 0)
-		periodEnd = periodStart.AddDate(0, 1, 0)
+		cycleStart, _ := CycleBounds(billingCycleDay, now)
+		periodStart = cycleStart
+		periodEnd = ShiftCycle(cycleStart, billingCycleDay, 1)
 	}
 
 	// If EndDate is set and the current period genuinely starts before it,
@@ -201,8 +197,9 @@ func UpdateBudget(budget *types.Budget) error {
 	budget.ModifiedDate = &now
 
 	_, err := db.NewUpdate().Model(budget).
+		Column("category_id", "name", "amount", "period", "start_date", "end_date", "modified_date").
 		WherePK().
-		OmitZero().
+		Where("account_id = ?", budget.AccountID).
 		Returning("*").
 		Exec(context.Background())
 	return err

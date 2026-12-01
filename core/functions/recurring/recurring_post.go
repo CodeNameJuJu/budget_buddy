@@ -80,6 +80,9 @@ func POSTRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 	categoryID := req.CategoryID
 	if categoryID == nil {
 		categoryID = &budgets[0].CategoryID
+	} else if owned, err := db.CategoryBelongsToAccount(*categoryID, accountID); err != nil || !owned {
+		helpers.RespondError(w, http.StatusBadRequest, "Category not found")
+		return
 	}
 
 	amount, _ := decimal.NewFromString(req.Amount)

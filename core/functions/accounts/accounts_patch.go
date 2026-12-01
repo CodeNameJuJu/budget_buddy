@@ -3,6 +3,7 @@ package accounts
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
@@ -58,9 +59,17 @@ func PATCHAccount(w http.ResponseWriter, r *http.Request) {
 		account.Currency = *req.Currency
 	}
 	if req.Timezone != nil {
+		if _, err := time.LoadLocation(*req.Timezone); err != nil || *req.Timezone == "" {
+			helpers.RespondError(w, http.StatusBadRequest, "Invalid timezone")
+			return
+		}
 		account.Timezone = req.Timezone
 	}
 	if req.BillingCycleDay != nil {
+		if *req.BillingCycleDay < 1 || *req.BillingCycleDay > 31 {
+			helpers.RespondError(w, http.StatusBadRequest, "billing_cycle_day must be between 1 and 31")
+			return
+		}
 		account.BillingCycleDay = req.BillingCycleDay
 	}
 

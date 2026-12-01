@@ -2,9 +2,12 @@ package db
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
+	"github.com/uptrace/bun"
 )
 
 type TransactionFilters struct {
@@ -91,27 +94,61 @@ func UpdateTransactionForAccount(transaction *types.Transaction, accountID int64
 
 	_, err := db.NewUpdate().
 		Model(transaction).
+		Column("category_id", "budget_id", "amount", "type", "description", "date", "notes", "tags", "account_type", "modified_date").
 		Where("id = ?", transaction.ID).
 		Where("account_id = ?", accountID).
 		Where("deleted_date IS NULL").
-		OmitZero().
 		Returning("*").
 		Exec(context.Background())
 	return err
 }
 
+// SoftDeleteTransactionForAccount deletes a transaction. A transaction that
+// records a savings allocation or credit payment takes that record with it,
+// so pot balances never disagree with the transaction list.
 func SoftDeleteTransactionForAccount(id int64, accountID int64) error {
-	db := GetDb()
 	now := time.Now()
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		var transaction types.Transaction
+		err := tx.NewUpdate().
+			Model(&transaction).
+			Set("deleted_date = ?", now).
+			Where("id = ?", id).
+			Where("account_id = ?", accountID).
+			Where("deleted_date IS NULL").
+			Returning("savings_allocation_id, credit_payment_id").
+			Scan(ctx)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
 
-	_, err := db.NewUpdate().
-		Model((*types.Transaction)(nil)).
-		Set("deleted_date = ?", now).
-		Where("id = ?", id).
-		Where("account_id = ?", accountID).
-		Where("deleted_date IS NULL").
-		Exec(context.Background())
-	return err
+		if transaction.SavingsAllocationID != nil {
+			if _, err := tx.NewUpdate().
+				Model((*types.SavingsAllocation)(nil)).
+				Set("deleted_date = ?", now).
+				Where("id = ?", *transaction.SavingsAllocationID).
+				Where("account_id = ?", accountID).
+				Where("deleted_date IS NULL").
+				Exec(ctx); err != nil {
+				return err
+			}
+		}
+		if transaction.CreditPaymentID != nil {
+			if _, err := tx.NewUpdate().
+				Model((*types.CreditPayment)(nil)).
+				Set("deleted_date = ?", now).
+				Where("id = ?", *transaction.CreditPaymentID).
+				Where("account_id = ?", accountID).
+				Where("deleted_date IS NULL").
+				Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func QueryTransactionsBySavingsPot(accountID int64, savingsPotID int64) ([]types.Transaction, int, error) {

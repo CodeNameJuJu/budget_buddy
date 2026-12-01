@@ -58,6 +58,10 @@ func PATCHRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 		item.BudgetID = *req.BudgetID
 	}
 	if req.CategoryID != nil {
+		if owned, err := db.CategoryBelongsToAccount(*req.CategoryID, accountID); err != nil || !owned {
+			helpers.RespondError(w, http.StatusBadRequest, "Category not found")
+			return
+		}
 		item.CategoryID = req.CategoryID
 	}
 	if req.Amount != nil {

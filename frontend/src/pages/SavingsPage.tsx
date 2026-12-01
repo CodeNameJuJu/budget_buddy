@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react"
+import { FlashMessage } from "@/components/ui/flash-message"
+import { useFlashMessage } from "@/hooks/useFlashMessage"
 import {
   Plus,
   Trash2,
@@ -36,6 +38,7 @@ const COLOUR_OPTIONS = [
 ]
 
 export default function SavingsPage() {
+  const { message, showError } = useFlashMessage()
   const { theme } = useTheme()
   const [accountId, setAccountId] = useState<number | null>(null)
   const [summary, setSummary] = useState<SavingsSummary | null>(null)
@@ -95,7 +98,7 @@ export default function SavingsPage() {
         setAccountId(response.data[0].id)
       }
     } catch (error) {
-      console.error("Failed to load user account", error)
+      showError(error, "Could not load user account")
     }
   }
 
@@ -115,8 +118,8 @@ export default function SavingsPage() {
       if (summaryRes.data.savings_balance) {
         setBalanceInput(summaryRes.data.savings_balance)
       }
-    } catch {
-      console.error("Failed to load savings data")
+    } catch (error) {
+      showError(error, "Could not load savings data")
     } finally {
       setLoading(false)
     }
@@ -129,8 +132,8 @@ export default function SavingsPage() {
       await savingsApi.updateBalance(accountId, balanceInput)
       setEditingBalance(false)
       loadData()
-    } catch {
-      console.error("Failed to update balance")
+    } catch (error) {
+      showError(error, "Could not update balance")
     }
   }
 
@@ -156,8 +159,8 @@ export default function SavingsPage() {
       setPotForm({ name: "", icon: "", colour: "#6BAF92", target: "", contribution: "", contribution_period: "monthly" })
       setShowPotForm(false)
       loadData()
-    } catch {
-      console.error("Failed to create savings pot")
+    } catch (error) {
+      showError(error, "Could not create savings pot")
     }
   }
 
@@ -171,8 +174,8 @@ export default function SavingsPage() {
     try {
       await savingsApi.deletePot(itemToDelete.id)
       loadData()
-    } catch {
-      console.error("Failed to delete savings pot")
+    } catch (error) {
+      showError(error, "Could not delete savings pot")
     }
   }
 
@@ -206,8 +209,8 @@ export default function SavingsPage() {
       setPotForm({ name: "", icon: "", colour: "#6BAF92", target: "", contribution: "", contribution_period: "monthly" })
       setShowPotForm(false)
       loadData()
-    } catch {
-      console.error("Failed to update savings pot")
+    } catch (error) {
+      showError(error, "Could not update savings pot")
     }
   }
 
@@ -227,8 +230,8 @@ export default function SavingsPage() {
       setAllocForm({ amount: "", notes: "", isWithdrawal: false })
       setAllocatingPotID(null)
       loadData()
-    } catch {
-      console.error("Failed to create allocation")
+    } catch (error) {
+      showError(error, "Could not create allocation")
     }
   }
 
@@ -242,8 +245,8 @@ export default function SavingsPage() {
     try {
       await savingsApi.deleteAllocation(itemToDelete.id)
       loadData()
-    } catch {
-      console.error("Failed to delete allocation")
+    } catch (error) {
+      showError(error, "Could not delete allocation")
     }
   }
 
@@ -261,8 +264,8 @@ export default function SavingsPage() {
     try {
       const response = await transactionsApi.getBySavingsPot(potID)
       setPotTransactions(response.data || [])
-    } catch {
-      console.error("Failed to load pot transactions")
+    } catch (error) {
+      showError(error, "Could not load pot transactions")
     } finally {
       setLoadingTransactions(false)
     }
@@ -296,6 +299,7 @@ export default function SavingsPage() {
   return (
     <>
     <div className="space-y-8" data-tutorial="savings-page">
+      <FlashMessage message={message} />
       <div className="flex items-center justify-between">
         <div>
           <h1 className={cn(

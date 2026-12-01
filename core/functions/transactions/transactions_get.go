@@ -1,7 +1,6 @@
 package transactions
 
 import (
-	"context"
 	"net/http"
 	"strconv"
 	"time"
@@ -9,7 +8,6 @@ import (
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
 	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
-	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -63,35 +61,12 @@ func GETTransactions(w http.ResponseWriter, r *http.Request) {
 	dateFromProvided := r.URL.Query().Get("date_from") != ""
 	dateToProvided := r.URL.Query().Get("date_to") != ""
 
-	if !dateFromProvided && !dateToProvided {
-		// Get account to retrieve billing cycle day
-		var account types.Account
-		err := db.GetDb().NewSelect().
-			Model(&account).
-			Where("id = ?", accountID).
-			Scan(context.Background())
-		if err != nil {
-			helpers.RespondError(w, http.StatusInternalServerError, "Could not get account")
-			return
-		}
-
-		billingCycleDay := 25
-		if account.BillingCycleDay != nil && *account.BillingCycleDay > 0 && *account.BillingCycleDay <= 31 {
-			billingCycleDay = *account.BillingCycleDay
-		}
-
-		now := time.Now()
-		var from, to time.Time
-		if now.Day() >= billingCycleDay {
-			from = time.Date(now.Year(), now.Month(), billingCycleDay, 0, 0, 0, 0, now.Location())
-			to = from.AddDate(0, 1, 0).Add(-time.Nanosecond)
-		} else {
-			from = time.Date(now.Year(), now.Month(), billingCycleDay, 0, 0, 0, 0, now.Location()).AddDate(0, -1, 0)
-			to = time.Date(now.Year(), now.Month(), billingCycleDay, 23, 59, 59, 999999999, now.Location()).Add(-time.Nanosecond)
-		}
+	// A lookup by ID finds the transaction whatever its date
+	if !dateFromProvided && !dateToProvided && filters.TransactionID == nil {
+		from, to := db.CurrentBillingCycle(accountID)
 		filters.DateFrom = &from
 		filters.DateTo = &to
-	} else {
+	} else if dateFromProvided || dateToProvided {
 		if fromStr := r.URL.Query().Get("date_from"); fromStr != "" {
 			from, err := time.Parse("2006-01-02", fromStr)
 			if err != nil {

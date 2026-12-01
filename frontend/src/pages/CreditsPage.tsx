@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react"
+import { FlashMessage } from "@/components/ui/flash-message"
+import { useFlashMessage } from "@/hooks/useFlashMessage"
 import {
   Plus,
   Trash2,
@@ -33,6 +35,7 @@ const COLOUR_OPTIONS = [
 ]
 
 export default function CreditsPage() {
+  const { message, showError } = useFlashMessage()
   const { theme } = useTheme()
   const [accountId, setAccountId] = useState<number | null>(null)
   const [summary, setSummary] = useState<CreditSummary | null>(null)
@@ -89,7 +92,7 @@ export default function CreditsPage() {
         setAccountId(response.data[0].id)
       }
     } catch (error) {
-      console.error("Failed to load user account", error)
+      showError(error, "Could not load user account")
     }
   }
 
@@ -106,8 +109,8 @@ export default function CreditsPage() {
       setSummary(summaryRes.data)
       setPayments(payRes.data || [])
       setForecast(forecastRes.data)
-    } catch {
-      console.error("Failed to load credits data")
+    } catch (error) {
+      showError(error, "Could not load credits data")
     } finally {
       setLoading(false)
     }
@@ -137,8 +140,8 @@ export default function CreditsPage() {
       setPotForm({ name: "", icon: "", colour: "#C97C5D", total_payable: "", monthly_payment: "", payment_period: "monthly", interest_rate: "", interest_period: "annually" })
       setShowPotForm(false)
       loadData()
-    } catch {
-      console.error("Failed to create credit pot")
+    } catch (error) {
+      showError(error, "Could not create credit pot")
     }
   }
 
@@ -152,8 +155,8 @@ export default function CreditsPage() {
     try {
       await creditsApi.deletePot(itemToDelete.id)
       loadData()
-    } catch {
-      console.error("Failed to delete credit pot")
+    } catch (error) {
+      showError(error, "Could not delete credit pot")
     }
   }
 
@@ -191,8 +194,8 @@ export default function CreditsPage() {
       setPotForm({ name: "", icon: "", colour: "#C97C5D", total_payable: "", monthly_payment: "", payment_period: "monthly", interest_rate: "", interest_period: "annually" })
       setShowPotForm(false)
       loadData()
-    } catch {
-      console.error("Failed to update credit pot")
+    } catch (error) {
+      showError(error, "Could not update credit pot")
     }
   }
 
@@ -209,8 +212,8 @@ export default function CreditsPage() {
       setPayForm({ amount: "", notes: "" })
       setPayingPotID(null)
       loadData()
-    } catch {
-      console.error("Failed to create payment")
+    } catch (error) {
+      showError(error, "Could not create payment")
     }
   }
 
@@ -224,8 +227,8 @@ export default function CreditsPage() {
     try {
       await creditsApi.deletePayment(itemToDelete.id)
       loadData()
-    } catch {
-      console.error("Failed to delete payment")
+    } catch (error) {
+      showError(error, "Could not delete payment")
     }
   }
 
@@ -243,8 +246,8 @@ export default function CreditsPage() {
     try {
       const response = await transactionsApi.getByCreditPot(potID)
       setPotTransactions(response.data || [])
-    } catch {
-      console.error("Failed to load pot transactions")
+    } catch (error) {
+      showError(error, "Could not load pot transactions")
     } finally {
       setLoadingTransactions(false)
     }
@@ -276,6 +279,7 @@ export default function CreditsPage() {
   return (
     <>
     <div className="space-y-8">
+      <FlashMessage message={message} />
       <div className="flex items-center justify-between">
         <div>
           <h1 className={cn(

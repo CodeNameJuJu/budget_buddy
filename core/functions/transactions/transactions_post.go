@@ -21,15 +21,16 @@ type POSTTransactionRequest struct {
 	Description *string `json:"description,omitempty"`
 	Date        string  `json:"date"`
 	Notes       *string `json:"notes,omitempty"`
-	Tags        *string `json:"tags,omitempty"` // JSON array of tags
+	Tags        *string `json:"tags,omitempty"`         // JSON array of tags
+	AccountType *string `json:"account_type,omitempty"` // "checking" (default) or "savings"
 }
 
 func (p *POSTTransactionRequest) Validate() error {
 	if p.Amount == "" {
 		return fmt.Errorf("amount is required")
 	}
-	if _, err := decimal.NewFromString(p.Amount); err != nil {
-		return fmt.Errorf("amount must be a valid number")
+	if amount, err := decimal.NewFromString(p.Amount); err != nil || amount.Sign() <= 0 {
+		return fmt.Errorf("amount must be a number greater than zero")
 	}
 	if p.Type != "income" && p.Type != "expense" {
 		return fmt.Errorf("type must be 'income' or 'expense'")
@@ -39,6 +40,13 @@ func (p *POSTTransactionRequest) Validate() error {
 	}
 	if _, err := time.Parse("2006-01-02", p.Date); err != nil {
 		return fmt.Errorf("date must be in YYYY-MM-DD format")
+	}
+	if p.AccountType == nil || *p.AccountType == "" {
+		checking := "checking"
+		p.AccountType = &checking
+	}
+	if *p.AccountType != "checking" && *p.AccountType != "savings" {
+		return fmt.Errorf("account_type must be 'checking' or 'savings'")
 	}
 	return nil
 }
@@ -61,6 +69,19 @@ func POSTTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.CategoryID != nil && *req.CategoryID != 0 {
+		if owned, err := db.CategoryBelongsToAccount(*req.CategoryID, accountID); err != nil || !owned {
+			helpers.RespondError(w, http.StatusBadRequest, "Category not found")
+			return
+		}
+	}
+	if req.BudgetID != nil && *req.BudgetID != 0 {
+		if owned, err := db.BudgetBelongsToAccount(*req.BudgetID, accountID); err != nil || !owned {
+			helpers.RespondError(w, http.StatusBadRequest, "Budget not found")
+			return
+		}
+	}
+
 	amount, _ := decimal.NewFromString(req.Amount)
 	date, _ := time.Parse("2006-01-02", req.Date)
 
@@ -74,6 +95,7 @@ func POSTTransaction(w http.ResponseWriter, r *http.Request) {
 		Date:        date,
 		Notes:       req.Notes,
 		Tags:        req.Tags,
+		AccountType: req.AccountType,
 	}
 
 	if err := db.InsertTransaction(&transaction); err != nil {

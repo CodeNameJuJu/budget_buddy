@@ -32,19 +32,19 @@ type FinancialHealth struct {
 	Recommendations []string        `json:"recommendations"`
 }
 
-func GetSpendingTrendsByBillingCycle(accountID int64, billingCycleDay int, months int) ([]SpendingTrend, error) {
+func GetSpendingTrendsByBillingCycle(accountID int64, months int) ([]SpendingTrend, error) {
 	db := GetDb()
 	var trends []SpendingTrend
 
-	now := time.Now()
-	currentCycleStart, currentCycleEnd := currentCycleBounds(billingCycleDay, now)
+	billingCycleDay, loc := GetAccountBillingSettings(accountID)
+	currentCycleStart, _ := CycleBounds(billingCycleDay, time.Now().In(loc))
 
 	// Budgets do not change per cycle iteration, so fetch them once
 	budgets, _, budgetsErr := QueryBudgets(accountID, nil)
 
 	for i := months - 1; i >= 0; i-- {
-		cycleStart := currentCycleStart.AddDate(0, -i, 0)
-		cycleEnd := currentCycleEnd.AddDate(0, -i, 0)
+		cycleStart := ShiftCycle(currentCycleStart, billingCycleDay, -i)
+		cycleEnd := ShiftCycle(currentCycleStart, billingCycleDay, -i+1).Add(-time.Nanosecond)
 
 		var income decimal.Decimal
 		err := db.NewSelect().
@@ -52,6 +52,7 @@ func GetSpendingTrendsByBillingCycle(accountID int64, billingCycleDay int, month
 			ColumnExpr("COALESCE(SUM(amount), 0)").
 			Where("account_id = ?", accountID).
 			Where("type = ?", "income").
+			Where("savings_allocation_id IS NULL").
 			Where("date >= ? AND date <= ?", cycleStart, cycleEnd).
 			Where("deleted_date IS NULL").
 			Scan(context.Background(), &income)
@@ -65,6 +66,7 @@ func GetSpendingTrendsByBillingCycle(accountID int64, billingCycleDay int, month
 			ColumnExpr("COALESCE(SUM(amount), 0)").
 			Where("account_id = ?", accountID).
 			Where("type = ?", "expense").
+			Where("savings_allocation_id IS NULL").
 			Where("date >= ? AND date <= ?", cycleStart, cycleEnd).
 			Where("deleted_date IS NULL").
 			Scan(context.Background(), &expenses)
@@ -77,7 +79,7 @@ func GetSpendingTrendsByBillingCycle(accountID int64, billingCycleDay int, month
 			var totalBudget decimal.Decimal
 			for _, budget := range budgets {
 				if budget.StartDate.Before(cycleEnd) && (budget.EndDate == nil || budget.EndDate.After(cycleStart)) {
-					totalBudget = totalBudget.Add(budget.Amount)
+					totalBudget = totalBudget.Add(monthlyBudgetAmount(budget))
 				}
 			}
 
@@ -100,27 +102,16 @@ func GetSpendingTrendsByBillingCycle(accountID int64, billingCycleDay int, month
 	return trends, nil
 }
 
-// currentCycleBounds returns the start and end of the billing cycle that
-// contains the current moment
-func currentCycleBounds(billingCycleDay int, now time.Time) (time.Time, time.Time) {
-	var start time.Time
-	if now.Day() >= billingCycleDay {
-		start = time.Date(now.Year(), now.Month(), billingCycleDay, 0, 0, 0, 0, now.Location())
-	} else {
-		start = time.Date(now.Year(), now.Month(), billingCycleDay, 0, 0, 0, 0, now.Location()).AddDate(0, -1, 0)
-	}
-	return start, start.AddDate(0, 1, 0).Add(-time.Nanosecond)
-}
-
-func GetCategoryBreakdown(accountID int64, period string, billingCycleDay int) ([]CategoryBreakdown, error) {
+func GetCategoryBreakdown(accountID int64, period string) ([]CategoryBreakdown, error) {
 	var startDate, endDate time.Time
-	now := time.Now()
+	billingCycleDay, loc := GetAccountBillingSettings(accountID)
+	now := time.Now().In(loc)
 
 	switch period {
 	case "last_cycle":
-		cycleStart, cycleEnd := currentCycleBounds(billingCycleDay, now)
-		startDate = cycleStart.AddDate(0, -1, 0)
-		endDate = cycleEnd.AddDate(0, -1, 0)
+		cycleStart, _ := CycleBounds(billingCycleDay, now)
+		startDate = ShiftCycle(cycleStart, billingCycleDay, -1)
+		endDate = cycleStart.Add(-time.Nanosecond)
 	case "current_month":
 		startDate = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 		endDate = startDate.AddDate(0, 1, 0).Add(-time.Nanosecond)
@@ -131,7 +122,7 @@ func GetCategoryBreakdown(accountID int64, period string, billingCycleDay int) (
 		startDate = time.Date(now.Year(), 1, 1, 0, 0, 0, 0, now.Location())
 		endDate = startDate.AddDate(1, 0, 0).Add(-time.Nanosecond)
 	default: // "current_cycle" and anything unrecognised
-		startDate, endDate = currentCycleBounds(billingCycleDay, now)
+		startDate, endDate = CycleBounds(billingCycleDay, now)
 	}
 
 	return GetCategoryBreakdownByDateRange(accountID, startDate, endDate)
@@ -161,6 +152,7 @@ func GetCategoryBreakdownByDateRange(accountID int64, startDate, endDate time.Ti
 		Join("LEFT JOIN categories AS cat ON cat.id = t.category_id").
 		Where("t.account_id = ?", accountID).
 		Where("t.type = ?", "expense").
+		Where("t.savings_allocation_id IS NULL").
 		Where("t.date >= ? AND t.date <= ?", startDate, endDate).
 		Where("t.deleted_date IS NULL").
 		GroupExpr("COALESCE(t.category_id, 0), COALESCE(cat.name, 'Uncategorised')").
@@ -194,22 +186,24 @@ func GetCategoryBreakdownByDateRange(accountID int64, startDate, endDate time.Ti
 	return breakdown, nil
 }
 
-func CalculateFinancialHealth(accountID int64, billingCycleDay int) (*FinancialHealth, error) {
+func CalculateFinancialHealth(accountID int64) (*FinancialHealth, error) {
 	db := GetDb()
 	health := &FinancialHealth{
 		Recommendations: []string{},
 	}
 
-	now := time.Now()
-	currentCycleStart, currentCycleEnd := currentCycleBounds(billingCycleDay, now)
-	previousCycleStart := currentCycleStart.AddDate(0, -1, 0)
-	previousCycleEnd := currentCycleEnd.AddDate(0, -1, 0)
+	billingCycleDay, loc := GetAccountBillingSettings(accountID)
+	now := time.Now().In(loc)
+	currentCycleStart, currentCycleEnd := CycleBounds(billingCycleDay, now)
+	previousCycleStart := ShiftCycle(currentCycleStart, billingCycleDay, -1)
+	previousCycleEnd := currentCycleStart.Add(-time.Nanosecond)
 
 	// Calculate savings rate (income - expenses) / income
 	var currentIncome, currentExpenses decimal.Decimal
 	err := db.NewSelect().
 		Model((*types.Transaction)(nil)).
 		ColumnExpr("COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) as income, COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) as expenses").
+		Where("savings_allocation_id IS NULL").
 		Where("account_id = ?", accountID).
 		Where("date >= ? AND date <= ?", currentCycleStart, currentCycleEnd).
 		Where("deleted_date IS NULL").
@@ -259,6 +253,7 @@ func CalculateFinancialHealth(accountID int64, billingCycleDay int) (*FinancialH
 		ColumnExpr("COALESCE(SUM(amount), 0)").
 		Where("account_id = ?", accountID).
 		Where("type = ?", "income").
+		Where("savings_allocation_id IS NULL").
 		Where("date >= ? AND date <= ?", previousCycleStart, previousCycleEnd).
 		Where("deleted_date IS NULL").
 		Scan(context.Background(), &previousIncome)

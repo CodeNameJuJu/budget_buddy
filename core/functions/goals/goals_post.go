@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/shopspring/decimal"
 )
 
 type CreateGoalRequest struct {
-	AccountID    int64   `json:"account_id"`
 	Name         string  `json:"name"`
 	Description  *string `json:"description,omitempty"`
 	TargetAmount string  `json:"target_amount"`
@@ -22,15 +22,20 @@ type CreateGoalRequest struct {
 }
 
 type CreateContributionRequest struct {
-	GoalID    int64   `json:"goal_id"`
-	AccountID int64   `json:"account_id"`
-	Amount    string  `json:"amount"`
-	Date      string  `json:"date"`
-	Notes     *string `json:"notes,omitempty"`
-	Source    string  `json:"source"`
+	GoalID int64   `json:"goal_id"`
+	Amount string  `json:"amount"`
+	Date   string  `json:"date"`
+	Notes  *string `json:"notes,omitempty"`
+	Source string  `json:"source"`
 }
 
 func POSTGoal(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req CreateGoalRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -45,8 +50,8 @@ func POSTGoal(w http.ResponseWriter, r *http.Request) {
 
 	// Parse amounts
 	targetAmount, err := decimal.NewFromString(req.TargetAmount)
-	if err != nil {
-		helpers.RespondError(w, http.StatusBadRequest, "Invalid target_amount")
+	if err != nil || targetAmount.Sign() <= 0 {
+		helpers.RespondError(w, http.StatusBadRequest, "target_amount must be a number greater than zero")
 		return
 	}
 
@@ -68,7 +73,7 @@ func POSTGoal(w http.ResponseWriter, r *http.Request) {
 	}
 
 	goal := &types.SavingsGoal{
-		AccountID:     req.AccountID,
+		AccountID:     accountID,
 		Name:          req.Name,
 		Description:   req.Description,
 		TargetAmount:  targetAmount,
@@ -89,6 +94,12 @@ func POSTGoal(w http.ResponseWriter, r *http.Request) {
 }
 
 func POSTGoalContribution(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req CreateContributionRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -103,8 +114,13 @@ func POSTGoalContribution(w http.ResponseWriter, r *http.Request) {
 
 	// Parse amount
 	amount, err := decimal.NewFromString(req.Amount)
-	if err != nil {
-		helpers.RespondError(w, http.StatusBadRequest, "Invalid amount")
+	if err != nil || amount.Sign() <= 0 {
+		helpers.RespondError(w, http.StatusBadRequest, "amount must be a number greater than zero")
+		return
+	}
+
+	if owned, err := db.SavingsGoalBelongsToAccount(req.GoalID, accountID); err != nil || !owned {
+		helpers.RespondError(w, http.StatusBadRequest, "Goal not found")
 		return
 	}
 
@@ -117,7 +133,7 @@ func POSTGoalContribution(w http.ResponseWriter, r *http.Request) {
 
 	contribution := &types.GoalContribution{
 		GoalID:    req.GoalID,
-		AccountID: req.AccountID,
+		AccountID: accountID,
 		Amount:    amount,
 		Date:      parsedDate,
 		Notes:     req.Notes,

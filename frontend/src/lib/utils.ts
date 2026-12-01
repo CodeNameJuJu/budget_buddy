@@ -28,3 +28,28 @@ export function formatPercentage(value: number | string): string {
   const num = typeof value === 'string' ? parseFloat(value) : value
   return `${num.toFixed(1)}%`
 }
+
+// Quotes a value for CSV so commas, quotes and line breaks stay inside their
+// column. Text starting with a formula character is prefixed with an
+// apostrophe so spreadsheets do not run it as a formula.
+function escapeCsvValue(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return ""
+  let text = String(value)
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text) && isNaN(Number(text))) {
+    text = `'${text}`
+  }
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+export function toCsv(headers: string[], rows: (string | number | null | undefined)[][]): string {
+  return [headers, ...rows].map((row) => row.map(escapeCsvValue).join(",")).join("\r\n")
+}
+
+// Today's date as YYYY-MM-DD in the user's own timezone. toISOString() gives
+// the UTC date, which is still yesterday shortly after midnight in South Africa.
+export function todayLocal(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, "0")
+  const day = String(now.getDate()).padStart(2, "0")
+  return `${now.getFullYear()}-${month}-${day}`
+}

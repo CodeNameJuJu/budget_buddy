@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/shopspring/decimal"
 )
 
 type POSTCreditPotRequest struct {
-	AccountID      int64   `json:"account_id"`
 	Name           string  `json:"name"`
 	Icon           *string `json:"icon,omitempty"`
 	Colour         *string `json:"colour,omitempty"`
@@ -24,17 +24,14 @@ type POSTCreditPotRequest struct {
 }
 
 func (p *POSTCreditPotRequest) Validate() error {
-	if p.AccountID == 0 {
-		return fmt.Errorf("account_id is required")
-	}
 	if p.Name == "" {
 		return fmt.Errorf("name is required")
 	}
 	if p.TotalPayable == "" {
 		return fmt.Errorf("total_payable is required")
 	}
-	if _, err := decimal.NewFromString(p.TotalPayable); err != nil {
-		return fmt.Errorf("total_payable must be a valid number")
+	if totalPayable, err := decimal.NewFromString(p.TotalPayable); err != nil || totalPayable.Sign() <= 0 {
+		return fmt.Errorf("total_payable must be a number greater than zero")
 	}
 	if p.MonthlyPayment != nil {
 		if _, err := decimal.NewFromString(*p.MonthlyPayment); err != nil {
@@ -64,6 +61,12 @@ func (p *POSTCreditPotRequest) Validate() error {
 }
 
 func POSTCreditPot(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req POSTCreditPotRequest
 	if err := helpers.DecodeBody(r, &req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -78,7 +81,7 @@ func POSTCreditPot(w http.ResponseWriter, r *http.Request) {
 	totalPayable, _ := decimal.NewFromString(req.TotalPayable)
 
 	pot := types.CreditPot{
-		AccountID:    req.AccountID,
+		AccountID:    accountID,
 		Name:         req.Name,
 		Icon:         req.Icon,
 		Colour:       req.Colour,
@@ -109,29 +112,31 @@ func POSTCreditPot(w http.ResponseWriter, r *http.Request) {
 }
 
 type POSTCreditPaymentRequest struct {
-	AccountID   int64   `json:"account_id"`
 	CreditPotID int64   `json:"credit_pot_id"`
 	Amount      string  `json:"amount"`
 	Notes       *string `json:"notes,omitempty"`
 }
 
 func (p *POSTCreditPaymentRequest) Validate() error {
-	if p.AccountID == 0 {
-		return fmt.Errorf("account_id is required")
-	}
 	if p.CreditPotID == 0 {
 		return fmt.Errorf("credit_pot_id is required")
 	}
 	if p.Amount == "" {
 		return fmt.Errorf("amount is required")
 	}
-	if _, err := decimal.NewFromString(p.Amount); err != nil {
-		return fmt.Errorf("amount must be a valid number")
+	if amount, err := decimal.NewFromString(p.Amount); err != nil || amount.Sign() <= 0 {
+		return fmt.Errorf("amount must be a number greater than zero")
 	}
 	return nil
 }
 
 func POSTCreditPayment(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req POSTCreditPaymentRequest
 	if err := helpers.DecodeBody(r, &req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -143,37 +148,34 @@ func POSTCreditPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if owned, err := db.CreditPotBelongsToAccount(req.CreditPotID, accountID); err != nil || !owned {
+		helpers.RespondError(w, http.StatusBadRequest, "Credit pot not found")
+		return
+	}
+
 	amount, _ := decimal.NewFromString(req.Amount)
 
 	payment := types.CreditPayment{
-		AccountID:   req.AccountID,
+		AccountID:   accountID,
 		CreditPotID: req.CreditPotID,
 		Amount:      amount,
 		Notes:       req.Notes,
 	}
 
-	if err := db.InsertCreditPayment(&payment); err != nil {
-		helpers.RespondError(w, http.StatusInternalServerError, "Could not create credit payment")
-		return
-	}
-
-	// Create automatic transaction for the credit payment
+	// Record the payment as a credit transaction
 	accountType := "credit"
-	transactionType := "expense"
 	description := "Credit payment"
-
 	transaction := types.Transaction{
-		AccountID:       req.AccountID,
-		Amount:          amount,
-		Type:            transactionType,
-		Description:     &description,
-		Date:            time.Now(),
-		CreditPaymentID: &payment.ID,
-		AccountType:     &accountType,
+		AccountID:   accountID,
+		Amount:      amount,
+		Type:        "expense",
+		Description: &description,
+		Date:        time.Now(),
+		AccountType: &accountType,
 	}
 
-	if err := db.InsertTransaction(&transaction); err != nil {
-		helpers.RespondError(w, http.StatusInternalServerError, "Could not create transaction for credit payment")
+	if err := db.InsertCreditPaymentWithTransaction(&payment, &transaction); err != nil {
+		helpers.RespondError(w, http.StatusInternalServerError, "Could not create credit payment")
 		return
 	}
 

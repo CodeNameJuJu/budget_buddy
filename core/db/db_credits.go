@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/shopspring/decimal"
+	"github.com/uptrace/bun"
 )
 
 // ====================================================================================================
@@ -116,26 +117,42 @@ func QueryCreditPayments(accountID int64, potID *int64) ([]types.CreditPayment, 
 	return payments, count, err
 }
 
-func InsertCreditPayment(payment *types.CreditPayment) error {
-	db := GetDb()
-	_, err := db.NewInsert().Model(payment).
-		Returning("*").
-		Exec(context.Background())
-	return err
+// InsertCreditPaymentWithTransaction saves a credit payment and the
+// transaction that records it together, so one never exists without the other.
+func InsertCreditPaymentWithTransaction(payment *types.CreditPayment, transaction *types.Transaction) error {
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewInsert().Model(payment).Returning("*").Exec(ctx); err != nil {
+			return err
+		}
+		transaction.CreditPaymentID = &payment.ID
+		_, err := tx.NewInsert().Model(transaction).Returning("*").Exec(ctx)
+		return err
+	})
 }
 
+// SoftDeleteCreditPaymentForAccount deletes a credit payment together with the
+// transaction that records it.
 func SoftDeleteCreditPaymentForAccount(id int64, accountID int64) error {
-	db := GetDb()
 	now := time.Now()
-
-	_, err := db.NewUpdate().
-		Model((*types.CreditPayment)(nil)).
-		Set("deleted_date = ?", now).
-		Where("id = ?", id).
-		Where("account_id = ?", accountID).
-		Where("deleted_date IS NULL").
-		Exec(context.Background())
-	return err
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewUpdate().
+			Model((*types.CreditPayment)(nil)).
+			Set("deleted_date = ?", now).
+			Where("id = ?", id).
+			Where("account_id = ?", accountID).
+			Where("deleted_date IS NULL").
+			Exec(ctx); err != nil {
+			return err
+		}
+		_, err := tx.NewUpdate().
+			Model((*types.Transaction)(nil)).
+			Set("deleted_date = ?", now).
+			Where("credit_payment_id = ?", id).
+			Where("account_id = ?", accountID).
+			Where("deleted_date IS NULL").
+			Exec(ctx)
+		return err
+	})
 }
 
 // endregion

@@ -35,6 +35,7 @@ func GetDashboardSummary(accountID int64, from time.Time, to time.Time) (*Dashbo
 		ColumnExpr("COALESCE(SUM(t.amount), 0)").
 		Where("t.account_id = ?", accountID).
 		Where("t.type = ?", "income").
+		Where("t.savings_allocation_id IS NULL").
 		Where("t.deleted_date IS NULL").
 		Where("t.date >= ?", from).
 		Where("t.date <= ?", to).
@@ -52,6 +53,7 @@ func GetDashboardSummary(accountID int64, from time.Time, to time.Time) (*Dashbo
 		ColumnExpr("COALESCE(SUM(t.amount), 0)").
 		Where("t.account_id = ?", accountID).
 		Where("t.type = ?", "expense").
+		Where("t.savings_allocation_id IS NULL").
 		Where("t.deleted_date IS NULL").
 		Where("t.date >= ?", from).
 		Where("t.date <= ?", to).
@@ -94,6 +96,7 @@ func GetDashboardSummary(accountID int64, from time.Time, to time.Time) (*Dashbo
 		Join("JOIN categories cat ON cat.id = t.category_id").
 		Where("t.account_id = ?", accountID).
 		Where("t.type = ?", "expense").
+		Where("t.savings_allocation_id IS NULL").
 		Where("t.deleted_date IS NULL").
 		Where("t.category_id IS NOT NULL").
 		Where("t.date >= ?", from).
@@ -129,6 +132,7 @@ func GetDashboardSummaryAllTime(accountID int64) (*DashboardSummary, error) {
 		ColumnExpr("COALESCE(SUM(amount), 0)").
 		Where("account_id = ?", accountID).
 		Where("type = ?", "income").
+		Where("savings_allocation_id IS NULL").
 		Where("deleted_date IS NULL").
 		Scan(context.Background(), &totalIncome)
 	if err != nil {
@@ -142,6 +146,7 @@ func GetDashboardSummaryAllTime(accountID int64) (*DashboardSummary, error) {
 		ColumnExpr("COALESCE(SUM(amount), 0)").
 		Where("account_id = ?", accountID).
 		Where("type = ?", "expense").
+		Where("savings_allocation_id IS NULL").
 		Where("deleted_date IS NULL").
 		Scan(context.Background(), &totalExpenses)
 	if err != nil {
@@ -171,6 +176,7 @@ func GetDashboardSummaryAllTime(accountID int64) (*DashboardSummary, error) {
 		ColumnExpr("t.category_id, cat.name as category_name, COALESCE(SUM(t.amount), 0) as total").
 		Where("t.account_id = ?", accountID).
 		Where("t.type = ?", "expense").
+		Where("t.savings_allocation_id IS NULL").
 		Where("t.deleted_date IS NULL").
 		Where("t.category_id IS NOT NULL").
 		GroupExpr("t.category_id, cat.name").

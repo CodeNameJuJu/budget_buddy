@@ -275,7 +275,8 @@ export const transactionsApi = {
   getByCreditPot: (creditPotID: number) =>
     get<APIResponse<Transaction[]>>("/transactions/by-credit-pot", { credit_pot_id: String(creditPotID) }),
   create: (data: {
-    account_id: number
+    // Ignored by the API, which always uses the signed-in user's account
+    account_id?: number
     category_id?: number
     budget_id?: number
     amount: string

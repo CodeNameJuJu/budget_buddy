@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/shopspring/decimal"
 )
 
 type POSTPotRequest struct {
-	AccountID          int64   `json:"account_id"`
 	Name               string  `json:"name"`
 	Icon               *string `json:"icon,omitempty"`
 	Colour             *string `json:"colour,omitempty"`
@@ -22,9 +22,6 @@ type POSTPotRequest struct {
 }
 
 func (p *POSTPotRequest) Validate() error {
-	if p.AccountID == 0 {
-		return fmt.Errorf("account_id is required")
-	}
 	if p.Name == "" {
 		return fmt.Errorf("name is required")
 	}
@@ -49,6 +46,12 @@ func (p *POSTPotRequest) Validate() error {
 }
 
 func POSTPot(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req POSTPotRequest
 	if err := helpers.DecodeBody(r, &req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -61,7 +64,7 @@ func POSTPot(w http.ResponseWriter, r *http.Request) {
 	}
 
 	pot := types.SavingsPot{
-		AccountID: req.AccountID,
+		AccountID: accountID,
 		Name:      req.Name,
 		Icon:      req.Icon,
 		Colour:    req.Colour,
@@ -88,29 +91,35 @@ func POSTPot(w http.ResponseWriter, r *http.Request) {
 }
 
 type POSTAllocationRequest struct {
-	AccountID    int64   `json:"account_id"`
 	SavingsPotID int64   `json:"savings_pot_id"`
 	Amount       string  `json:"amount"`
 	Notes        *string `json:"notes,omitempty"`
 }
 
 func (p *POSTAllocationRequest) Validate() error {
-	if p.AccountID == 0 {
-		return fmt.Errorf("account_id is required")
-	}
 	if p.SavingsPotID == 0 {
 		return fmt.Errorf("savings_pot_id is required")
 	}
 	if p.Amount == "" {
 		return fmt.Errorf("amount is required")
 	}
-	if _, err := decimal.NewFromString(p.Amount); err != nil {
+	amount, err := decimal.NewFromString(p.Amount)
+	if err != nil {
 		return fmt.Errorf("amount must be a valid number")
+	}
+	if amount.IsZero() {
+		return fmt.Errorf("amount cannot be zero")
 	}
 	return nil
 }
 
 func POSTAllocation(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req POSTAllocationRequest
 	if err := helpers.DecodeBody(r, &req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -122,18 +131,18 @@ func POSTAllocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if owned, err := db.SavingsPotBelongsToAccount(req.SavingsPotID, accountID); err != nil || !owned {
+		helpers.RespondError(w, http.StatusBadRequest, "Savings pot not found")
+		return
+	}
+
 	amount, _ := decimal.NewFromString(req.Amount)
 
 	allocation := types.SavingsAllocation{
-		AccountID:    req.AccountID,
+		AccountID:    accountID,
 		SavingsPotID: req.SavingsPotID,
 		Amount:       amount,
 		Notes:        req.Notes,
-	}
-
-	if err := db.InsertSavingsAllocation(&allocation); err != nil {
-		helpers.RespondError(w, http.StatusInternalServerError, "Could not create savings allocation")
-		return
 	}
 
 	// Create automatic transaction for the savings operation
@@ -149,17 +158,16 @@ func POSTAllocation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	transaction := types.Transaction{
-		AccountID:           req.AccountID,
-		Amount:              transactionAmount,
-		Type:                transactionType,
-		Description:         &description,
-		Date:                time.Now(),
-		SavingsAllocationID: &allocation.ID,
-		AccountType:         &accountType,
+		AccountID:   accountID,
+		Amount:      transactionAmount,
+		Type:        transactionType,
+		Description: &description,
+		Date:        time.Now(),
+		AccountType: &accountType,
 	}
 
-	if err := db.InsertTransaction(&transaction); err != nil {
-		helpers.RespondError(w, http.StatusInternalServerError, "Could not create transaction for savings operation")
+	if err := db.InsertSavingsAllocationWithTransaction(&allocation, &transaction); err != nil {
+		helpers.RespondError(w, http.StatusInternalServerError, "Could not create savings allocation")
 		return
 	}
 

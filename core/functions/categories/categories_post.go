@@ -5,22 +5,19 @@ import (
 	"net/http"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 )
 
 type POSTCategoryRequest struct {
-	AccountID int64   `json:"account_id"`
-	Name      string  `json:"name"`
-	Icon      *string `json:"icon,omitempty"`
-	Colour    *string `json:"colour,omitempty"`
-	Type      string  `json:"type"`
+	Name   string  `json:"name"`
+	Icon   *string `json:"icon,omitempty"`
+	Colour *string `json:"colour,omitempty"`
+	Type   string  `json:"type"`
 }
 
 func (p *POSTCategoryRequest) Validate() error {
-	if p.AccountID == 0 {
-		return fmt.Errorf("account_id is required")
-	}
 	if p.Name == "" {
 		return fmt.Errorf("name is required")
 	}
@@ -31,6 +28,12 @@ func (p *POSTCategoryRequest) Validate() error {
 }
 
 func POSTCategory(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req POSTCategoryRequest
 	if err := helpers.DecodeBody(r, &req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -43,7 +46,7 @@ func POSTCategory(w http.ResponseWriter, r *http.Request) {
 	}
 
 	category := types.Category{
-		AccountID: req.AccountID,
+		AccountID: accountID,
 		Name:      req.Name,
 		Icon:      req.Icon,
 		Colour:    req.Colour,

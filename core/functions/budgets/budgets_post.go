@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/shopspring/decimal"
 )
 
 type POSTBudgetRequest struct {
-	AccountID  int64  `json:"account_id"`
 	CategoryID int64  `json:"category_id"`
 	Name       string `json:"name"`
 	Amount     string `json:"amount"`
@@ -22,9 +22,6 @@ type POSTBudgetRequest struct {
 }
 
 func (p *POSTBudgetRequest) Validate() error {
-	if p.AccountID == 0 {
-		return fmt.Errorf("account_id is required")
-	}
 	if p.CategoryID == 0 {
 		return fmt.Errorf("category_id is required")
 	}
@@ -34,8 +31,8 @@ func (p *POSTBudgetRequest) Validate() error {
 	if p.Amount == "" {
 		return fmt.Errorf("amount is required")
 	}
-	if _, err := decimal.NewFromString(p.Amount); err != nil {
-		return fmt.Errorf("amount must be a valid number")
+	if amount, err := decimal.NewFromString(p.Amount); err != nil || amount.IsNegative() {
+		return fmt.Errorf("amount must be a number of zero or more")
 	}
 	if p.Period != "monthly" && p.Period != "weekly" && p.Period != "yearly" {
 		return fmt.Errorf("period must be 'monthly', 'weekly', or 'yearly'")
@@ -43,13 +40,29 @@ func (p *POSTBudgetRequest) Validate() error {
 	if p.StartDate == "" {
 		return fmt.Errorf("start_date is required")
 	}
-	if _, err := time.Parse("2006-01-02", p.StartDate); err != nil {
+	startDate, err := time.Parse("2006-01-02", p.StartDate)
+	if err != nil {
 		return fmt.Errorf("start_date must be in YYYY-MM-DD format")
+	}
+	if p.EndDate != "" {
+		endDate, err := time.Parse("2006-01-02", p.EndDate)
+		if err != nil {
+			return fmt.Errorf("end_date must be in YYYY-MM-DD format")
+		}
+		if !endDate.After(startDate) {
+			return fmt.Errorf("end_date must be after start_date")
+		}
 	}
 	return nil
 }
 
 func POSTBudget(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req POSTBudgetRequest
 	if err := helpers.DecodeBody(r, &req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -61,11 +74,16 @@ func POSTBudget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if owned, err := db.CategoryBelongsToAccount(req.CategoryID, accountID); err != nil || !owned {
+		helpers.RespondError(w, http.StatusBadRequest, "Category not found")
+		return
+	}
+
 	amount, _ := decimal.NewFromString(req.Amount)
 	startDate, _ := time.Parse("2006-01-02", req.StartDate)
 
 	budget := types.Budget{
-		AccountID:  req.AccountID,
+		AccountID:  accountID,
 		CategoryID: req.CategoryID,
 		Name:       req.Name,
 		Amount:     amount,

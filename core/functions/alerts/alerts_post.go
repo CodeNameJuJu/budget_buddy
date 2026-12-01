@@ -6,18 +6,24 @@ import (
 	"strconv"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
+	"github.com/CodeNameJuJu/budget_buddy/core/functions/auth"
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 )
 
 type CreateAlertPreferenceRequest struct {
-	AccountID int64  `json:"account_id"`
 	Type      string `json:"type"`
 	Enabled   bool   `json:"enabled"`
 	Threshold *int   `json:"threshold,omitempty"`
 }
 
 func POSTMarkAlertAsRead(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	alertIDStr := r.URL.Query().Get("alert_id")
 	if alertIDStr == "" {
 		helpers.RespondError(w, http.StatusBadRequest, "alert_id is required")
@@ -30,7 +36,7 @@ func POSTMarkAlertAsRead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = db.MarkAlertAsRead(alertID)
+	err = db.MarkAlertAsRead(alertID, accountID)
 	if err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not mark alert as read")
 		return
@@ -40,21 +46,13 @@ func POSTMarkAlertAsRead(w http.ResponseWriter, r *http.Request) {
 }
 
 func POSTMarkAllAlertsAsRead(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		AccountID int64 `json:"account_id"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
 		return
 	}
 
-	if req.AccountID == 0 {
-		helpers.RespondError(w, http.StatusBadRequest, "account_id is required")
-		return
-	}
-
-	err := db.MarkAllAlertsAsRead(req.AccountID)
+	err := db.MarkAllAlertsAsRead(accountID)
 	if err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not mark all alerts as read")
 		return
@@ -64,6 +62,12 @@ func POSTMarkAllAlertsAsRead(w http.ResponseWriter, r *http.Request) {
 }
 
 func POSTAlertPreference(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req CreateAlertPreferenceRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		helpers.RespondError(w, http.StatusBadRequest, "Invalid request body")
@@ -93,7 +97,7 @@ func POSTAlertPreference(w http.ResponseWriter, r *http.Request) {
 	}
 
 	preference := &types.AlertPreference{
-		AccountID: req.AccountID,
+		AccountID: accountID,
 		Type:      alertType,
 		Enabled:   req.Enabled,
 		Threshold: req.Threshold,
@@ -109,8 +113,13 @@ func POSTAlertPreference(w http.ResponseWriter, r *http.Request) {
 }
 
 func POSTTriggerAlerts(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := auth.GetAccountIDFromContext(r)
+	if !ok {
+		helpers.RespondError(w, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
 	var req struct {
-		AccountID int64  `json:"account_id"`
 		AlertType string `json:"alert_type,omitempty"` // "weekly", "monthly", or empty for all
 	}
 
@@ -119,14 +128,9 @@ func POSTTriggerAlerts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.AccountID == 0 {
-		helpers.RespondError(w, http.StatusBadRequest, "account_id is required")
-		return
-	}
-
 	// Generate budget threshold alerts
 	if req.AlertType == "" || req.AlertType == "budget" {
-		if err := db.GenerateBudgetThresholdAlerts(req.AccountID); err != nil {
+		if err := db.GenerateBudgetThresholdAlerts(accountID); err != nil {
 			helpers.RespondError(w, http.StatusInternalServerError, "Could not generate budget alerts")
 			return
 		}
@@ -134,13 +138,13 @@ func POSTTriggerAlerts(w http.ResponseWriter, r *http.Request) {
 
 	// Generate goal achievement alerts
 	if req.AlertType == "" || req.AlertType == "goal" {
-		if err := db.GenerateGoalAchievementAlerts(req.AccountID); err != nil {
+		if err := db.GenerateGoalAchievementAlerts(accountID); err != nil {
 			helpers.RespondError(w, http.StatusInternalServerError, "Could not generate goal alerts")
 			return
 		}
 
 		// Generate goal milestone alerts
-		if err := db.GenerateGoalMilestoneAlerts(req.AccountID); err != nil {
+		if err := db.GenerateGoalMilestoneAlerts(accountID); err != nil {
 			helpers.RespondError(w, http.StatusInternalServerError, "Could not generate goal milestone alerts")
 			return
 		}
@@ -148,7 +152,7 @@ func POSTTriggerAlerts(w http.ResponseWriter, r *http.Request) {
 
 	// Generate weekly summary alerts
 	if req.AlertType == "" || req.AlertType == "weekly" {
-		if err := db.GenerateWeeklySummaryAlerts(req.AccountID); err != nil {
+		if err := db.GenerateWeeklySummaryAlerts(accountID); err != nil {
 			helpers.RespondError(w, http.StatusInternalServerError, "Could not generate weekly summary alerts")
 			return
 		}
@@ -156,7 +160,7 @@ func POSTTriggerAlerts(w http.ResponseWriter, r *http.Request) {
 
 	// Generate monthly summary alerts
 	if req.AlertType == "" || req.AlertType == "monthly" {
-		if err := db.GenerateMonthlySummaryAlerts(req.AccountID); err != nil {
+		if err := db.GenerateMonthlySummaryAlerts(accountID); err != nil {
 			helpers.RespondError(w, http.StatusInternalServerError, "Could not generate monthly summary alerts")
 			return
 		}

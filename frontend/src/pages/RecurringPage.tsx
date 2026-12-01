@@ -26,8 +26,13 @@ export default function RecurringPage() {
   const border = "glass-divider"
 
   const dueItems = recurring.filter((r) => r.is_active && !r.triggered_this_period)
-  const dueTotal = dueItems.reduce((sum, r) => sum + parseFloat(r.amount), 0)
-  const activeTotal = recurring.filter((r) => r.is_active).reduce((sum, r) => sum + parseFloat(r.amount), 0)
+  // Totals count expenses only, matching how budget amounts are calculated
+  const dueTotal = sumExpenses(dueItems)
+  const activeTotal = sumExpenses(recurring.filter((r) => r.is_active))
+
+  function sumExpenses(items: RecurringTransaction[]): number {
+    return items.filter((r) => r.type === "expense").reduce((sum, r) => sum + parseFloat(r.amount), 0)
+  }
 
   useEffect(() => {
     loadUserAccount()

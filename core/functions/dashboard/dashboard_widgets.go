@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"time"
@@ -154,62 +153,14 @@ func getWidgetDataByType(accountID int64, widgetType types.WidgetType) (interfac
 	}
 }
 
-func getBillingCycleDateRange(accountID int64) (time.Time, time.Time, error) {
-	billingCycleDay, loc, err := getBillingCycleDay(accountID)
-	if err != nil {
-		return time.Time{}, time.Time{}, err
-	}
-
-	now := time.Now().In(loc)
-	var from, to time.Time
-
-	if now.Day() >= billingCycleDay {
-		from = time.Date(now.Year(), now.Month(), billingCycleDay, 0, 0, 0, 0, loc)
-		to = from.AddDate(0, 1, 0).Add(-time.Nanosecond)
-	} else {
-		from = time.Date(now.Year(), now.Month(), billingCycleDay, 0, 0, 0, 0, loc).AddDate(0, -1, 0)
-		to = time.Date(now.Year(), now.Month(), billingCycleDay, 23, 59, 59, 999999999, loc).Add(-time.Nanosecond)
-	}
-
-	return from, to, nil
-}
-
-func getBillingCycleDay(accountID int64) (int, *time.Location, error) {
-	var account types.Account
-	err := db.GetDb().NewSelect().
-		Model(&account).
-		Where("id = ?", accountID).
-		Scan(context.Background())
-	if err != nil {
-		return 0, nil, err
-	}
-
-	billingCycleDay := 25
-	if account.BillingCycleDay != nil && *account.BillingCycleDay > 0 && *account.BillingCycleDay <= 31 {
-		billingCycleDay = *account.BillingCycleDay
-	}
-	loc := time.Local
-	if account.Timezone != nil {
-		if tz, err := time.LoadLocation(*account.Timezone); err == nil {
-			loc = tz
-		}
-	}
-	return billingCycleDay, loc, nil
-}
-
-func getBillingCycleDateRangeOrDefault(accountID int64) (time.Time, time.Time) {
-	from, to, err := getBillingCycleDateRange(accountID)
-	if err != nil {
-		// Account query failed, default to current calendar month in UTC
-		now := time.Now().UTC()
-		from = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
-		to = from.AddDate(0, 1, 0).Add(-time.Nanosecond)
-	}
-	return from, to
+// getBillingCycleDateRange returns the account's current billing cycle in
+// its timezone
+func getBillingCycleDateRange(accountID int64) (time.Time, time.Time) {
+	return db.CurrentBillingCycle(accountID)
 }
 
 func getBalanceWidgetData(accountID int64) (interface{}, error) {
-	from, to := getBillingCycleDateRangeOrDefault(accountID)
+	from, to := getBillingCycleDateRange(accountID)
 
 	summary, err := db.GetDashboardSummary(accountID, from, to)
 	if err != nil {
@@ -230,13 +181,7 @@ func getBalanceWidgetData(accountID int64) (interface{}, error) {
 }
 
 func getRecentTransactionsWidgetData(accountID int64) (interface{}, error) {
-	from, to, err := getBillingCycleDateRange(accountID)
-	if err != nil {
-		return map[string]interface{}{
-			"transactions": []interface{}{},
-			"count":        0,
-		}, nil
-	}
+	from, to := getBillingCycleDateRange(accountID)
 
 	summary, err := db.GetDashboardSummary(accountID, from, to)
 	if err != nil {
@@ -263,10 +208,7 @@ func getBudgetProgressWidgetData(accountID int64) (interface{}, error) {
 		}, nil
 	}
 
-	_, loc, locErr := getBillingCycleDay(accountID)
-	if locErr != nil {
-		loc = time.Local
-	}
+	_, loc := db.GetAccountBillingSettings(accountID)
 	now := time.Now().In(loc)
 
 	// Filter active budgets and calculate progress
@@ -279,8 +221,9 @@ func getBudgetProgressWidgetData(accountID int64) (interface{}, error) {
 		progress := 0.0
 		spentStr := "0"
 		if budget.Spent != nil {
-			percentage := budget.Spent.Div(budget.Amount).Mul(decimal.NewFromFloat(100))
-			progress = percentage.InexactFloat64()
+			if budget.Amount.IsPositive() {
+				progress = budget.Spent.Div(budget.Amount).Mul(decimal.NewFromFloat(100)).InexactFloat64()
+			}
 			spentStr = budget.Spent.String()
 		}
 
@@ -336,24 +279,7 @@ func getGoalsOverviewWidgetData(accountID int64) (interface{}, error) {
 }
 
 func getSpendingTrendsWidgetData(accountID int64) (interface{}, error) {
-	var account types.Account
-	err := db.GetDb().NewSelect().
-		Model(&account).
-		Where("id = ?", accountID).
-		Scan(context.Background())
-	if err != nil {
-		return map[string]interface{}{
-			"trends": []interface{}{},
-			"period": "6 months",
-		}, nil
-	}
-
-	billingCycleDay := 25
-	if account.BillingCycleDay != nil && *account.BillingCycleDay > 0 && *account.BillingCycleDay <= 31 {
-		billingCycleDay = *account.BillingCycleDay
-	}
-
-	trends, err := db.GetSpendingTrendsByBillingCycle(accountID, billingCycleDay, 6)
+	trends, err := db.GetSpendingTrendsByBillingCycle(accountID, 6)
 	if err != nil {
 		return map[string]interface{}{
 			"trends": []interface{}{},
@@ -368,7 +294,7 @@ func getSpendingTrendsWidgetData(accountID int64) (interface{}, error) {
 }
 
 func getCategoryBreakdownWidgetData(accountID int64) (interface{}, error) {
-	from, to := getBillingCycleDateRangeOrDefault(accountID)
+	from, to := getBillingCycleDateRange(accountID)
 
 	breakdown, err := db.GetCategoryBreakdownByDateRange(accountID, from, to)
 	if err != nil {
@@ -385,21 +311,9 @@ func getCategoryBreakdownWidgetData(accountID int64) (interface{}, error) {
 }
 
 func getFinancialHealthWidgetData(accountID int64) (interface{}, error) {
-	from, to := getBillingCycleDateRangeOrDefault(accountID)
+	from, to := getBillingCycleDateRange(accountID)
 
-	billingCycleDay, _, err := getBillingCycleDay(accountID)
-	if err != nil {
-		return map[string]interface{}{
-			"score":            0,
-			"savings_rate":     "0",
-			"budget_adherence": "0",
-			"income_stability": "0",
-			"recommendations":  []string{},
-			"period":           from.Format("Jan 2") + " - " + to.Format("Jan 2"),
-		}, nil
-	}
-
-	health, err := db.CalculateFinancialHealth(accountID, billingCycleDay)
+	health, err := db.CalculateFinancialHealth(accountID)
 	if err != nil {
 		return map[string]interface{}{
 			"score":            0,

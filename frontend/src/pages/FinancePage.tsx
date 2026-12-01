@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -18,7 +19,7 @@ import {
   type Budget,
   type PopularTag,
 } from "@/lib/api"
-import { formatCurrency, formatDate } from "@/lib/utils"
+import { formatCurrency, formatDate, toCsv, todayLocal } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
 
@@ -33,7 +34,11 @@ const COLOUR_OPTIONS = [
   { label: "Dark Border", value: "#38352F" },
 ]
 
-const TABS = [
+const EXPORT_ROW_LIMIT = 10000
+
+type FinanceTab = "categories" | "budgets" | "transactions"
+
+const TABS: { id: FinanceTab; label: string; icon: typeof Tags; step: number }[] = [
   { id: "categories", label: "Categories", icon: Tags, step: 1 },
   { id: "budgets", label: "Budgets", icon: PiggyBank, step: 2 },
   { id: "transactions", label: "Transactions", icon: Target, step: 3 },
@@ -41,7 +46,11 @@ const TABS = [
 
 export default function FinancePage() {
   const { theme } = useTheme()
-  const [activeTab, setActiveTab] = useState<"categories" | "budgets" | "transactions">("categories")
+  // The tab lives in the URL (?tab=budgets) so links and the tutorial can open a
+  // specific tab
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get("tab")
+  const activeTab: FinanceTab = TABS.some((tab) => tab.id === tabParam) ? (tabParam as FinanceTab) : "categories"
   const [accountId, setAccountId] = useState<number | null>(null)
 
   // Pending deletion - nothing is removed until the user confirms in the dialog
@@ -70,7 +79,7 @@ export default function FinancePage() {
     amount: "",
     category_id: "",
     period: "monthly",
-    start_date: new Date().toISOString().split("T")[0],
+    start_date: todayLocal(),
     end_date: "",
   })
   
@@ -87,7 +96,7 @@ export default function FinancePage() {
     amount: "",
     type: "expense" as "income" | "expense",
     description: "",
-    date: new Date().toISOString().split("T")[0],
+    date: todayLocal(),
     category_id: "",
     budget_id: "",
     notes: "",
@@ -114,6 +123,15 @@ export default function FinancePage() {
     }
   }, [filterTransactionType, filterTransactionCategory])
 
+  function showMessage(type: "success" | "error", text: string) {
+    setMessage({ type, text })
+    setTimeout(() => setMessage(null), 4000)
+  }
+
+  function getErrorMessage(error: unknown, fallback: string): string {
+    return error instanceof Error && error.message ? error.message : fallback
+  }
+
   async function loadUserAccount() {
     try {
       const response = await accountsApi.getMyAccount()
@@ -128,7 +146,7 @@ export default function FinancePage() {
   async function loadCategories() {
     if (!accountId) return
     try {
-      const response = await categoriesApi.list(accountId, filterType)
+      const response = await categoriesApi.list(accountId)
       setCategories(response.data || [])
     } catch (error) {
       console.error("Failed to load categories")
@@ -175,22 +193,27 @@ export default function FinancePage() {
     e.preventDefault()
     if (!accountId) return
 
-    if (editingCategory) {
-      await categoriesApi.update(editingCategory.id, {
-        name: categoryForm.name,
-        type: categoryForm.type,
-        colour: categoryForm.colour || undefined,
-        icon: categoryForm.icon || undefined,
-      })
-      setEditingCategory(null)
-    } else {
-      await categoriesApi.create({
-        account_id: accountId,
-        name: categoryForm.name,
-        type: categoryForm.type,
-        colour: categoryForm.colour,
-        icon: categoryForm.icon,
-      })
+    try {
+      if (editingCategory) {
+        await categoriesApi.update(editingCategory.id, {
+          name: categoryForm.name,
+          type: categoryForm.type,
+          colour: categoryForm.colour || undefined,
+          icon: categoryForm.icon || undefined,
+        })
+        setEditingCategory(null)
+      } else {
+        await categoriesApi.create({
+          account_id: accountId,
+          name: categoryForm.name,
+          type: categoryForm.type,
+          colour: categoryForm.colour,
+          icon: categoryForm.icon,
+        })
+      }
+    } catch (error) {
+      showMessage("error", getErrorMessage(error, "Could not save the category"))
+      return
     }
 
     setCategoryForm({ name: "", type: "expense", colour: "#6BAF92", icon: "" })
@@ -204,8 +227,7 @@ export default function FinancePage() {
       await categoriesApi.delete(id)
       loadCategories()
     } catch (error) {
-      setMessage({ type: "error", text: error instanceof Error ? error.message : "Failed to delete category" })
-      setTimeout(() => setMessage(null), 3000)
+      showMessage("error", getErrorMessage(error, "Failed to delete category"))
     }
   }
 
@@ -225,26 +247,31 @@ export default function FinancePage() {
     e.preventDefault()
     if (!accountId) return
 
-    if (editingBudget) {
-      await budgetsApi.update(editingBudget.id, {
-        name: budgetForm.name,
-        amount: budgetForm.amount,
-        category_id: parseInt(budgetForm.category_id),
-        period: budgetForm.period as "monthly" | "weekly" | "yearly",
-        start_date: budgetForm.start_date,
-        end_date: budgetForm.end_date || undefined,
-      })
-      setEditingBudget(null)
-    } else {
-      await budgetsApi.create({
-        account_id: accountId,
-        category_id: parseInt(budgetForm.category_id),
-        name: budgetForm.name,
-        amount: budgetForm.amount,
-        period: budgetForm.period,
-        start_date: budgetForm.start_date,
-        end_date: budgetForm.end_date || undefined,
-      })
+    try {
+      if (editingBudget) {
+        await budgetsApi.update(editingBudget.id, {
+          name: budgetForm.name,
+          amount: budgetForm.amount,
+          category_id: parseInt(budgetForm.category_id),
+          period: budgetForm.period as "monthly" | "weekly" | "yearly",
+          start_date: budgetForm.start_date,
+          // An empty end date removes it
+          end_date: budgetForm.end_date,
+        })
+      } else {
+        await budgetsApi.create({
+          account_id: accountId,
+          category_id: parseInt(budgetForm.category_id),
+          name: budgetForm.name,
+          amount: budgetForm.amount,
+          period: budgetForm.period,
+          start_date: budgetForm.start_date,
+          end_date: budgetForm.end_date || undefined,
+        })
+      }
+    } catch (error) {
+      showMessage("error", getErrorMessage(error, "Could not save the budget"))
+      return
     }
 
     resetBudgetForm()
@@ -257,7 +284,7 @@ export default function FinancePage() {
       amount: "",
       category_id: "",
       period: "monthly",
-      start_date: new Date().toISOString().split("T")[0],
+      start_date: todayLocal(),
       end_date: "",
     })
     setEditingBudget(null)
@@ -279,8 +306,7 @@ export default function FinancePage() {
       await budgetsApi.delete(id)
       loadBudgets()
     } catch (error) {
-      setMessage({ type: "error", text: error instanceof Error ? error.message : "Failed to delete budget" })
-      setTimeout(() => setMessage(null), 3000)
+      showMessage("error", getErrorMessage(error, "Failed to delete budget"))
     }
   }
 
@@ -297,27 +323,6 @@ export default function FinancePage() {
     setShowBudgetForm(true)
   }
 
-  async function handleEditBudgetSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!editingBudget || !accountId) return
-    
-    try {
-      await budgetsApi.update(editingBudget.id, {
-        name: budgetForm.name,
-        amount: budgetForm.amount,
-        category_id: Number(budgetForm.category_id),
-        period: budgetForm.period as "monthly" | "weekly" | "yearly",
-        start_date: budgetForm.start_date,
-        end_date: budgetForm.end_date || undefined,
-      })
-      setShowBudgetForm(false)
-      setEditingBudget(null)
-      loadBudgets()
-    } catch {
-      console.error("Failed to update budget")
-    }
-  }
-
   function handleBudgetClick(budget: Budget) {
     setSelectedBudget(budget)
   }
@@ -327,13 +332,11 @@ export default function FinancePage() {
     try {
       const response = await budgetsApi.triggerRecurring(budget.id)
       const created = response.data?.created?.length || 0
-      setMessage({ type: "success", text: created === 0 ? "Everything is already captured for this period" : `Captured ${created} recurring transaction${created === 1 ? "" : "s"} for ${budget.name}` })
-      setTimeout(() => setMessage(null), 3000)
+      showMessage("success", created === 0 ? "Everything is already captured for this period" : `Captured ${created} recurring transaction${created === 1 ? "" : "s"} for ${budget.name}`)
       loadBudgets()
       loadTransactions()
     } catch {
-      setMessage({ type: "error", text: "Failed to trigger recurring transactions" })
-      setTimeout(() => setMessage(null), 3000)
+      showMessage("error", "Could not capture the recurring transactions")
     } finally {
       setTriggeringBudgetId(null)
     }
@@ -373,24 +376,29 @@ export default function FinancePage() {
     e.preventDefault()
     if (!accountId) return
 
-    await transactionsApi.create({
-      account_id: accountId,
-      category_id: transactionForm.category_id ? parseInt(transactionForm.category_id) : undefined,
-      budget_id: transactionForm.budget_id ? parseInt(transactionForm.budget_id) : undefined,
-      amount: transactionForm.amount,
-      type: transactionForm.type,
-      description: transactionForm.description,
-      date: transactionForm.date,
-      notes: transactionForm.notes,
-      tags: JSON.stringify(transactionForm.tags),
-      account_type: transactionForm.account_type,
-    })
+    try {
+      await transactionsApi.create({
+        account_id: accountId,
+        category_id: transactionForm.category_id ? parseInt(transactionForm.category_id) : undefined,
+        budget_id: transactionForm.budget_id ? parseInt(transactionForm.budget_id) : undefined,
+        amount: transactionForm.amount,
+        type: transactionForm.type,
+        description: transactionForm.description,
+        date: transactionForm.date,
+        notes: transactionForm.notes,
+        tags: JSON.stringify(transactionForm.tags),
+        account_type: transactionForm.account_type,
+      })
+    } catch (error) {
+      showMessage("error", getErrorMessage(error, "Could not save the transaction"))
+      return
+    }
 
     setTransactionForm({
       amount: "",
       type: "expense",
       description: "",
-      date: new Date().toISOString().split("T")[0],
+      date: todayLocal(),
       category_id: "",
       budget_id: "",
       notes: "",
@@ -409,8 +417,7 @@ export default function FinancePage() {
       loadTransactions()
       loadBudgets()
     } catch (error) {
-      setMessage({ type: "error", text: error instanceof Error ? error.message : "Failed to delete transaction" })
-      setTimeout(() => setMessage(null), 3000)
+      showMessage("error", getErrorMessage(error, "Failed to delete transaction"))
     }
   }
 
@@ -438,9 +445,12 @@ export default function FinancePage() {
     if (!accountId) return
     setExporting(true)
     try {
+      // The list endpoint returns 50 rows by default, so ask for every row in
+      // the current view
       const response = await transactionsApi.list(accountId, {
         type: filterTransactionType,
         category_id: filterTransactionCategory,
+        limit: String(EXPORT_ROW_LIMIT),
       })
       const transactions = response.data || []
       
@@ -455,12 +465,12 @@ export default function FinancePage() {
         t.notes || "",
       ])
       
-      const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n")
+      const csvContent = toCsv(headers, rows)
       const blob = new Blob([csvContent], { type: "text/csv" })
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
-      a.download = `transactions_${new Date().toISOString().split("T")[0]}.csv`
+      a.download = `transactions_${todayLocal()}.csv`
       a.click()
       window.URL.revokeObjectURL(url)
       setMessage({ type: "success", text: "Transactions exported successfully" })
@@ -488,7 +498,7 @@ export default function FinancePage() {
           <Button
             key={tab.id}
             variant={activeTab === tab.id ? "default" : "outline"}
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => setSearchParams({ tab: tab.id }, { replace: true })}
             className="flex items-center gap-2 text-xs sm:text-sm"
             size="sm"
           >
@@ -507,10 +517,16 @@ export default function FinancePage() {
         ))}
       </div>
 
+      {message && (
+        <div className={cn("p-3 rounded-lg text-sm", message.type === "success" ? theme === "light" ? "bg-[#6BAF92]/20 text-[#6BAF92]" : "bg-[#6BAF92]/20 text-[#88B39B]" : "bg-red-500/20 text-red-400")}>
+          {message.text}
+        </div>
+      )}
+
       {/* Categories Section */}
       {activeTab === "categories" && (
         <div className="space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-tutorial="categories-page">
             <div>
               <h2 className={cn("text-lg sm:text-xl font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Categories</h2>
               <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Organise your transactions</p>
@@ -579,7 +595,7 @@ export default function FinancePage() {
               <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Create categories to organise your transactions.</p>
             </div>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-6 lg:grid-cols-2" data-tutorial="categories-list">
               {/* Income categories */}
               {(filterType === "" || filterType === "income") && incomeCategories.length > 0 && (
                 <Card className={cn("border", "glass-card")}>
@@ -643,7 +659,7 @@ export default function FinancePage() {
       {/* Budgets Section */}
       {activeTab === "budgets" && (
         <div className="space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-tutorial="budgets-page">
             <div>
               <h2 className={cn("text-lg sm:text-xl font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Budgets</h2>
               <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Track your spending limits</p>
@@ -677,7 +693,7 @@ export default function FinancePage() {
                     <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Category</label>
                     <select className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm" value={budgetForm.category_id} onChange={(e) => setBudgetForm({ ...budgetForm, category_id: e.target.value })} required>
                       <option value="">Select category</option>
-                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      {expenseCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
                   <div className="space-y-2">
@@ -713,7 +729,7 @@ export default function FinancePage() {
               <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Create a budget to start tracking your spending.</p>
             </div>
           ) : (
-            <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3" data-tutorial="budgets-list">
               {budgets.map((budget) => {
                 const percentage = getProgressPercentage(budget)
                 const spent = budget.spent ? parseFloat(budget.spent) : 0
@@ -792,28 +808,21 @@ export default function FinancePage() {
       {/* Transactions Section */}
       {activeTab === "transactions" && (
         <div className="space-y-3 xs:space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-tutorial="transactions-page">
             <div>
               <h2 className={cn("text-lg sm:text-xl font-semibold tracking-tight", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Transactions</h2>
               <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{count} transaction{count !== 1 ? "s" : ""}</p>
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
-              <Button onClick={() => setShowTransactionForm(!showTransactionForm)} className="hover:shadow-lg transition-all duration-300 w-full sm:w-auto">
+              <Button onClick={() => setShowTransactionForm(!showTransactionForm)} className="hover:shadow-lg transition-all duration-300 w-full sm:w-auto" data-tutorial="add-transaction-button">
                 <Plus className="h-4 w-4 mr-2" />
                 Add transaction
               </Button>
             </div>
           </div>
 
-          {/* Export button and message */}
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-            <div className="w-full sm:w-auto">
-              {message && (
-                <div className={cn("p-3 rounded-lg text-sm", message.type === 'success' ? theme === "light" ? "bg-[#6BAF92]/20 text-[#6BAF92]" : "bg-[#6BAF92]/20 text-[#88B39B]" : "bg-red-500/20 text-red-400")}>
-                  {message.text}
-                </div>
-              )}
-            </div>
+          {/* Export button */}
+          <div className="flex flex-col sm:flex-row justify-end items-center gap-2">
             <Button onClick={handleExportData} disabled={exporting} variant="outline" className="w-full sm:w-auto">
               <Download className="h-4 w-4" />
               <span className="ml-2">{exporting ? "Exporting..." : "Export"}</span>
@@ -846,7 +855,7 @@ export default function FinancePage() {
                     </div>
                     <div className="space-y-2">
                       <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Type</label>
-                      <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.type} onChange={(e) => setTransactionForm({ ...transactionForm, type: e.target.value as "income" | "expense" })}>
+                      <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.type} onChange={(e) => setTransactionForm({ ...transactionForm, type: e.target.value as "income" | "expense", category_id: "", budget_id: "" })}>
                         <option value="expense">Expense</option>
                         <option value="income">Income</option>
                       </select>

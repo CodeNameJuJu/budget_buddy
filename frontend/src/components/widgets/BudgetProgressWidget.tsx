@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { dashboardApi, transactionsApi, type Transaction } from "@/lib/api"
+import { budgetsApi, dashboardApi, type Transaction } from "@/lib/api"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
@@ -56,69 +56,12 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
     }
   }
 
-  function getCurrentPeriodWindow(budget: Budget): { from: string; to: string } {
-    const now = new Date()
-    const startDate = budget.start_date ? new Date(budget.start_date) : now
-    const period = budget.period || "monthly"
-    const billingCycleDay = 25
-
-    if (period === "weekly") {
-      const daysElapsed = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-      const periodsElapsed = Math.floor(daysElapsed / 7)
-      const periodStart = new Date(startDate)
-      periodStart.setDate(startDate.getDate() + periodsElapsed * 7)
-      const periodEnd = new Date(periodStart)
-      periodEnd.setDate(periodStart.getDate() + 7)
-      return {
-        from: periodStart.toISOString().split("T")[0],
-        to: periodEnd.toISOString().split("T")[0],
-      }
-    }
-
-    if (period === "yearly") {
-      let yearsElapsed = now.getFullYear() - startDate.getFullYear()
-      if (now.getMonth() < startDate.getMonth() || (now.getMonth() === startDate.getMonth() && now.getDate() < billingCycleDay)) {
-        yearsElapsed--
-      }
-      const periodStart = new Date(startDate.getFullYear() + yearsElapsed, startDate.getMonth(), billingCycleDay)
-      const periodEnd = new Date(periodStart)
-      periodEnd.setFullYear(periodStart.getFullYear() + 1)
-      return {
-        from: periodStart.toISOString().split("T")[0],
-        to: periodEnd.toISOString().split("T")[0],
-      }
-    }
-
-    // monthly
-    let monthsElapsed = (now.getFullYear() - startDate.getFullYear()) * 12 + (now.getMonth() - startDate.getMonth())
-    if (now.getDate() < billingCycleDay) {
-      monthsElapsed--
-    }
-    const periodStart = new Date(startDate.getFullYear(), startDate.getMonth(), billingCycleDay)
-    periodStart.setMonth(periodStart.getMonth() + monthsElapsed)
-    const periodEnd = new Date(periodStart)
-    periodEnd.setMonth(periodStart.getMonth() + 1)
-    return {
-      from: periodStart.toISOString().split("T")[0],
-      to: periodEnd.toISOString().split("T")[0],
-    }
-  }
-
+  // Uses the same matching rule and period as the budget's spent amount, so the
+  // list always adds up to the progress bar
   async function loadBudgetTransactions(budgetId: number) {
     setTransactionsLoading(true)
     try {
-      const budget = selectedBudget
-      if (!budget) return
-
-      const params: Record<string, string> = {}
-      if (budget.category_id) {
-        params.category_id = String(budget.category_id)
-      }
-      const periodWindow = getCurrentPeriodWindow(budget)
-      params.from = periodWindow.from
-      params.to = periodWindow.to
-
-      const response = await transactionsApi.list(accountId, params)
+      const response = await budgetsApi.transactions(budgetId)
       setTransactions(response.data || [])
     } catch (error) {
       setTransactions([])
