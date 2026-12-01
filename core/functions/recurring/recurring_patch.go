@@ -47,6 +47,7 @@ func PATCHRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item := &items[0]
+	previousBudgetID := item.BudgetID
 
 	if req.BudgetID != nil {
 		budgets, _, err := db.QueryBudgets(accountID, req.BudgetID)
@@ -101,6 +102,14 @@ func PATCHRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 	if err := db.UpdateRecurringTransaction(item); err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not update recurring transaction")
 		return
+	}
+
+	// Moving an item between budgets changes the total of both
+	for _, budgetID := range []int64{previousBudgetID, item.BudgetID} {
+		if err := db.RecalculateBudgetAmount(budgetID); err != nil {
+			helpers.RespondError(w, http.StatusInternalServerError, "Could not recalculate budget amount")
+			return
+		}
 	}
 
 	helpers.RespondData(w, item, 1)

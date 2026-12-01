@@ -130,3 +130,9 @@ Recurring transactions are templates stored against a budget. They are never cre
 the budget card shows how many are still due this period and triggering one (or all) inserts a real
 transaction with `budget_id` and `recurring_transaction_id` set. A template counts as captured for
 the period when such a transaction exists inside the budget's current period window.
+
+A budget's `amount` is calculated from its recurring items rather than guessed: whenever a recurring
+item is created, updated, moved or deleted, the budget amount is overwritten with the sum of its
+active recurring expenses (income items and paused items are excluded). While a budget has active
+recurring expenses, `amount_from_recurring` is `true` and any manually supplied amount on
+`PATCH /api/budgets/:id` is ignored. A budget without recurring expenses keeps its manual amount.

@@ -100,5 +100,10 @@ func POSTRecurringTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := db.RecalculateBudgetAmount(item.BudgetID); err != nil {
+		helpers.RespondError(w, http.StatusInternalServerError, "Could not recalculate budget amount")
+		return
+	}
+
 	helpers.RespondData(w, item, 1)
 }

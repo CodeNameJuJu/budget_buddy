@@ -247,6 +247,11 @@ export default function FinancePage() {
       })
     }
 
+    resetBudgetForm()
+    loadBudgets()
+  }
+
+  function resetBudgetForm() {
     setBudgetForm({
       name: "",
       amount: "",
@@ -255,8 +260,17 @@ export default function FinancePage() {
       start_date: new Date().toISOString().split("T")[0],
       end_date: "",
     })
+    setEditingBudget(null)
     setShowBudgetForm(false)
-    loadBudgets()
+  }
+
+  function handleAddBudgetClick() {
+    if (showBudgetForm && !editingBudget) {
+      resetBudgetForm()
+      return
+    }
+    resetBudgetForm()
+    setShowBudgetForm(true)
   }
 
   async function handleDeleteBudget(id: number) {
@@ -277,8 +291,8 @@ export default function FinancePage() {
       amount: budget.amount,
       category_id: String(budget.category_id),
       period: budget.period,
-      start_date: budget.start_date,
-      end_date: budget.end_date || "",
+      start_date: budget.start_date.split("T")[0],
+      end_date: budget.end_date ? budget.end_date.split("T")[0] : "",
     })
     setShowBudgetForm(true)
   }
@@ -629,11 +643,22 @@ export default function FinancePage() {
       {/* Budgets Section */}
       {activeTab === "budgets" && (
         <div className="space-y-4 sm:space-y-6">
-          {/* Add budget form */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 className={cn("text-lg sm:text-xl font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Budgets</h2>
+              <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Track your spending limits</p>
+            </div>
+            <Button onClick={handleAddBudgetClick} size="sm" className="w-full sm:w-auto">
+              <Plus className="h-4 w-4 mr-2" />
+              Add budget
+            </Button>
+          </div>
+
+          {/* Add/Edit budget form */}
           {showBudgetForm && (
             <Card className={cn("border hover:transition-all duration-200", "glass-card glass-hover")}>
               <CardHeader>
-                <CardTitle className={theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"}>New budget</CardTitle>
+                <CardTitle className={theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"}>{editingBudget ? "Edit budget" : "New budget"}</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleBudgetSubmit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -643,7 +668,10 @@ export default function FinancePage() {
                   </div>
                   <div className="space-y-2">
                     <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Amount</label>
-                    <Input type="number" step="0.01" placeholder="0.00" value={budgetForm.amount} onChange={(e) => setBudgetForm({ ...budgetForm, amount: e.target.value })} required />
+                    <Input type="number" step="0.01" placeholder="0.00" value={budgetForm.amount} onChange={(e) => setBudgetForm({ ...budgetForm, amount: e.target.value })} disabled={editingBudget?.amount_from_recurring} required />
+                    <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                      {editingBudget?.amount_from_recurring ? "Calculated from this budget's recurring expenses" : "Replaced by the total of the recurring expenses once you add them"}
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Category</label>
@@ -669,8 +697,8 @@ export default function FinancePage() {
                     <Input type="date" value={budgetForm.end_date} onChange={(e) => setBudgetForm({ ...budgetForm, end_date: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2 lg:col-span-3 flex gap-2">
-                    <Button type="submit">Save budget</Button>
-                    <Button type="button" variant="outline" onClick={() => setShowBudgetForm(false)}>Cancel</Button>
+                    <Button type="submit">{editingBudget ? "Update budget" : "Save budget"}</Button>
+                    <Button type="button" variant="outline" onClick={resetBudgetForm}>Cancel</Button>
                   </div>
                 </form>
               </CardContent>

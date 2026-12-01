@@ -196,6 +196,8 @@ export interface Budget {
   period_end?: string
   recurring_count: number
   recurring_due: number
+  // Amount is the sum of the active recurring expenses and cannot be edited
+  amount_from_recurring: boolean
   created_date: string
 }
 

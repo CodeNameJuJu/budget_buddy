@@ -31,6 +31,9 @@ type Budget struct {
 	PeriodEnd      *time.Time       `json:"period_end,omitempty" bun:"-"`
 	RecurringCount int              `json:"recurring_count" bun:"-"` // Active recurring templates on this budget
 	RecurringDue   int              `json:"recurring_due" bun:"-"`   // Templates not yet triggered this period
+	// True when the amount is calculated from active recurring expenses and
+	// can no longer be set by hand
+	AmountFromRecurring bool `json:"amount_from_recurring" bun:"-"`
 
 	Timestamps
 }

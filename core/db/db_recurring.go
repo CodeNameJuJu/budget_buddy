@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
+	"github.com/shopspring/decimal"
 )
 
 type RecurringTransactionFilters struct {
@@ -140,6 +141,46 @@ func countRecurringForBudget(budgetID int64, startDate time.Time, endDate *time.
 	}
 
 	return total, due, nil
+}
+
+// sumRecurringExpensesForBudget returns the total and number of the active
+// recurring expenses on a budget. Income items never count towards a budget.
+func sumRecurringExpensesForBudget(budgetID int64) (decimal.Decimal, int, error) {
+	db := GetDb()
+	var result struct {
+		Total decimal.Decimal `bun:"total"`
+		Count int             `bun:"count"`
+	}
+
+	err := db.NewSelect().
+		Model((*types.RecurringTransaction)(nil)).
+		ColumnExpr("COALESCE(SUM(rt.amount), 0) AS total").
+		ColumnExpr("COUNT(*) AS count").
+		Where("rt.budget_id = ?", budgetID).
+		Where("rt.type = ?", "expense").
+		Where("rt.is_active = TRUE").
+		Where("rt.deleted_date IS NULL").
+		Scan(context.Background(), &result)
+	return result.Total, result.Count, err
+}
+
+// RecalculateBudgetAmount overwrites a budget's amount with the sum of its
+// active recurring expenses, so the budget reflects what is actually paid
+// rather than a guess. Budgets without recurring expenses keep their amount.
+func RecalculateBudgetAmount(budgetID int64) error {
+	total, count, err := sumRecurringExpensesForBudget(budgetID)
+	if err != nil || count == 0 {
+		return err
+	}
+
+	_, err = GetDb().NewUpdate().
+		Model((*types.Budget)(nil)).
+		Set("amount = ?", total).
+		Set("modified_date = ?", time.Now()).
+		Where("id = ?", budgetID).
+		Where("amount <> ?", total).
+		Exec(context.Background())
+	return err
 }
 
 func InsertRecurringTransaction(item *types.RecurringTransaction) error {

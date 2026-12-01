@@ -53,6 +53,10 @@ func QueryBudgets(accountID int64, budgetID *int64) ([]types.Budget, int, error)
 			budgets[i].RecurringCount = total
 			budgets[i].RecurringDue = due
 		}
+
+		if _, expenseCount, sumErr := sumRecurringExpensesForBudget(budgets[i].ID); sumErr == nil {
+			budgets[i].AmountFromRecurring = expenseCount > 0
+		}
 	}
 
 	return budgets, count, nil

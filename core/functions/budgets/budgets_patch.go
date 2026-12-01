@@ -57,7 +57,9 @@ func PATCHBudget(w http.ResponseWriter, r *http.Request) {
 	if req.Name != nil {
 		budget.Name = *req.Name
 	}
-	if req.Amount != nil {
+	// A budget with recurring expenses is calculated from them, so a manual
+	// amount is ignored
+	if req.Amount != nil && !existing[0].AmountFromRecurring {
 		amount, parseErr := decimal.NewFromString(*req.Amount)
 		if parseErr != nil {
 			helpers.RespondError(w, http.StatusBadRequest, "Invalid amount")
@@ -96,5 +98,6 @@ func PATCHBudget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	budget.AmountFromRecurring = existing[0].AmountFromRecurring
 	helpers.RespondData(w, budget, 1)
 }

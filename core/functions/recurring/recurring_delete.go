@@ -23,8 +23,19 @@ func DELETERecurringTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	items, _, err := db.QueryRecurringTransactions(db.RecurringTransactionFilters{AccountID: accountID, RecurringID: &id})
+	if err != nil || len(items) == 0 {
+		helpers.RespondError(w, http.StatusNotFound, "Recurring transaction not found")
+		return
+	}
+
 	if err := db.SoftDeleteRecurringTransactionForAccount(id, accountID); err != nil {
 		helpers.RespondError(w, http.StatusInternalServerError, "Could not delete recurring transaction")
+		return
+	}
+
+	if err := db.RecalculateBudgetAmount(items[0].BudgetID); err != nil {
+		helpers.RespondError(w, http.StatusInternalServerError, "Could not recalculate budget amount")
 		return
 	}
 

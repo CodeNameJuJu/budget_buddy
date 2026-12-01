@@ -238,8 +238,12 @@ export default function BudgetsPage() {
                   placeholder="0.00"
                   value={editForm.amount}
                   onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
+                  disabled={editingBudget.amount_from_recurring}
                   required
                 />
+                {editingBudget.amount_from_recurring && (
+                  <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Calculated from this budget's recurring expenses</p>
+                )}
               </div>
               <div className="space-y-2">
                 <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Category</label>
@@ -330,6 +334,7 @@ export default function BudgetsPage() {
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
                   required
                 />
+                <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Replaced by the total of the recurring expenses once you add them</p>
               </div>
               <div className="space-y-2">
                 <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Category</label>
