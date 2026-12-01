@@ -110,6 +110,8 @@ type AccountMember struct {
 	LastName  *string `json:"last_name,omitempty"`
 	Email     string  `json:"email"`
 	IsOwner   bool    `json:"is_owner"` // Created the account, or took it over
+	// Profile picture, if they uploaded one
+	ProfilePictureURL *string `json:"profile_picture_url,omitempty"`
 }
 
 // QueryAccountMembers lists the owner and partners of an account
@@ -117,11 +119,11 @@ func QueryAccountMembers(accountID int64) ([]AccountMember, error) {
 	var members []AccountMember
 	err := GetDb().NewSelect().
 		TableExpr("users AS u").
-		ColumnExpr("u.id, u.first_name, u.last_name, u.email, (a.user_id = u.id) AS is_owner").
+		ColumnExpr("u.id, u.first_name, u.last_name, u.email, u.profile_picture_url, (a.user_id = u.id) AS is_owner").
 		Join("JOIN accounts AS a ON (a.user_id = u.id OR u.id = ANY(COALESCE(a.user_ids, ARRAY[]::BIGINT[])))").
 		Where("a.id = ?", accountID).
 		Where("a.deleted_date IS NULL").
-		GroupExpr("u.id, u.first_name, u.last_name, u.email, a.user_id").
+		GroupExpr("u.id, u.first_name, u.last_name, u.email, u.profile_picture_url, a.user_id").
 		OrderExpr("(a.user_id = u.id) DESC, u.id ASC").
 		Scan(context.Background(), &members)
 	return members, err

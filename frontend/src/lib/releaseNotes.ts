@@ -17,6 +17,7 @@ export const releases: Release[] = [
     date: "1 December 2026",
     features: [
       "Edit existing bills: change the name, amount, day paid or budget without recreating them",
+      "Partners page shows everyone's profile picture",
     ],
     improvements: [],
     fixes: [],

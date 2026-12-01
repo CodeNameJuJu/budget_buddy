@@ -53,9 +53,17 @@ export default function AccountMembersCard({ refreshKey = 0 }: AccountMembersCar
     const isYou = member.id === user?.id
     return (
       <li key={member.id} className="flex items-center gap-3 py-3 border-b glass-divider last:border-b-0">
-        <div className="h-9 w-9 rounded-full bg-[#6BAF92] text-white text-sm font-semibold flex items-center justify-center flex-shrink-0">
-          {initials(member)}
-        </div>
+        {member.profile_picture_url ? (
+          <img
+            src={member.profile_picture_url}
+            alt=""
+            className="h-10 w-10 rounded-full object-cover border-2 border-[#6BAF92] flex-shrink-0"
+          />
+        ) : (
+          <div className="h-10 w-10 rounded-full bg-[#6BAF92] text-white text-sm font-semibold flex items-center justify-center flex-shrink-0" aria-hidden="true">
+            {initials(member)}
+          </div>
+        )}
         <div className="flex-1 min-w-0">
           <p className={cn("text-sm font-medium truncate", strongText)}>
             {fullName(member)}
