@@ -699,6 +699,12 @@ export const authApi = {
   updateProfilePicture: (data: FormData) =>
     post<APIResponse<{ profile_picture_url: string }>>("/auth/profile-picture", data, true),
   logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
+  // Permanently deletes the signed-in user; the password is asked for again
+  deleteAccount: (password: string) =>
+    request<APIResponse<{ deleted_accounts: number; left_accounts: number }>>('/auth/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ password }),
+    }),
   listDevices: () => request<any[]>('/auth/devices'),
   revokeDevice: (deviceId: string) => request<{ message: string }>(`/auth/devices?device_id=${deviceId}`, { method: 'DELETE' }),
   updateProfile: (data: { email: string; first_name?: string; last_name?: string }) =>

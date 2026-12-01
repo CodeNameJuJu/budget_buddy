@@ -12,6 +12,8 @@ import FinancePage from "./pages/FinancePage"
 import SavingsAndCreditPage from "./pages/SavingsAndCreditPage"
 import InsightsPage from "./pages/InsightsPage"
 import SetupWizardPage from "./pages/SetupWizardPage"
+import PrivacyPolicyPage from "./pages/legal/PrivacyPolicyPage"
+import TermsOfServicePage from "./pages/legal/TermsOfServicePage"
 import { LoginForm } from "./components/auth/LoginForm"
 import { RegisterForm } from "./components/auth/RegisterForm"
 import { ProtectedRoute } from "./components/auth/ProtectedRoute"
@@ -37,6 +39,8 @@ export default function App() {
           <Route path="/login" element={<LoginForm />} />
           <Route path="/register" element={<RegisterForm />} />
           <Route path="/verify" element={<VerifyEmailPage />} />
+          <Route path="/terms" element={<TermsOfServicePage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/setup" element={<Protected><SetupWizardPage /></Protected>} />
           <Route element={<Layout />}>
             <Route path="/" element={<Protected><CustomDashboardPage /></Protected>} />

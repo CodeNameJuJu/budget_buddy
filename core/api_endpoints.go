@@ -51,6 +51,7 @@ func RegisterRoutes(r chi.Router) {
 				r.Get("/devices", authHandler.ListDevices)
 				r.Delete("/devices", authHandler.RevokeDevice)
 				r.Post("/profile-picture", authHandler.POSTProfilePicture)
+				r.Delete("/account", authHandler.DeleteAccount)
 			})
 		})
 

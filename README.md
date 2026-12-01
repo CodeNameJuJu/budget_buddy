@@ -185,6 +185,21 @@ after its due day, and dismissing an alert hides it without letting it come back
 with an upsert, so switching one off is stored. The bell polls the unread count every minute and
 on window focus, and marking alerts as read updates the badge straight away.
 
+## Deleting an account
+
+`DELETE /api/auth/account` (body: `password`) permanently deletes the signed-in user after checking
+their password again. In one database transaction:
+
+- an account only they use is deleted with all its data, from the known data tables in foreign-key
+  order and then any other table with an `account_id` column;
+- on a shared account they are removed from `user_ids` (ownership passes to a partner if they owned
+  it) and their partner keeps the data; income they earned keeps its amount but loses the earner;
+- their sessions, tokens, layouts and anything else with a `user_id`, and invites to or from them,
+  are deleted, then the user.
+
+If anything fails, nothing is deleted. Their profile pictures are then removed from Cloudinary (a
+failure there is logged, not shown). The privacy policy describes this, so update it with any change.
+
 ## Partner invites
 
 A partner can be invited by email before they have registered; the reply is the same either way, so

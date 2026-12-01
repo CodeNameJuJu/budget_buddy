@@ -16,6 +16,7 @@ import {
   Moon,
   Sun,
   BookOpen,
+  Shield,
   Sparkles,
   Star,
   TrendingUp,
@@ -46,6 +47,7 @@ const profileMenuItems = [
   { to: "/profile", icon: User, label: "Profile and settings" },
   { to: "/partners", icon: Users, label: "Partners" },
   { to: "/guide", icon: BookOpen, label: "User guide" },
+  { to: "/privacy", icon: Shield, label: "Privacy and terms" },
 ]
 
 export default function Layout() {

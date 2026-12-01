@@ -6,6 +6,7 @@ import { authApi, accountsApi, type Account } from '../lib/api';
 import { useTheme } from '../contexts/ThemeContext';
 import { cn } from '../lib/utils';
 import AlertSettingsCard from '../components/AlertSettingsCard';
+import DeleteAccountCard from '../components/DeleteAccountCard';
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
@@ -694,6 +695,8 @@ export default function ProfilePage() {
       </div>
 
       <AlertSettingsCard />
+
+      <DeleteAccountCard />
     </div>
   );
 }

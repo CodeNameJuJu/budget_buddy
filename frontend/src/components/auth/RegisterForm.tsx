@@ -319,14 +319,14 @@ export const RegisterForm: React.FC = () => {
               theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
             )}>
               I agree to the{' '}
-              <Link to="/terms" className={cn(
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className={cn(
                 "hover:underline",
                 theme === "light" ? "text-[#6BAF92] hover:text-[#5E9C7E]" : "text-[#A8D5BA] hover:text-[#6BAF92]"
               )}>
                 Terms of Service
               </Link>{' '}
               and{' '}
-              <Link to="/privacy" className={cn(
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className={cn(
                 "hover:underline",
                 theme === "light" ? "text-[#6BAF92] hover:text-[#5E9C7E]" : "text-[#A8D5BA] hover:text-[#6BAF92]"
               )}>
