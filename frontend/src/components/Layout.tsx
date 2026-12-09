@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, Suspense } from "react"
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard,
@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import TutorialOverlay from "@/components/tutorial/TutorialOverlay"
+import PageLoading from "@/components/PageLoading"
 import { useAuth } from "@/hooks"
 import { useAccount } from "@/contexts/AccountContext"
 import AlertsBell from "@/components/AlertsBell"
@@ -512,7 +513,9 @@ export default function Layout() {
           sidebarOpen ? "opacity-50" : "opacity-100"
         )}>
           <div className="responsive-container">
-            <Outlet />
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
           </div>
         </div>
       </main>

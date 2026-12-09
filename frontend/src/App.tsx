@@ -1,23 +1,27 @@
-import type { ReactNode } from "react"
+import { lazy, Suspense, type ReactNode } from "react"
 import { Routes, Route, Navigate, useSearchParams } from "react-router-dom"
 import { AuthProvider } from "./hooks"
 import { TutorialProvider } from "./contexts/TutorialContext"
 import { AccountProvider } from "./contexts/AccountContext"
 import Layout from "./components/Layout"
-import CustomDashboardPage from "./pages/CustomDashboardPage"
-import PartnersPage from "./pages/PartnersPage"
-import ProfilePage from "./pages/ProfilePage"
-import UserGuidePage from "./pages/UserGuidePage"
-import VerifyEmailPage from "./pages/VerifyEmailPage"
-import FinancePage from "./pages/FinancePage"
-import SavingsAndCreditPage from "./pages/SavingsAndCreditPage"
-import InsightsPage from "./pages/InsightsPage"
-import SetupWizardPage from "./pages/SetupWizardPage"
-import PrivacyPolicyPage from "./pages/legal/PrivacyPolicyPage"
-import TermsOfServicePage from "./pages/legal/TermsOfServicePage"
+import PageLoading from "./components/PageLoading"
 import { LoginForm } from "./components/auth/LoginForm"
-import { RegisterForm } from "./components/auth/RegisterForm"
 import { ProtectedRoute } from "./components/auth/ProtectedRoute"
+
+// Each page is downloaded the first time it is opened, so a phone only loads
+// the code for the screen it shows (the charts on Insights are the largest part)
+const CustomDashboardPage = lazy(() => import("./pages/CustomDashboardPage"))
+const PartnersPage = lazy(() => import("./pages/PartnersPage"))
+const ProfilePage = lazy(() => import("./pages/ProfilePage"))
+const UserGuidePage = lazy(() => import("./pages/UserGuidePage"))
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"))
+const FinancePage = lazy(() => import("./pages/FinancePage"))
+const SavingsAndCreditPage = lazy(() => import("./pages/SavingsAndCreditPage"))
+const InsightsPage = lazy(() => import("./pages/InsightsPage"))
+const SetupWizardPage = lazy(() => import("./pages/SetupWizardPage"))
+const PrivacyPolicyPage = lazy(() => import("./pages/legal/PrivacyPolicyPage"))
+const TermsOfServicePage = lazy(() => import("./pages/legal/TermsOfServicePage"))
+const RegisterForm = lazy(() => import("./components/auth/RegisterForm").then((module) => ({ default: module.RegisterForm })))
 
 function Protected({ children }: { children: ReactNode }) {
   return <ProtectedRoute>{children}</ProtectedRoute>
@@ -36,6 +40,8 @@ export default function App() {
   return (
     <AuthProvider>
       <TutorialProvider>
+        {/* Pages inside the layout show their own loading state so the header and tab bar stay put */}
+        <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="/login" element={<LoginForm />} />
           <Route path="/register" element={<RegisterForm />} />
@@ -64,6 +70,7 @@ export default function App() {
             <Route path="/alerts" element={<Navigate to="/profile#alerts" replace />} />
           </Route>
         </Routes>
+        </Suspense>
       </TutorialProvider>
     </AuthProvider>
   )

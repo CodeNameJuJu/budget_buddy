@@ -13,6 +13,15 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.8",
+    date: "9 December 2026",
+    features: [],
+    improvements: [
+      "The app opens faster on phones: it downloads less than half as much to show Home, and each page loads the first time you open it",
+    ],
+    fixes: [],
+  },
+  {
     version: "0.2.7",
     date: "9 December 2026",
     features: [

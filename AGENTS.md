@@ -27,3 +27,9 @@ top of `frontend/src/lib/releaseNotes.ts`.
 4. Frontend: `VITE_API_BASE=http://localhost:8080/api npx vite --port 5173`.
 5. Register a user with `POST /api/auth/register`, then `POST /api/onboarding` to skip the setup wizard.
    Transaction `tags` are a JSON array string, e.g. `'["weekend"]'`.
+
+## Testing a production build locally
+
+`frontend/src/lib/api.ts` always calls the production API in a built bundle (`import.meta.env.PROD` is true for
+every `vite build`, whatever the mode), so `vite preview` talks to production. To test a build, intercept requests
+to `budgetbuddy-production-b70f.up.railway.app` in the test browser and answer them from the local backend.
