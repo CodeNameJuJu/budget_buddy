@@ -13,6 +13,15 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.12",
+    date: "9 December 2026",
+    features: [],
+    improvements: [
+      "In light mode the menu, the top bar and the tab bar on phones are khaki green, so they stand out from the page",
+    ],
+    fixes: [],
+  },
+  {
     version: "0.2.11",
     date: "9 December 2026",
     features: [],

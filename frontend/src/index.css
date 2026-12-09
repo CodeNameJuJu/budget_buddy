@@ -263,6 +263,14 @@
   }
 
   /* Heavier glass for chrome and overlays: sidebar, headers, modals */
+  /* Light mode navigation (phone header and tab bar; the sidebar sets the same
+     colour directly) is khaki green so it stands apart from the cream page */
+  .light .nav-surface {
+    background-color: rgb(200 205 162 / 0.96);
+    border-color: rgb(31 42 36 / 0.1);
+    --muted-foreground: 145 8% 30%;
+  }
+
   .glass-strong {
     @apply glass;
     background-color: rgb(var(--glass-bg) / var(--glass-strong-alpha));
