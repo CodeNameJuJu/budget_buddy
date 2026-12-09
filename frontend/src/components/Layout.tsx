@@ -270,7 +270,7 @@ export default function Layout() {
           // on every side, both as the mobile drawer and the desktop sidebar
           "fixed lg:sticky top-3 bottom-3 left-3 lg:top-4 lg:bottom-auto lg:left-auto lg:ml-4 lg:my-4 lg:h-[calc(100vh-2rem)] lg:flex-shrink-0 z-50 w-72 xs:w-80 rounded-3xl overflow-hidden border backdrop-blur-xl transform transition-all duration-300 ease-out",
           // Keep the original sidebar surface colours rather than the translucent glass
-          theme === "light" ? "bg-[#C8CDA2] border-[#BCC296]" : "bg-[#201E1B]/95 border-[#38352F]",
+          theme === "light" ? "bg-[#DCCDB0] border-[#D2C2A2]" : "bg-[#201E1B]/95 border-[#38352F]",
           "shadow-[0_18px_50px_rgb(var(--glass-shadow)/calc(var(--glass-shadow-alpha)*2))]",
           sidebarOpen && !isClosing ? "translate-x-0" : "-translate-x-[calc(100%+1rem)] lg:translate-x-0",
           "lg:w-64"
@@ -289,7 +289,7 @@ export default function Layout() {
                 className={cn(
                   "p-2 rounded-lg transition-colors duration-200",
                   theme === "light"
-                    ? "hover:bg-[#D9B44A] text-[#46524B]"
+                    ? "hover:bg-[#D9B44A] text-[#6C7A73]"
                     : "hover:bg-[#C9A24A] text-[#B5AD9F]"
                 )}
                 aria-label="Toggle theme"
@@ -301,7 +301,7 @@ export default function Layout() {
                 aria-label="Close menu"
                 className={cn(
                   "lg:hidden p-2 rounded-lg transition-colors",
-                  theme === "light" ? "text-[#46524B] hover:bg-white/50" : "text-[#B5AD9F] hover:bg-white/10"
+                  theme === "light" ? "text-[#6C7A73] hover:bg-white/50" : "text-[#B5AD9F] hover:bg-white/10"
                 )}
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -311,11 +311,11 @@ export default function Layout() {
               <img src="/logo.svg" alt="" className="h-14 w-14" />
               <h1 className={cn(
                 "brand-name text-2xl whitespace-nowrap mt-2",
-                theme === "light" ? "text-[#3E7A5E]" : "text-[#88B39B]"
+                theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
               )}>Bêre Bietjie</h1>
               <p className={cn(
                 "text-xs mt-1",
-                theme === "light" ? "text-[#46524B]" : "text-[#B5AD9F]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>Your local financial companion</p>
             </div>
           </div>
@@ -339,7 +339,7 @@ export default function Layout() {
                       isActive
                         ? "nav-active font-semibold"
                         : theme === "light"
-                          ? "text-[#46524B] hover:bg-white/50 hover:text-[#1F2A24] hover:shadow-sm hover:transform hover:translate-x-1"
+                          ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24] hover:shadow-sm hover:transform hover:translate-x-1"
                           : "text-[#B5AD9F] hover:bg-white/10 hover:text-[#EDEBE6] hover:shadow-sm hover:transform hover:translate-x-1"
                     )
                   }
@@ -362,7 +362,7 @@ export default function Layout() {
               onClick={handleProfileClick}
               className={cn(
                 "glass-card glass-hover group flex items-center gap-3 xs:gap-4 w-full px-3 xs:px-4 py-3 xs:py-3.5 rounded-xl text-sm xs:text-base font-medium mobile-app-button",
-                theme === "light" ? "text-[#46524B] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]"
+                theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]"
               )}
             >
               {user?.profile_picture_url ? (
@@ -402,7 +402,7 @@ export default function Layout() {
                     className={cn(
                       "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200",
                       theme === "light"
-                        ? "text-[#46524B] hover:bg-white/50 hover:text-[#1F2A24]"
+                        ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24]"
                         : "text-[#B5AD9F] hover:bg-white/10 hover:text-[#EDEBE6]"
                     )}
                   >
@@ -417,7 +417,7 @@ export default function Layout() {
                     className={cn(
                       "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200",
                       theme === "light"
-                        ? "text-[#46524B] hover:bg-white/50 hover:text-[#1F2A24]"
+                        ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24]"
                         : "text-[#B5AD9F] hover:bg-white/10 hover:text-[#EDEBE6]"
                     )}
                   >
@@ -442,7 +442,7 @@ export default function Layout() {
                 onClick={() => setShowReleaseNotes(true)}
                 className={cn(
                   "text-xs font-medium hover:underline transition-colors",
-                  theme === "light" ? "text-[#46524B] hover:text-[#6BAF92]" : "text-[#B5AD9F] hover:text-[#88B39B]"
+                  theme === "light" ? "text-[#6C7A73] hover:text-[#6BAF92]" : "text-[#B5AD9F] hover:text-[#88B39B]"
                 )}
               >
                 v{APP_VERSION}
@@ -456,7 +456,7 @@ export default function Layout() {
       <main className="flex-1 overflow-auto mobile-scroll">
         {/* Mobile header with enhanced design */}
         <div className={cn(
-          "glass-strong nav-surface lg:hidden sticky top-0 z-30 border-x-0 border-t-0 rounded-none responsive-padding transition-colors duration-300"
+          "glass-strong lg:hidden sticky top-0 z-30 border-x-0 border-t-0 rounded-none responsive-padding transition-colors duration-300"
         )}>
           <div className="flex items-center justify-between">
             <button
@@ -464,7 +464,7 @@ export default function Layout() {
               className={cn(
                 "p-2.5 xs:p-3 rounded-full transition-all duration-200 mobile-app-button group",
                 theme === "light"
-                  ? "text-[#46524B] hover:bg-[#D9B44A]"
+                  ? "text-[#6C7A73] hover:bg-[#D9B44A]"
                   : "text-[#B5AD9F] hover:bg-[#C9A24A]"
               )}
             >
@@ -474,7 +474,7 @@ export default function Layout() {
               <img src="/logo.svg" alt="" className="h-9 w-9" />
               <span className={cn(
                 "brand-name text-base xs:text-lg sm:text-xl",
-                theme === "light" ? "text-[#3E7A5E]" : "text-[#88B39B]"
+                theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
               )}>Bêre Bietjie</span>
             </div>
             <div className="flex items-center gap-1">
@@ -484,7 +484,7 @@ export default function Layout() {
               className={cn(
                 "p-2.5 xs:p-3 rounded-full transition-all duration-200",
                 theme === "light"
-                  ? "text-[#46524B] hover:bg-[#D9B44A]"
+                  ? "text-[#6C7A73] hover:bg-[#D9B44A]"
                   : "text-[#B5AD9F] hover:bg-[#C9A24A]"
               )}
               aria-label="Toggle theme"
@@ -517,7 +517,7 @@ export default function Layout() {
       {/* Bottom tab bar on phones and tablets; the menu keeps profile, partners and the guide */}
       <nav
         aria-label="Main"
-        className="glass-strong nav-surface lg:hidden fixed bottom-0 inset-x-0 z-30 border-x-0 border-b-0 rounded-none pb-[env(safe-area-inset-bottom)]"
+        className="glass-strong lg:hidden fixed bottom-0 inset-x-0 z-30 border-x-0 border-b-0 rounded-none pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5">
           {navItems.map((item) => (

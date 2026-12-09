@@ -85,12 +85,12 @@
      sits behind them, so the ambient backdrop (see .app-backdrop) is what
      gives them their colour. Values are RGB triplets for use with rgb(). */
   :root {
-    /* Sand-tinted glass (#E8DCC5) so surfaces blend with the savanna
-       backdrop instead of reading as bright white */
-    --glass-bg: 232 220 197;
-    --glass-bg-alpha: 0.55;
-    --glass-bg-hover-alpha: 0.7;
-    --glass-strong-alpha: 0.85;
+    /* Sand-tinted glass (#DCCDB0), a shade darker than the cream backdrop so
+       cards and the navigation stand apart from the page */
+    --glass-bg: 220 205 176;
+    --glass-bg-alpha: 0.7;
+    --glass-bg-hover-alpha: 0.8;
+    --glass-strong-alpha: 0.92;
     --glass-input-bg: 246 244 239;
     --glass-input-alpha: 0.6;
     --glass-border: 255 255 255;
@@ -263,14 +263,6 @@
   }
 
   /* Heavier glass for chrome and overlays: sidebar, headers, modals */
-  /* Light mode navigation (phone header and tab bar; the sidebar sets the same
-     colour directly) is khaki green so it stands apart from the cream page */
-  .light .nav-surface {
-    background-color: rgb(200 205 162 / 0.96);
-    border-color: rgb(31 42 36 / 0.1);
-    --muted-foreground: 145 8% 30%;
-  }
-
   .glass-strong {
     @apply glass;
     background-color: rgb(var(--glass-bg) / var(--glass-strong-alpha));
