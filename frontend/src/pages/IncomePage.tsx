@@ -17,6 +17,7 @@ import {
 } from "@/lib/api"
 import { formatCurrency, formatDate, cn } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
+import { useAccount } from "@/contexts/AccountContext"
 
 interface IncomeForm {
   description: string
@@ -43,8 +44,8 @@ export default function IncomePage() {
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
   const { message, showMessage, showError } = useFlashMessage()
 
-  const [accountId, setAccountId] = useState<number | null>(null)
-  const [billingDay, setBillingDay] = useState(25)
+  const { account, accountId } = useAccount()
+  const billingDay = account?.billing_cycle_day || 25
   const [income, setIncome] = useState<RecurringTransaction[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [members, setMembers] = useState<AccountMember[]>([])
@@ -55,29 +56,13 @@ export default function IncomePage() {
   const [incomeToDelete, setIncomeToDelete] = useState<RecurringTransaction | null>(null)
 
   useEffect(() => {
-    loadAccount()
-  }, [])
-
-  useEffect(() => {
     if (accountId) loadData()
   }, [accountId])
 
-  async function loadAccount() {
-    try {
-      const response = await accountsApi.getMyAccount()
-      const account = response.data?.[0]
-      if (account) {
-        setAccountId(account.id)
-        setBillingDay(account.billing_cycle_day || 25)
-      }
-    } catch (error) {
-      showError(error, "Could not load your account")
-    }
-  }
-
+  // Only the first load shows the loading state, so reloading after a change
+  // keeps the page on screen instead of jumping back to the top
   async function loadData() {
     if (!accountId) return
-    setIsLoading(true)
     try {
       const [recurringResponse, categoryResponse, memberResponse] = await Promise.all([
         recurringApi.list(),

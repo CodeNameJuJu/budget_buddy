@@ -25,6 +25,7 @@ import {
   type PopularTag,
   type AccountMember,
 } from "@/lib/api"
+import { useAccount } from "@/contexts/AccountContext"
 import { formatCurrency, formatDate, toCsv, todayLocal } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
@@ -65,7 +66,7 @@ export default function FinancePage({ section }: FinancePageProps) {
   const { theme } = useTheme()
   const tabs = SECTION_TABS[section]
   const [activeTab, setActiveTab] = useTabParam(tabs.map((tab) => tab.id))
-  const [accountId, setAccountId] = useState<number | null>(null)
+  const { accountId } = useAccount()
 
   // Pending deletion - nothing is removed until the user confirms in the dialog
   const [itemToDelete, setItemToDelete] = useState<{ kind: "category" | "budget" | "transaction"; id: number; name: string } | null>(null)
@@ -121,9 +122,6 @@ export default function FinancePage({ section }: FinancePageProps) {
     account_type: "checking" as "checking" | "savings",
   })
 
-  useEffect(() => {
-    loadUserAccount()
-  }, [])
 
   useEffect(() => {
     if (accountId) {
@@ -157,16 +155,6 @@ export default function FinancePage({ section }: FinancePageProps) {
     return error instanceof Error && error.message ? error.message : fallback
   }
 
-  async function loadUserAccount() {
-    try {
-      const response = await accountsApi.getMyAccount()
-      if (response.data && response.data.length > 0) {
-        setAccountId(response.data[0].id)
-      }
-    } catch (error) {
-      console.error("Failed to load user account", error)
-    }
-  }
 
   async function loadCategories() {
     if (!accountId) return

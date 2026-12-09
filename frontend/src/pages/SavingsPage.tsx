@@ -22,7 +22,8 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { savingsApi, accountsApi, transactionsApi, type SavingsSummary, type SavingsPot, type SavingsAllocation, type Account, type ForecastResponse, type Transaction } from "@/lib/api"
+import { savingsApi, transactionsApi, type SavingsSummary, type SavingsPot, type SavingsAllocation, type Account, type ForecastResponse, type Transaction } from "@/lib/api"
+import { useAccount } from "@/contexts/AccountContext"
 import { formatCurrency } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
@@ -41,7 +42,7 @@ const COLOUR_OPTIONS = [
 export default function SavingsPage() {
   const { message, showError } = useFlashMessage()
   const { theme } = useTheme()
-  const [accountId, setAccountId] = useState<number | null>(null)
+  const { accountId } = useAccount()
   const [summary, setSummary] = useState<SavingsSummary | null>(null)
   const [allocations, setAllocations] = useState<SavingsAllocation[]>([])
   const [forecast, setForecast] = useState<ForecastResponse | null>(null)
@@ -83,9 +84,6 @@ export default function SavingsPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [itemToDelete, setItemToDelete] = useState<{ type: 'pot' | 'allocation', id: number } | null>(null)
 
-  useEffect(() => {
-    loadUserAccount()
-  }, [])
 
   useEffect(() => {
     if (accountId) {
@@ -93,21 +91,12 @@ export default function SavingsPage() {
     }
   }, [accountId])
 
-  async function loadUserAccount() {
-    try {
-      const response = await accountsApi.getMyAccount()
-      if (response.data && response.data.length > 0) {
-        setAccountId(response.data[0].id)
-      }
-    } catch (error) {
-      showError(error, "Could not load user account")
-    }
-  }
 
+  // Only the first load shows the loading state, so reloading after a change
+  // keeps the page on screen instead of jumping back to the top
   async function loadData() {
     if (!accountId) return
     
-    setLoading(true)
     try {
       const [summaryRes, allocRes, forecastRes] = await Promise.all([
         savingsApi.summary(accountId),

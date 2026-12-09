@@ -31,7 +31,7 @@ type RecurringTransaction struct {
 	// Computed fields (not stored in DB)
 	TriggeredThisPeriod  bool         `json:"triggered_this_period" bun:"-"`
 	TriggeredTransaction *Transaction `json:"triggered_transaction,omitempty" bun:"-"`
-	NextPayDate          *time.Time   `json:"pay_date,omitempty" bun:"-"` // Income only: this cycle's pay date
+	NextPayDate          *time.Time   `json:"pay_date,omitempty" bun:"-"` // This cycle's pay date, set when DueDay is
 
 	Timestamps
 }

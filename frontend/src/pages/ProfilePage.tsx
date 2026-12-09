@@ -2,8 +2,9 @@ import { useAuth } from '../hooks';
 import { Button } from '../components/ui/button';
 import { LogOut, Mail, User as UserIcon, Shield, Calendar, Clock, Edit, Check, Globe, DollarSign, Camera, Upload } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { authApi, accountsApi, type Account } from '../lib/api';
+import { authApi, accountsApi } from '../lib/api';
 import { useTheme } from '../contexts/ThemeContext';
+import { useAccount } from '../contexts/AccountContext';
 import { cn } from '../lib/utils';
 import AlertSettingsCard from '../components/AlertSettingsCard';
 import DeleteAccountCard from '../components/DeleteAccountCard';
@@ -18,7 +19,7 @@ export default function ProfilePage() {
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [verificationToken, setVerificationToken] = useState('');
   const [showVerification, setShowVerification] = useState(false);
-  const [account, setAccount] = useState<Account | null>(null);
+  const { account, reloadAccount } = useAccount();
   const [profilePictureUrl, setProfilePictureUrl] = useState('');
   const [isUploadingPicture, setIsUploadingPicture] = useState(false);
 
@@ -48,22 +49,10 @@ export default function ProfilePage() {
   ];
 
   useEffect(() => {
-    loadAccount();
     if (user) {
       setProfilePictureUrl(user.profile_picture_url || '');
     }
   }, [user]);
-
-  async function loadAccount() {
-    try {
-      const response = await accountsApi.getMyAccount();
-      if (response.data && response.data.length > 0) {
-        setAccount(response.data[0]);
-      }
-    } catch (error) {
-      console.error('Failed to load account', error);
-    }
-  }
 
   const handleLogout = async () => {
     try {
@@ -98,12 +87,7 @@ export default function ProfilePage() {
           timezone: editForm.timezone,
           billing_cycle_day: editForm.billing_cycle_day,
         });
-        setAccount({ 
-          ...account, 
-          currency: editForm.currency, 
-          timezone: editForm.timezone,
-          billing_cycle_day: editForm.billing_cycle_day,
-        });
+        await reloadAccount();
       }
       // Update local user state
       // Note: In a real app, you'd update the auth context

@@ -19,7 +19,8 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { creditsApi, accountsApi, transactionsApi, type CreditSummary, type CreditPot, type CreditPayment, type CreditForecastResponse, type Transaction } from "@/lib/api"
+import { creditsApi, transactionsApi, type CreditSummary, type CreditPot, type CreditPayment, type CreditForecastResponse, type Transaction } from "@/lib/api"
+import { useAccount } from "@/contexts/AccountContext"
 import { formatCurrency } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
@@ -38,7 +39,7 @@ const COLOUR_OPTIONS = [
 export default function CreditsPage() {
   const { message, showError } = useFlashMessage()
   const { theme } = useTheme()
-  const [accountId, setAccountId] = useState<number | null>(null)
+  const { accountId } = useAccount()
   const [summary, setSummary] = useState<CreditSummary | null>(null)
   const [payments, setPayments] = useState<CreditPayment[]>([])
   const [forecast, setForecast] = useState<CreditForecastResponse | null>(null)
@@ -76,9 +77,6 @@ export default function CreditsPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [itemToDelete, setItemToDelete] = useState<{ type: 'pot' | 'payment', id: number } | null>(null)
 
-  useEffect(() => {
-    loadUserAccount()
-  }, [])
 
   useEffect(() => {
     if (accountId) {
@@ -86,21 +84,12 @@ export default function CreditsPage() {
     }
   }, [accountId])
 
-  async function loadUserAccount() {
-    try {
-      const response = await accountsApi.getMyAccount()
-      if (response.data && response.data.length > 0) {
-        setAccountId(response.data[0].id)
-      }
-    } catch (error) {
-      showError(error, "Could not load user account")
-    }
-  }
 
+  // Only the first load shows the loading state, so reloading after a change
+  // keeps the page on screen instead of jumping back to the top
   async function loadData() {
     if (!accountId) return
     
-    setLoading(true)
     try {
       const [summaryRes, payRes, forecastRes] = await Promise.all([
         creditsApi.summary(accountId),

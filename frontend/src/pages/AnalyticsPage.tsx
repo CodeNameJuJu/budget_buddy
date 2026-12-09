@@ -3,7 +3,8 @@ import { TrendingUp, TrendingDown, DollarSign, Target, AlertCircle, CheckCircle,
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { analyticsApi, type SpendingTrend, type CategoryBreakdown, type FinancialHealth } from "@/lib/analytics"
-import { accountsApi as mainAccountsApi, type Account } from "@/lib/api"
+import type { Account } from "@/lib/api"
+import { useAccount } from "@/contexts/AccountContext"
 import { formatCurrency, formatPercentage } from "@/lib/utils"
 import SpendingTrendsChart from "@/components/charts/SpendingTrendsChart"
 import CategoryBreakdownChart from "@/components/charts/CategoryBreakdownChart"
@@ -12,7 +13,7 @@ import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
 
 export default function AnalyticsPage() {
-  const [accountId, setAccountId] = useState<number | null>(null)
+  const { accountId } = useAccount()
   const [trends, setTrends] = useState<SpendingTrend[]>([])
   const [categoryBreakdown, setCategoryBreakdown] = useState<CategoryBreakdown[]>([])
   const [financialHealth, setFinancialHealth] = useState<FinancialHealth | null>(null)
@@ -33,9 +34,6 @@ export default function AnalyticsPage() {
     return ((currentValue - previousValue) / Math.abs(previousValue)) * 100
   }
 
-  useEffect(() => {
-    loadUserAccount()
-  }, [])
 
   useEffect(() => {
     if (accountId) {
@@ -43,21 +41,12 @@ export default function AnalyticsPage() {
     }
   }, [accountId, selectedPeriod])
 
-  async function loadUserAccount() {
-    try {
-      const response = await mainAccountsApi.getMyAccount()
-      if (response.data && response.data.length > 0) {
-        setAccountId(response.data[0].id)
-      }
-    } catch (error) {
-      console.error("Failed to load account", error)
-    }
-  }
 
+  // Only the first load shows the loading state, so reloading after a change
+  // keeps the page on screen instead of jumping back to the top
   async function loadAnalytics() {
     if (!accountId) return
     
-    setLoading(true)
     try {
       const [trendsRes, categoryRes, healthRes] = await Promise.all([
         analyticsApi.trends(accountId, 6),

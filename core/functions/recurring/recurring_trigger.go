@@ -11,11 +11,17 @@ import (
 	"github.com/CodeNameJuJu/budget_buddy/core/helpers"
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
 	"github.com/go-chi/chi/v5"
+	"github.com/shopspring/decimal"
 )
 
 type TriggerRecurringRequest struct {
 	Date  string `json:"date,omitempty"`  // Optional YYYY-MM-DD, defaults to today
 	Force bool   `json:"force,omitempty"` // Create even if already triggered this period
+	// Optional amount for this capture, for bills that vary month to month.
+	// Defaults to the bill's own amount
+	Amount string `json:"amount,omitempty"`
+
+	amount *decimal.Decimal
 }
 
 type TriggerRecurringResponse struct {
@@ -83,8 +89,10 @@ func POSTTriggerBudgetRecurring(w http.ResponseWriter, r *http.Request) {
 		helpers.RespondError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	// Triggering a whole budget never duplicates already captured items
+	// Triggering a whole budget never duplicates already captured items, and
+	// always uses each bill's own amount
 	req.Force = false
+	req.amount = nil
 
 	items, _, err := db.QueryRecurringTransactions(db.RecurringTransactionFilters{AccountID: accountID, BudgetID: &budgetID, ActiveOnly: true})
 	if err != nil {
@@ -113,6 +121,14 @@ func decodeTriggerRequest(r *http.Request) (TriggerRecurringRequest, error) {
 		if _, err := time.Parse("2006-01-02", req.Date); err != nil {
 			return req, fmt.Errorf("date must be in YYYY-MM-DD format")
 		}
+	}
+	if req.Amount != "" {
+		amount, err := decimal.NewFromString(req.Amount)
+		if err != nil || !amount.IsPositive() {
+			return req, fmt.Errorf("amount must be a number greater than zero")
+		}
+		amount = amount.Round(2)
+		req.amount = &amount
 	}
 	return req, nil
 }
@@ -146,12 +162,16 @@ func triggerItems(accountID int64, createdBy *int64, items []types.RecurringTran
 
 		recurringID := item.ID
 		description := item.Description
+		amount := item.Amount
+		if req.amount != nil {
+			amount = *req.amount
+		}
 		transaction := types.Transaction{
 			AccountID:              accountID,
 			CategoryID:             item.CategoryID,
 			BudgetID:               item.BudgetID,
 			RecurringTransactionID: &recurringID,
-			Amount:                 item.Amount,
+			Amount:                 amount,
 			Type:                   item.Type,
 			Description:            &description,
 			Date:                   date,

@@ -13,6 +13,24 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.4",
+    date: "9 December 2026",
+    features: [
+      "Capture a bill at a different amount when it varies from month to month, such as electricity",
+      "Undo a capture straight after making it",
+      "Add notes to a bill, such as an account number or reference",
+    ],
+    improvements: [
+      "Bills are listed in the order they are paid, and overdue bills are flagged",
+      "Capturing a bill again asks first, so a mis-tap no longer records it twice",
+      "Expand or collapse every bill section at once on mobile",
+      "Messages on the Bills tab float over the page instead of pushing it down",
+      "Saving on the Income, Savings, Credit and Insights pages no longer jumps back to the top",
+      "Pages open faster, as your account is only looked up once",
+    ],
+    fixes: [],
+  },
+  {
     version: "0.2.3",
     date: "9 December 2026",
     features: [],

@@ -6,8 +6,11 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { FlashMessage } from "@/components/ui/flash-message"
 import BudgetDetailModal from "@/components/budgets/BudgetDetailModal"
-import { accountsApi, budgetsApi, recurringApi, type Budget, type RecurringTransaction } from "@/lib/api"
+import { useFlashMessage } from "@/hooks/useFlashMessage"
+import { budgetsApi, recurringApi, transactionsApi, type Budget, type RecurringTransaction } from "@/lib/api"
+import { useAccount } from "@/contexts/AccountContext"
 import { formatCurrency, formatDate, cn } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 
@@ -16,7 +19,13 @@ interface RecurringPageProps {
   onChanged?: () => void
 }
 
-const emptyBillForm = { description: "", amount: "", due_day: "", budget_id: "" }
+const emptyBillForm = { description: "", amount: "", due_day: "", budget_id: "", notes: "" }
+
+// Today as YYYY-MM-DD in local time, to compare with a bill's pay date
+function todayKey(): string {
+  const today = new Date()
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
+}
 
 // Bills are recurring expenses stored against a budget. Shown as the Bills tab
 // of Budgets and bills.
@@ -26,14 +35,17 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
   const [billForm, setBillForm] = useState(emptyBillForm)
   // The bill being edited, or null when adding a new one
   const [editingBillID, setEditingBillID] = useState<number | null>(null)
-  const [accountId, setAccountId] = useState<number | null>(null)
+  const { accountId } = useAccount()
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [recurring, setRecurring] = useState<RecurringTransaction[]>([])
   const [loading, setLoading] = useState(true)
   const [triggeringId, setTriggeringId] = useState<number | "all" | null>(null)
+  // The bill whose capture panel is open, and the amount to capture it at
+  const [captureBillID, setCaptureBillID] = useState<number | null>(null)
+  const [captureAmount, setCaptureAmount] = useState("")
   const [selectedBudget, setSelectedBudget] = useState<Budget | null>(null)
   const [recurringToDelete, setRecurringToDelete] = useState<number | null>(null)
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const { message, showMessage, showError, clearMessage } = useFlashMessage()
   // Budget sections opened on mobile; they start collapsed so the page is easy to scan
   const [expandedBudgetIDs, setExpandedBudgetIDs] = useState<Set<number>>(new Set())
 
@@ -41,34 +53,35 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
   const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
   const border = "glass-divider"
+  const today = todayKey()
 
   const dueItems = recurring.filter((r) => r.is_active && !r.triggered_this_period)
   // Totals count expenses only, matching how budget amounts are calculated
   const dueTotal = sumExpenses(dueItems)
   const activeTotal = sumExpenses(recurring.filter((r) => r.is_active))
+  const budgetsWithBills = budgets.filter((b) => recurring.some((r) => r.budget_id === b.id))
+  const isEverySectionExpanded = budgetsWithBills.length > 0 && budgetsWithBills.every((b) => expandedBudgetIDs.has(b.id))
 
   function sumExpenses(items: RecurringTransaction[]): number {
     return items.filter((r) => r.type === "expense").reduce((sum, r) => sum + parseFloat(r.amount), 0)
   }
 
-  useEffect(() => {
-    loadUserAccount()
-  }, [])
+  function isOverdue(item: RecurringTransaction): boolean {
+    return item.is_active && !item.triggered_this_period && Boolean(item.pay_date) && item.pay_date!.slice(0, 10) < today
+  }
+
+  // Active bills in the order they are paid this cycle, bills without a day
+  // paid after those, and paused bills last
+  function compareBills(a: RecurringTransaction, b: RecurringTransaction): number {
+    if (a.is_active !== b.is_active) return a.is_active ? -1 : 1
+    const aDate = a.pay_date?.slice(0, 10) ?? "9999"
+    const bDate = b.pay_date?.slice(0, 10) ?? "9999"
+    return aDate === bDate ? a.description.localeCompare(b.description) : aDate.localeCompare(bDate)
+  }
 
   useEffect(() => {
     if (accountId) loadData()
   }, [accountId])
-
-  async function loadUserAccount() {
-    try {
-      const response = await accountsApi.getMyAccount()
-      if (response.data && response.data.length > 0) {
-        setAccountId(response.data[0].id)
-      }
-    } catch (error) {
-      console.error("Failed to load user account", error)
-    }
-  }
 
   // Only the first load shows the loading state, so reloading after a change
   // keeps the list on screen and the page doesn't jump back to the top
@@ -100,6 +113,10 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     })
   }
 
+  function toggleEverySection() {
+    setExpandedBudgetIDs(isEverySectionExpanded ? new Set() : new Set(budgetsWithBills.map((b) => b.id)))
+  }
+
   function openAddBill() {
     if (showBillForm && editingBillID === null) {
       closeBillForm()
@@ -117,6 +134,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
       amount: item.amount,
       due_day: item.due_day ? String(item.due_day) : "",
       budget_id: item.budget_id ? String(item.budget_id) : "",
+      notes: item.notes || "",
     })
     setShowBillForm(true)
   }
@@ -129,6 +147,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
 
   async function handleSaveBill(e: React.FormEvent) {
     e.preventDefault()
+    const notes = billForm.notes.trim()
     try {
       if (editingBillID !== null) {
         await recurringApi.update(editingBillID, {
@@ -137,6 +156,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
           description: billForm.description,
           // 0 clears the day it is paid
           due_day: billForm.due_day ? Number(billForm.due_day) : 0,
+          notes,
         })
         showMessage("success", "Bill updated. Its budget amount has been adjusted.")
       } else {
@@ -146,29 +166,62 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
           type: "expense",
           description: billForm.description,
           due_day: billForm.due_day ? Number(billForm.due_day) : undefined,
+          notes: notes || undefined,
         })
         showMessage("success", "Bill added. Its budget amount now includes it.")
       }
       closeBillForm()
       reload()
     } catch (error) {
-      showMessage("error", error instanceof Error ? error.message : "Could not save the bill")
+      showError(error, "Could not save the bill")
     }
   }
 
-  function showMessage(type: "success" | "error", text: string) {
-    setMessage({ type, text })
-    setTimeout(() => setMessage(null), 3000)
+  function openCapture(item: RecurringTransaction) {
+    if (captureBillID === item.id) {
+      closeCapture()
+      return
+    }
+    setCaptureBillID(item.id)
+    setCaptureAmount(item.amount)
   }
 
-  async function handleTrigger(item: RecurringTransaction) {
-    setTriggeringId(item.id)
+  function closeCapture() {
+    setCaptureBillID(null)
+    setCaptureAmount("")
+  }
+
+  // Captured transactions are removed again, which marks their bills as due
+  async function undoCapture(transactionIDs: number[]) {
+    clearMessage()
     try {
-      await recurringApi.trigger(item.id, { force: item.triggered_this_period })
-      showMessage("success", `Captured ${item.description} for this month`)
+      await Promise.all(transactionIDs.map((id) => transactionsApi.delete(id)))
+      showMessage("success", "Capture undone")
       reload()
     } catch (error) {
-      showMessage("error", error instanceof Error ? error.message : "Could not capture the bill")
+      showError(error, "Could not undo the capture")
+    }
+  }
+
+  function showCaptured(text: string, transactionIDs: number[]) {
+    showMessage("success", text, transactionIDs.length > 0 ? { label: "Undo", onClick: () => undoCapture(transactionIDs) } : undefined)
+  }
+
+  async function handleCapture(e: React.FormEvent, item: RecurringTransaction) {
+    e.preventDefault()
+    setTriggeringId(item.id)
+    try {
+      const isDifferentAmount = parseFloat(captureAmount) !== parseFloat(item.amount)
+      const result = await recurringApi.trigger(item.id, {
+        force: item.triggered_this_period,
+        amount: isDifferentAmount ? captureAmount : undefined,
+      })
+      const created = result.data?.created || []
+      showCaptured(`Captured ${item.description} for ${formatCurrency(captureAmount)}`, created.map((t) => t.id))
+      closeCapture()
+      reload()
+    } catch (error) {
+      showError(error, "Could not capture the bill")
     } finally {
       setTriggeringId(null)
     }
@@ -179,11 +232,11 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     try {
       const budgetIds = Array.from(new Set(dueItems.flatMap((r) => (r.budget_id ? [r.budget_id] : []))))
       const results = await Promise.all(budgetIds.map((id) => budgetsApi.triggerRecurring(id)))
-      const created = results.reduce((sum, r) => sum + (r.data?.created?.length || 0), 0)
-      showMessage("success", `Captured ${created} bill${created === 1 ? "" : "s"}`)
+      const created = results.flatMap((r) => r.data?.created || [])
+      showCaptured(`Captured ${created.length} bill${created.length === 1 ? "" : "s"}`, created.map((t) => t.id))
       reload()
     } catch (error) {
-      showMessage("error", error instanceof Error ? error.message : "Could not capture the bills")
+      showError(error, "Could not capture the bills")
     } finally {
       setTriggeringId(null)
     }
@@ -221,6 +274,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
               <option value="">Which budget?</option>
               {budgets.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
+            <Input className="sm:col-span-2 lg:col-span-4" placeholder="Notes (optional), e.g. account number or reference" value={billForm.notes} onChange={(e) => setBillForm({ ...billForm, notes: e.target.value })} aria-label="Notes" maxLength={500} />
             <div className="sm:col-span-2 lg:col-span-4 flex gap-2">
               <Button type="submit" size="sm">{editingBillID !== null ? "Save changes" : "Save bill"}</Button>
               <Button type="button" variant="outline" size="sm" onClick={closeBillForm}>Cancel</Button>
@@ -245,50 +299,95 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     )
   }
 
+  // Confirms the capture, lets a bill that varies be captured at this month's
+  // amount, and warns before capturing an already captured bill again
+  function renderCapturePanel(item: RecurringTransaction) {
+    return (
+      <form onSubmit={(e) => handleCapture(e, item)} className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 mt-1 border-t glass-divider">
+        <p className={cn("text-xs flex-1", item.triggered_this_period ? (isLight ? "text-[#9A7A1E]" : "text-[#C9A24A]") : mutedText)}>
+          {item.triggered_this_period
+            ? `Already captured${item.triggered_transaction ? ` on ${formatDate(item.triggered_transaction.date)}` : ""}. Capture it again?`
+            : "Change the amount if this month's bill is different."}
+        </p>
+        <div className="flex items-center gap-2">
+          <Input
+            type="number"
+            step="0.01"
+            min="0.01"
+            className="h-8 w-28"
+            value={captureAmount}
+            onChange={(e) => setCaptureAmount(e.target.value)}
+            aria-label={`Amount to capture for ${item.description}`}
+            required
+            autoFocus
+          />
+          <Button type="submit" size="sm" disabled={triggeringId !== null}>
+            {item.triggered_this_period ? "Capture again" : "Capture"}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={closeCapture}>Cancel</Button>
+        </div>
+      </form>
+    )
+  }
+
+  function renderDueText(item: RecurringTransaction) {
+    if (item.pay_date) return ` · ${isOverdue(item) ? "was due" : "due"} ${formatDate(item.pay_date)}`
+    return item.due_day ? ` · due on day ${item.due_day}` : ""
+  }
+
   function renderItem(item: RecurringTransaction) {
     const isDue = item.is_active && !item.triggered_this_period
+    const isItemOverdue = isOverdue(item)
+    const overdueColour = isLight ? "bg-[#C8553D]" : "bg-[#D06A52]"
+    const dueColour = isLight ? "bg-[#D9B44A]" : "bg-[#C9A24A]"
     return (
-      <div key={item.id} className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 p-3 rounded-md border", border, !item.is_active && "opacity-60")}>
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className={cn("h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 text-white", item.triggered_this_period ? "bg-[#6BAF92]" : isDue ? (isLight ? "bg-[#D9B44A]" : "bg-[#C9A24A]") : "bg-[#6C7A73]")}>
-            {item.triggered_this_period ? <CheckCircle2 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
+      <div key={item.id} className={cn("p-3 rounded-md border", border, !item.is_active && "opacity-60")}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className={cn("h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 text-white", item.triggered_this_period ? "bg-[#6BAF92]" : isItemOverdue ? overdueColour : isDue ? dueColour : "bg-[#6C7A73]")}>
+              {item.triggered_this_period ? <CheckCircle2 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={cn("text-sm font-medium truncate", strongText)}>{item.description}</p>
+              <p className={cn("text-xs", mutedText)}>
+                {formatCurrency(item.amount)}
+                {!item.triggered_this_period && renderDueText(item)}
+                {!item.is_active && " · paused"}
+                {item.triggered_this_period && item.triggered_transaction && ` · captured ${formatDate(item.triggered_transaction.date)} for ${formatCurrency(item.triggered_transaction.amount)}`}
+              </p>
+              {item.notes && <p className={cn("text-xs truncate", mutedText)}>{item.notes}</p>}
+            </div>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className={cn("text-sm font-medium truncate", strongText)}>{item.description}</p>
-            <p className={cn("text-xs", mutedText)}>
-              {formatCurrency(item.amount)}
-              {item.due_day && ` · due on day ${item.due_day}`}
-              {!item.is_active && " · paused"}
-              {item.triggered_this_period && item.triggered_transaction && ` · captured ${formatDate(item.triggered_transaction.date)}`}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 flex-shrink-0">
-          {isDue && <Badge className={cn("text-xs", isLight ? "bg-[#D9B44A] text-[#1F2A24]" : "bg-[#C9A24A] text-[#1F2A24]")}>Due</Badge>}
-          {item.is_active && (
-            <Button size="sm" variant={item.triggered_this_period ? "outline" : "default"} disabled={triggeringId !== null} onClick={() => handleTrigger(item)}>
-              <Play className="h-3.5 w-3.5 mr-1" />
-              {item.triggered_this_period ? "Again" : "Capture"}
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {isItemOverdue && <Badge className={cn("text-xs text-white", overdueColour)}>Overdue</Badge>}
+            {isDue && !isItemOverdue && <Badge className={cn("text-xs text-[#1F2A24]", dueColour)}>Due</Badge>}
+            {item.is_active && (
+              <Button size="sm" variant={item.triggered_this_period ? "outline" : "default"} disabled={triggeringId !== null} onClick={() => openCapture(item)} aria-expanded={captureBillID === item.id}>
+                <Play className="h-3.5 w-3.5 mr-1" />
+                {item.triggered_this_period ? "Again" : "Capture"}
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" className={mutedText} onClick={() => openEditBill(item)} aria-label={`Edit ${item.description}`}>
+              <Pencil className="h-4 w-4" />
             </Button>
-          )}
-          <Button variant="ghost" size="icon" className={mutedText} onClick={() => openEditBill(item)} aria-label={`Edit ${item.description}`}>
-            <Pencil className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" className={mutedText} onClick={() => handleToggleActive(item)} title={item.is_active ? "Pause" : "Resume"}>
-            {item.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-          </Button>
-          <Button variant="ghost" size="icon" className={cn(mutedText, "hover:text-red-400")} onClick={() => setRecurringToDelete(item.id)}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
+            <Button variant="ghost" size="icon" className={mutedText} onClick={() => handleToggleActive(item)} title={item.is_active ? "Pause" : "Resume"}>
+              {item.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </Button>
+            <Button variant="ghost" size="icon" className={cn(mutedText, "hover:text-red-400")} onClick={() => setRecurringToDelete(item.id)}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
+        {captureBillID === item.id && item.is_active && renderCapturePanel(item)}
       </div>
     )
   }
 
   function renderBudgetGroup(budget: Budget) {
-    const items = recurring.filter((r) => r.budget_id === budget.id)
+    const items = recurring.filter((r) => r.budget_id === budget.id).sort(compareBills)
     if (items.length === 0) return null
     const due = items.filter((r) => r.is_active && !r.triggered_this_period).length
+    const overdue = items.filter(isOverdue).length
     const isExpanded = expandedBudgetIDs.has(budget.id)
     return (
       <Card key={budget.id} className={cn("border", "glass-card")}>
@@ -305,6 +404,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
               <CardTitle className={cn("text-base", strongText)}>{budget.name}</CardTitle>
               <p className={cn("text-xs mt-1", mutedText)}>
                 {budget.category?.name} · {formatCurrency(budget.amount)} a {budget.period === "weekly" ? "week" : budget.period === "yearly" ? "year" : "month"} · {due === 0 ? "all captured" : `${due} due`}
+                {overdue > 0 && <span className={isLight ? "text-[#C8553D]" : "text-[#D06A52]"}>{` · ${overdue} overdue`}</span>}
               </p>
             </div>
           </button>
@@ -343,12 +443,6 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
         {showBillForm && <ScrollIntoViewAnchor trigger={editingBillID ?? "new"} />}
         {showBillForm && renderBillForm()}
 
-        {message && (
-          <div className={cn("p-3 rounded-lg text-sm", message.type === "success" ? "bg-[#6BAF92]/20 text-[#6BAF92]" : "bg-red-500/20 text-red-400")}>
-            {message.text}
-          </div>
-        )}
-
         <div className="grid gap-4 sm:grid-cols-3">
           {renderSummaryCard("Still due", formatCurrency(dueTotal), `${dueItems.length} bill${dueItems.length === 1 ? "" : "s"} not yet captured this month`)}
           {renderSummaryCard("Each month", formatCurrency(activeTotal), `${recurring.filter((r) => r.is_active).length} active bill${recurring.filter((r) => r.is_active).length === 1 ? "" : "s"}`)}
@@ -368,9 +462,20 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">{budgets.map(renderBudgetGroup)}</div>
+          <div className="space-y-3">
+            {budgetsWithBills.length > 1 && (
+              <div className="flex justify-end sm:hidden">
+                <Button variant="ghost" size="sm" className={mutedText} onClick={toggleEverySection}>
+                  {isEverySectionExpanded ? "Collapse all" : "Expand all"}
+                </Button>
+              </div>
+            )}
+            <div className="grid gap-4 lg:grid-cols-2">{budgets.map(renderBudgetGroup)}</div>
+          </div>
         )}
       </div>
+
+      <FlashMessage message={message} floating />
 
       {selectedBudget && (
         <BudgetDetailModal

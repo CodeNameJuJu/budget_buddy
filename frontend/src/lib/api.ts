@@ -244,8 +244,9 @@ export interface RecurringTransaction {
   category?: Category
   triggered_this_period: boolean
   triggered_transaction?: Transaction
-  // Income only: whose income it is, and this month's pay date
+  // Income only: whose income it is
   earner_user_id?: number
+  // When it is paid in the current billing cycle, if it has a day paid
   pay_date?: string
   created_date: string
 }
@@ -438,7 +439,8 @@ export const recurringApi = {
   update: (id: number, data: Partial<Omit<RecurringTransaction, "id" | "budget" | "category">>) =>
     patch<APIResponse<RecurringTransaction>>(`/recurring-transactions/${id}`, data),
   delete: (id: number) => del<APIResponse<null>>(`/recurring-transactions/${id}`),
-  trigger: (id: number, options?: { date?: string; force?: boolean }) =>
+  // amount captures a bill that varies at this month's amount instead of its own
+  trigger: (id: number, options?: { date?: string; force?: boolean; amount?: string }) =>
     post<APIResponse<TriggerRecurringResult>>(`/recurring-transactions/${id}/trigger`, options || {}),
 }
 

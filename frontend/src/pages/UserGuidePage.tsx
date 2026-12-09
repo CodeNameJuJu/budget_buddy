@@ -13,7 +13,7 @@ const routine = [
   { title: "Add your bills", text: "Rent, debit orders and subscriptions. A budget with bills is sized from them, so you never have to guess." },
   { title: "Set limits for everyday spending", text: "Groceries, fuel and eating out change month to month, so give them a limit instead." },
   { title: "Record what you spend", text: "Add transactions as they happen. Each one counts towards its category's budget." },
-  { title: "Capture your bills each month", text: "When a bill goes off, capture it from the Bills tab with one click instead of typing it in again." },
+  { title: "Capture your bills each month", text: "When a bill goes off, capture it from the Bills tab instead of typing it in again. Change the amount when a bill varies, such as electricity, and undo a capture straight after if you made a mistake." },
   { title: "Check what's safe to spend", text: "Home shows how much you can still spend before payday once your budgets and bills are covered." },
   { title: "Look back", text: "Insights shows your spending trends and where your money goes. The bell at the top tells you when a budget runs low, a bill is due or payday arrives." },
 ]

@@ -23,7 +23,7 @@ export const tourSteps: TutorialStep[] = [
   {
     id: "bills",
     title: "Capture your bills",
-    description: "When a debit order or bill goes off, capture it here with one click. A budget with bills is sized from them, so keep the amounts up to date.",
+    description: "When a debit order or bill goes off, capture it here, changing the amount if this month's is different. A budget with bills is sized from them, so keep the amounts up to date.",
     target: "bills-page",
     position: "bottom",
     route: "/budgets?tab=bills",

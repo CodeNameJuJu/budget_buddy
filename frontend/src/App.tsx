@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Routes, Route, Navigate, useSearchParams } from "react-router-dom"
 import { AuthProvider } from "./hooks"
 import { TutorialProvider } from "./contexts/TutorialContext"
+import { AccountProvider } from "./contexts/AccountContext"
 import Layout from "./components/Layout"
 import CustomDashboardPage from "./pages/CustomDashboardPage"
 import PartnersPage from "./pages/PartnersPage"
@@ -42,7 +43,7 @@ export default function App() {
           <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/setup" element={<Protected><SetupWizardPage /></Protected>} />
-          <Route element={<Layout />}>
+          <Route element={<AccountProvider><Layout /></AccountProvider>}>
             <Route path="/" element={<Protected><CustomDashboardPage /></Protected>} />
             <Route path="/budgets" element={<Protected><FinancePage key="budgets" section="budgets" /></Protected>} />
             <Route path="/transactions" element={<Protected><FinancePage key="transactions" section="transactions" /></Protected>} />

@@ -70,7 +70,9 @@ func QueryRecurringTransactions(filters RecurringTransactionFilters) ([]types.Re
 			budget.PeriodStart = window[0]
 			budget.PeriodEnd = window[1]
 		}
-		if items[i].Type == "income" && items[i].DueDay != nil {
+		// The day it is paid in this cycle, so bills can be ordered and flagged
+		// as overdue
+		if items[i].DueDay != nil {
 			payDate := IncomePayDate(cycleStart, billingCycleDay, *items[i].DueDay)
 			items[i].NextPayDate = &payDate
 		}

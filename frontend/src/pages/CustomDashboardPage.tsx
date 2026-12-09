@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils"
 import WidgetRenderer from "@/components/widgets/WidgetRenderer"
 import SafeToSpendCard from "@/components/SafeToSpendCard"
 import InstallAppCard from "@/components/InstallAppCard"
-import { accountsApi, dashboardApi, dashboardLayoutsApi, transactionsApi } from "@/lib/api"
+import { dashboardApi, dashboardLayoutsApi, transactionsApi } from "@/lib/api"
+import { useAccount } from "@/contexts/AccountContext"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -42,14 +43,11 @@ export default function CustomDashboardPage() {
   const { user } = useAuth()
   const { theme } = useTheme()
   const [widgets, setWidgets] = useState<Widget[]>([])
-  const [accountId, setAccountId] = useState<number | null>(null)
+  const { accountId } = useAccount()
   const [isCustomizing, setIsCustomizing] = useState(false)
   const [availableWidgets, setAvailableWidgets] = useState<any[]>([])
   const [isSaving, setIsSaving] = useState(false)
 
-  useEffect(() => {
-    loadUserAccount()
-  }, [])
 
   useEffect(() => {
     if (accountId) {
@@ -211,16 +209,6 @@ export default function CustomDashboardPage() {
     }
   }
 
-  async function loadUserAccount() {
-    try {
-      const response = await accountsApi.getMyAccount()
-      if (response.data && response.data.length > 0) {
-        setAccountId(response.data[0].id)
-      }
-    } catch (error) {
-      console.error("Failed to load user account", error)
-    }
-  }
 
 
   async function resetLayout() {

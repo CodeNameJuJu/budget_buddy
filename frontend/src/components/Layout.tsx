@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import TutorialOverlay from "@/components/tutorial/TutorialOverlay"
 import { useAuth } from "@/hooks"
-import { accountsApi } from "@/lib/api"
+import { useAccount } from "@/contexts/AccountContext"
 import AlertsBell from "@/components/AlertsBell"
 import { APP_VERSION, releases } from "@/lib/releaseNotes"
 import InstallAppDialog from "@/components/InstallAppDialog"
@@ -68,24 +68,15 @@ export default function Layout() {
   const { logout, user } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
+  const { account } = useAccount()
+
   // New accounts go through the setup wizard before using the app
+  // except when opening a partner invite, which joins an existing account
   useEffect(() => {
-    async function checkOnboarding() {
-      try {
-        const accountResponse = await accountsApi.getMyAccount()
-        if (accountResponse.data && accountResponse.data.length > 0) {
-          // New accounts go through the setup wizard before using the app
-          // except when opening a partner invite, which joins an existing account
-          if (accountResponse.data[0].onboarding_completed_at === null && location.pathname !== "/partners") {
-            navigate("/setup", { replace: true })
-          }
-        }
-      } catch (error) {
-        console.error('Failed to load account:', error)
-      }
+    if (account && account.onboarding_completed_at === null && location.pathname !== "/partners") {
+      navigate("/setup", { replace: true })
     }
-    checkOnboarding()
-  }, [])
+  }, [account])
 
   // Close sidebar on route change
   useEffect(() => {
