@@ -13,6 +13,16 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.3",
+    date: "9 December 2026",
+    features: [],
+    improvements: [
+      "Bill sections can be collapsed on mobile, making the Bills tab easier to scan",
+      "Capturing, editing or pausing a bill keeps you where you were on the page",
+    ],
+    fixes: [],
+  },
+  {
     version: "0.2.2",
     date: "1 December 2026",
     features: [

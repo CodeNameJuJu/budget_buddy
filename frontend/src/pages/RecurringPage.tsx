@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
-import { Repeat, Play, CheckCircle2, Pause, Trash2, PiggyBank, Plus, Pencil } from "lucide-react"
+import { Repeat, Play, CheckCircle2, Pause, Trash2, PiggyBank, Plus, Pencil, ChevronDown } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -34,6 +34,8 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
   const [selectedBudget, setSelectedBudget] = useState<Budget | null>(null)
   const [recurringToDelete, setRecurringToDelete] = useState<number | null>(null)
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  // Budget sections opened on mobile; they start collapsed so the page is easy to scan
+  const [expandedBudgetIDs, setExpandedBudgetIDs] = useState<Set<number>>(new Set())
 
   const isLight = theme === "light"
   const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
@@ -68,9 +70,10 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     }
   }
 
+  // Only the first load shows the loading state, so reloading after a change
+  // keeps the list on screen and the page doesn't jump back to the top
   async function loadData() {
     if (!accountId) return
-    setLoading(true)
     try {
       const [budRes, recRes] = await Promise.all([budgetsApi.list(accountId), recurringApi.list()])
       setBudgets(budRes.data || [])
@@ -86,6 +89,15 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
   function reload() {
     loadData()
     onChanged?.()
+  }
+
+  function toggleBudgetExpanded(budgetID: number) {
+    setExpandedBudgetIDs((previous) => {
+      const next = new Set(previous)
+      if (next.has(budgetID)) next.delete(budgetID)
+      else next.add(budgetID)
+      return next
+    })
   }
 
   function openAddBill() {
@@ -277,21 +289,31 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     const items = recurring.filter((r) => r.budget_id === budget.id)
     if (items.length === 0) return null
     const due = items.filter((r) => r.is_active && !r.triggered_this_period).length
+    const isExpanded = expandedBudgetIDs.has(budget.id)
     return (
       <Card key={budget.id} className={cn("border", "glass-card")}>
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <div>
-            <CardTitle className={cn("text-base", strongText)}>{budget.name}</CardTitle>
-            <p className={cn("text-xs mt-1", mutedText)}>
-              {budget.category?.name} · {formatCurrency(budget.amount)} a {budget.period === "weekly" ? "week" : budget.period === "yearly" ? "year" : "month"} · {due === 0 ? "all captured" : `${due} due`}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => setSelectedBudget(budget)}>
+        <CardHeader className={cn("flex flex-row items-center justify-between gap-2", isExpanded ? "pb-3" : "pb-6 sm:pb-3")}>
+          {/* On mobile the header toggles the section; on larger screens it is always open */}
+          <button
+            type="button"
+            className="flex items-center gap-2 flex-1 min-w-0 text-left sm:cursor-default"
+            onClick={() => toggleBudgetExpanded(budget.id)}
+            aria-expanded={isExpanded}
+          >
+            <ChevronDown className={cn("h-4 w-4 flex-shrink-0 transition-transform sm:hidden", mutedText, !isExpanded && "-rotate-90")} />
+            <div className="min-w-0">
+              <CardTitle className={cn("text-base", strongText)}>{budget.name}</CardTitle>
+              <p className={cn("text-xs mt-1", mutedText)}>
+                {budget.category?.name} · {formatCurrency(budget.amount)} a {budget.period === "weekly" ? "week" : budget.period === "yearly" ? "year" : "month"} · {due === 0 ? "all captured" : `${due} due`}
+              </p>
+            </div>
+          </button>
+          <Button variant="outline" size="sm" className="flex-shrink-0" onClick={() => setSelectedBudget(budget)}>
             <PiggyBank className="h-3.5 w-3.5 mr-1" />
             Manage
           </Button>
         </CardHeader>
-        <CardContent className="space-y-2">{items.map(renderItem)}</CardContent>
+        <CardContent className={cn("space-y-2", !isExpanded && "hidden sm:block")}>{items.map(renderItem)}</CardContent>
       </Card>
     )
   }
