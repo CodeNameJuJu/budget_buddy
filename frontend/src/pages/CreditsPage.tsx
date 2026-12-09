@@ -291,19 +291,19 @@ export default function CreditsPage() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
         <Card className={cn(
           "border",
-          "glass-card tone-edge tone-terracotta"
+          "glass-card tone-edge tone-terracotta col-span-2 md:col-span-1"
         )}>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-1 sm:p-6 sm:pb-2">
             <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Total payable
             </CardTitle>
             <CreditCard className={cn("h-4 w-4", theme === "light" ? "text-[#C97C5D]" : "text-[#C97C5D]")} />
           </CardHeader>
-          <CardContent>
-            <div className={cn("text-2xl font-bold", theme === "light" ? "text-[#C97C5D]" : "text-[#C97C5D]")}>
+          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+            <div className={cn("text-lg sm:text-2xl font-bold", theme === "light" ? "text-[#C97C5D]" : "text-[#C97C5D]")}>
               {formatCurrency(totalPayable)}
             </div>
             <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
@@ -316,14 +316,14 @@ export default function CreditsPage() {
           "border",
           "glass-card tone-edge tone-gold"
         )}>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-1 sm:p-6 sm:pb-2">
             <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Total paid
             </CardTitle>
             <TrendingDown className={cn("h-4 w-4", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
           </CardHeader>
-          <CardContent>
-            <div className={cn("text-2xl font-bold", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>
+          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+            <div className={cn("text-lg sm:text-2xl font-bold", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>
               {formatCurrency(totalPaid)}
             </div>
             <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
@@ -336,14 +336,14 @@ export default function CreditsPage() {
           "border",
           "glass-card tone-edge tone-green"
         )}>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-1 sm:p-6 sm:pb-2">
             <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Remaining
             </CardTitle>
             <ArrowDownRight className={cn("h-4 w-4", theme === "light" ? "text-[#C97C5D]" : "text-[#C97C5D]")} />
           </CardHeader>
-          <CardContent>
-            <div className={cn("text-2xl font-bold", theme === "light" ? "text-[#C97C5D]" : "text-[#C97C5D]")}>
+          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+            <div className={cn("text-lg sm:text-2xl font-bold", theme === "light" ? "text-[#C97C5D]" : "text-[#C97C5D]")}>
               {formatCurrency(remaining)}
             </div>
             <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
@@ -376,28 +376,28 @@ export default function CreditsPage() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               <div className="text-center p-3 rounded-lg bg-secondary/50">
                 <p className="text-xs text-muted-foreground mb-1">Monthly payments</p>
-                <p className="text-lg font-bold text-primary">
+                <p className="text-base sm:text-lg font-bold text-primary">
                   {formatCurrency(forecast.total_monthly)}
                 </p>
               </div>
               <div className="text-center p-3 rounded-lg bg-secondary/50">
                 <p className="text-xs text-muted-foreground mb-1">Remaining in 3 months</p>
-                <p className="text-lg font-bold">
+                <p className="text-base sm:text-lg font-bold">
                   {formatCurrency(forecast.projected_total_3mo)}
                 </p>
               </div>
               <div className="text-center p-3 rounded-lg bg-secondary/50">
                 <p className="text-xs text-muted-foreground mb-1">Remaining in 6 months</p>
-                <p className="text-lg font-bold">
+                <p className="text-base sm:text-lg font-bold">
                   {formatCurrency(forecast.projected_total_6mo)}
                 </p>
               </div>
               <div className="text-center p-3 rounded-lg bg-secondary/50">
                 <p className="text-xs text-muted-foreground mb-1">Remaining in 12 months</p>
-                <p className={cn("text-lg font-bold", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>
+                <p className={cn("text-base sm:text-lg font-bold", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>
                   {formatCurrency(forecast.projected_total_12mo)}
                 </p>
               </div>
@@ -735,11 +735,11 @@ export default function CreditsPage() {
                   )}
 
                   {/* Payment actions */}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <Button
                       size="sm"
                       variant="outline"
-                      className="flex-1 min-w-[8rem]"
+                      className="col-span-2"
                       onClick={() => {
                         setPayingPotID(
                           payingPotID === pot.id ? null : pot.id
@@ -755,7 +755,7 @@ export default function CreditsPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="flex-1"
+                      className="w-full"
                       onClick={() => {
                         setViewingPotID(
                           viewingPotID === pot.id ? null : pot.id
@@ -767,7 +767,7 @@ export default function CreditsPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="flex-1"
+                      className="w-full"
                       onClick={() => handleViewTransactions(pot.id)}
                     >
                       {viewingTransactionsPotID === pot.id ? "Hide" : "Transactions"}

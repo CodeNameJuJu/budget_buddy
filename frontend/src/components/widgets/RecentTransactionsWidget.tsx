@@ -135,38 +135,36 @@ export default function RecentTransactionsWidget({ accountId, size }: RecentTran
       <CardContent className="flex-1 overflow-hidden flex flex-col">
         <div className="space-y-2 flex-1 overflow-auto">
           {transactions.map((t) => (
-            <div key={t.id} className="flex items-center justify-between py-2 border-b last:border-0">
+            // The sign and colour of the amount already say income or expense
+            <div key={t.id} className="flex items-center justify-between gap-3 py-2 border-b last:border-0">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2">
                   <p className="text-sm font-medium truncate">
                     {t.description || t.category?.name || "Transaction"}
                   </p>
                   {t.account_type === "savings" && (
                     <Badge className={cn(
-                      "text-xs border",
+                      "bg-none text-[10px] px-1.5 py-0 border flex-shrink-0",
                       theme === "light"
-                        ? "text-[#6BAF92] border-[#6BAF92]/50 bg-[#6BAF92]/20"
+                        ? "text-[#3E7A5E] border-[#6BAF92]/50 bg-[#6BAF92]/20"
                         : "text-[#A8D5BA] border-[#6BAF92]/50 bg-[#6BAF92]/20"
                     )}>
                       Savings
                     </Badge>
                   )}
                 </div>
-                <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{formatDate(t.date)}</p>
+                <p className={cn("text-xs truncate mt-0.5", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
+                  {[formatDate(t.date), t.category?.name].filter(Boolean).join(" · ")}
+                </p>
               </div>
-              <div className="flex items-center gap-2 ml-4">
-                <Badge variant={t.type === "income" ? "default" : "destructive"} className="text-xs">
-                  {t.type}
-                </Badge>
-                <span className={cn(
-                  "text-sm font-semibold",
-                  t.type === "income"
-                    ? (theme === "light" ? "text-[#6BAF92]" : "text-[#A8D5BA]")
-                    : "text-red-400"
-                )}>
-                  {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
-                </span>
-              </div>
+              <span className={cn(
+                "text-sm font-semibold whitespace-nowrap flex-shrink-0",
+                t.type === "income"
+                  ? (theme === "light" ? "text-[#3E7A5E]" : "text-[#A8D5BA]")
+                  : "text-red-500 dark:text-red-400"
+              )}>
+                {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
+              </span>
             </div>
           ))}
           

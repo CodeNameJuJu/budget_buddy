@@ -201,6 +201,10 @@ export interface Transaction {
   tags?: string // JSON array of tags
   account_type?: "checking" | "savings" // Track which account the transaction is from
   recurring_transaction_id?: number
+  // Set when the transaction mirrors a savings allocation or credit payment;
+  // its amount can then only change from the savings or credits page
+  savings_allocation_id?: number
+  credit_payment_id?: number
   // Who added it; empty when recorded automatically
   created_by_user_id?: number
   category?: Category

@@ -88,7 +88,7 @@ export default function AnalyticsPage() {
 
       {/* Cycle summary */}
       {latestTrend && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
           {[
             {
               label: "Income this cycle",
@@ -109,6 +109,7 @@ export default function AnalyticsPage() {
             {
               label: "Net savings this cycle",
               tone: "tone-gold",
+              className: "col-span-2 md:col-span-1",
               value: latestTrend.savings,
               change: percentChange(latestTrend.savings, previousTrend?.savings),
               higherIsBetter: true,
@@ -120,24 +121,28 @@ export default function AnalyticsPage() {
               <Card key={card.label} className={cn(
                 "border",
                 "glass-card tone-edge",
-                card.tone
+                card.tone,
+                card.className
               )}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
+                <CardContent className="p-4 sm:p-6">
+                  <div className="flex items-start justify-between gap-2">
                     <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{card.label}</p>
-                    <div className="p-2 rounded-full bg-[#6BAF92] text-white">{card.icon}</div>
+                    <div className="p-2 rounded-full bg-[#6BAF92] text-white hidden sm:block">{card.icon}</div>
                   </div>
                   <p className={cn(
-                    "text-2xl font-bold mt-2",
+                    "text-lg sm:text-2xl font-bold mt-2",
                     theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
                   )}>{formatCurrency(card.value)}</p>
                   {card.change !== null && (
-                    <Badge className={cn(
-                      "mt-2",
-                      isPositiveChange ? "bg-[#6BAF92]/20 text-[#3E7A5E]" : "bg-[#EF4444]/20 text-[#B91C1C]"
-                    )}>
-                      {card.change >= 0 ? "+" : ""}{card.change.toFixed(1)}% vs previous cycle
-                    </Badge>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <Badge className={cn(
+                        "border-transparent shadow-none",
+                        isPositiveChange ? "bg-none bg-[#6BAF92]/20 text-[#3E7A5E] dark:text-[#A8D5BA]" : "bg-none bg-[#EF4444]/20 text-[#B91C1C] dark:text-red-300"
+                      )}>
+                        {card.change >= 0 ? "+" : ""}{card.change.toFixed(1)}%
+                      </Badge>
+                      <span className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>vs last cycle</span>
+                    </div>
                   )}
                 </CardContent>
               </Card>
@@ -167,11 +172,11 @@ export default function AnalyticsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex-1">
                 <FinancialHealthGauge score={financialHealth.score} />
               </div>
-              <div className="ml-8 space-y-3">
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-1 sm:ml-8 text-center sm:text-left">
                 <div>
                   <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Savings Rate</p>
                   <p className={cn("text-lg font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{formatPercentage(financialHealth.savings_rate)}</p>

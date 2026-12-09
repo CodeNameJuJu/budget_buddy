@@ -50,9 +50,10 @@ export default function HistoryPage() {
 
   function renderFigure(label: string, value: number, className?: string) {
     return (
-      <div>
-        <p className={cn("text-xs", mutedText)}>{label}</p>
-        <p className={cn("text-lg font-semibold", className || strongText)}>{formatCurrency(value)}</p>
+      // A row with the label beside the amount on phones, a column from sm up
+      <div className="flex items-baseline justify-between gap-3 sm:block">
+        <p className={cn("text-sm sm:text-xs", mutedText)}>{label}</p>
+        <p className={cn("text-base sm:text-lg font-semibold whitespace-nowrap", className || strongText)}>{formatCurrency(value)}</p>
       </div>
     )
   }
@@ -88,7 +89,7 @@ export default function HistoryPage() {
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-base", strongText)}>{cycleLabel(cycle)}</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-3 gap-3">
+        <CardContent className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
           {renderFigure("Came in", income)}
           {renderFigure("Went out", spent)}
           {renderFigure(net >= 0 ? "Saved" : "Overspent", Math.abs(net), net >= 0 ? (isLight ? "text-[#6BAF92]" : "text-[#A8D5BA]") : "text-red-400")}

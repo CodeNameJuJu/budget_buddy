@@ -104,8 +104,8 @@ export default function AccountMerge({ onJoined }: AccountMergeProps) {
           <Badge className={cn(
             "border",
             theme === "light"
-              ? "bg-[#6BAF92]/20 text-[#6BAF92] border-[#6BAF92]/40"
-              : "bg-[#6BAF92]/20 text-[#A8D5BA] border-[#6BAF92]/40"
+              ? "bg-none bg-[#6BAF92]/20 text-[#6BAF92] border-[#6BAF92]/40"
+              : "bg-none bg-[#6BAF92]/20 text-[#A8D5BA] border-[#6BAF92]/40"
           )}>
             <CheckCircle className="w-3 h-3 mr-1" />
             Accepted
@@ -141,14 +141,14 @@ export default function AccountMerge({ onJoined }: AccountMergeProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <Users className={cn("h-5 w-5", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
+          <Users className={cn("h-5 w-5 flex-shrink-0", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
           <h2 className={cn("text-xl font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
             Share with a partner
           </h2>
         </div>
-        <Button onClick={() => setShowCreateForm(!showCreateForm)}>
+        <Button onClick={() => setShowCreateForm(!showCreateForm)} className="w-full sm:w-auto">
           <UserPlus className="h-4 w-4 mr-2" />
           Invite a partner
         </Button>

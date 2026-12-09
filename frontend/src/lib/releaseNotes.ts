@@ -13,6 +13,30 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.7",
+    date: "9 December 2026",
+    features: [
+      "A tab bar at the bottom of the screen on phones takes you to Home, Budgets, Transactions, Savings and Insights in one tap",
+      "Tap a transaction to edit it, or delete it from there",
+    ],
+    improvements: [
+      "Adding a transaction asks only for the amount, description, category and date, with budget, account, notes and tags under More details",
+      "Amount fields open the number pad, and tapping a field no longer zooms the page on iPhone",
+      "Transactions and upcoming bills show their full names, without income, expense and recurring labels crowding them out",
+      "Summary cards on Bills, Savings, Credit and Analytics sit side by side on phones, so pots and loans are higher up the page",
+      "Spending trends on Home show each month on two lines, with month names instead of numbers",
+      "Profile details are a compact list, and tabs fit on one row on phones",
+      "Pages use more of the screen width on phones",
+    ],
+    fixes: [
+      "Where your money goes on Home shows your spending by category instead of always saying there is no data",
+      "The change against last cycle on Analytics is red when it went the wrong way",
+      "History amounts no longer break across two lines",
+      "Over-budget cards show how far over they are instead of 100% used",
+      "Bills on wide screens no longer squash their text into a narrow column",
+    ],
+  },
+  {
     version: "0.2.6",
     date: "9 December 2026",
     features: [],

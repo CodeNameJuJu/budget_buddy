@@ -178,41 +178,26 @@ export default function UpcomingBillsWidget({ accountId, size }: UpcomingBillsWi
               const urgency = getUrgencyLevel(daysUntil)
 
               return (
-                <div key={bill.id} className="flex items-center justify-between py-3 border-b last:border-0">
+                // Every bill here repeats monthly, so the row keeps only what changes:
+                // name, due date, amount and how urgent it is
+                <div key={bill.id} className="flex items-center justify-between gap-3 py-3 border-b last:border-0">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <p className="text-sm font-medium truncate">
-                        {bill.name}
-                      </p>
-                      {bill.is_recurring && (
-                        <Badge variant="outline" className="text-xs">
-                          Recurring
-                        </Badge>
-                      )}
-                      {daysUntil <= 3 && (
-                        <AlertCircle className="h-3 w-3 text-red-400" />
-                      )}
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-sm font-medium truncate">{bill.name}</p>
+                      {daysUntil <= 3 && <AlertCircle className="h-3 w-3 flex-shrink-0 text-red-400" />}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <span>{formatDate(bill.due_date)}</span>
-                      {bill.category && (
-                        <>
-                          <span>·</span>
-                          <span>{bill.category}</span>
-                        </>
-                      )}
-                    </div>
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                      {[formatDate(bill.due_date), bill.category].filter(Boolean).join(" · ")}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2 ml-4">
-                    <Badge 
+                  <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                    <span className="text-sm font-semibold whitespace-nowrap">{formatCurrency(bill.amount)}</span>
+                    <Badge
                       variant={urgency.color === 'red' ? 'destructive' : urgency.color === 'yellow' ? 'default' : 'secondary'}
-                      className="text-xs"
+                      className="text-[10px] px-1.5 py-0"
                     >
                       {urgency.label}
                     </Badge>
-                    <span className="text-sm font-semibold">
-                      {formatCurrency(bill.amount)}
-                    </span>
                   </div>
                 </div>
               )

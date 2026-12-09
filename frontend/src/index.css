@@ -570,8 +570,9 @@
   }
 
   /* Responsive containers */
+  /* No side padding on phones: responsive-padding already gives the gutter */
   .responsive-container {
-    @apply w-full max-w-7xl mx-auto px-4;
+    @apply w-full max-w-7xl mx-auto px-0;
   }
 
   @media (min-width: 640px) {
@@ -784,4 +785,13 @@
 .brand-name {
   font-family: 'Pacifico', cursive;
   font-weight: 700;
+}
+/* iOS Safari zooms the page into any field with text under 16px when it is
+   focused, so phones get 16px fields regardless of the text size utility */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }

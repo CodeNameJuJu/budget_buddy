@@ -14,15 +14,28 @@ interface CategoryBreakdownWidgetProps {
   size?: string
 }
 
+// As sent by the API: percentage is a decimal string
+interface CategoryBreakdownItem {
+  category_id: number
+  category_name: string
+  amount: string
+  percentage: string
+}
+
+interface CategoryBreakdownResponse {
+  breakdown: CategoryBreakdownItem[]
+  period: string
+}
+
 interface CategoryData {
   name: string
-  amount: string
+  amount: number
   percentage: number
 }
 
 interface CategoryBreakdownData {
   categories: CategoryData[]
-  total_spent: string
+  total_spent: number
   period: string
 }
 
@@ -41,7 +54,11 @@ export default function CategoryBreakdownWidget({ accountId, size }: CategoryBre
   async function loadData() {
     try {
       const response = await dashboardApi.getWidgetData(accountId, "category_breakdown")
-      setData(response.data)
+      const { breakdown = [], period = "" } = (response.data || {}) as CategoryBreakdownResponse
+      const categories = breakdown
+        .map((item) => ({ name: item.category_name, amount: parseFloat(item.amount), percentage: parseFloat(item.percentage) }))
+        .sort((a, b) => b.amount - a.amount)
+      setData({ categories, total_spent: categories.reduce((sum, cat) => sum + cat.amount, 0), period })
     } catch (error) {
       console.error("Failed to load category breakdown widget data", error)
     } finally {
@@ -97,11 +114,13 @@ export default function CategoryBreakdownWidget({ accountId, size }: CategoryBre
   const categories = data.categories.slice(0, displayCount)
   const hasMore = data.categories.length > defaultDisplayCount
 
-  const chartData = data.categories.map((cat, index) => ({
-    name: cat.name,
-    value: parseFloat(cat.amount),
-    color: COLORS[index % COLORS.length],
-  }))
+  // Each slice runs from where the previous one ended
+  let sliceStart = 0
+  const pieStops = data.categories.map((cat, index) => {
+    const start = sliceStart
+    sliceStart += data.total_spent > 0 ? (cat.amount / data.total_spent) * 100 : 0
+    return `${COLORS[index % COLORS.length]} ${start}% ${sliceStart}%`
+  })
 
   return (
     <Card className="h-full flex flex-col">
@@ -138,7 +157,7 @@ export default function CategoryBreakdownWidget({ accountId, size }: CategoryBre
           {/* Simple CSS Pie Chart */}
           <div className="h-32 flex items-center justify-center">
             <div className="relative w-32 h-32 rounded-full" style={{
-              background: `conic-gradient(${chartData.map((cat, i) => `${cat.color} 0 ${(cat.value / parseFloat(data.total_spent)) * 100}%`).join(', ')})`
+              background: `conic-gradient(${pieStops.join(', ')})`
             }}>
               <div className={cn(
                 "absolute inset-4 rounded-full flex items-center justify-center",
@@ -146,35 +165,30 @@ export default function CategoryBreakdownWidget({ accountId, size }: CategoryBre
               )}>
                 <div className="text-center">
                   <div className="text-xs text-muted-foreground">Total</div>
-                  <div className="text-lg font-bold">{formatCurrency(data.total_spent)}</div>
+                  <div className="text-sm font-bold">{formatCurrency(data.total_spent)}</div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Total Spent */}
-          <div className="text-center">
-            <div className="text-sm text-muted-foreground">Total Spent</div>
-            <div className="text-xl font-bold">{formatCurrency(data.total_spent)}</div>
-            <div className="text-xs text-muted-foreground">{data.period}</div>
-          </div>
+          <div className="text-center text-xs text-muted-foreground">{data.period}</div>
 
           {/* Category List */}
           <div className="space-y-2">
             {categories.map((category, index) => (
-              <div key={index} className="flex items-center justify-between py-2 border-b last:border-0">
-                <div className="flex items-center gap-2">
+              <div key={index} className="flex items-center justify-between gap-3 py-2 border-b last:border-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <div
-                    className="w-3 h-3 rounded-full"
+                    className="w-3 h-3 rounded-full flex-shrink-0"
                     style={{ backgroundColor: COLORS[index % COLORS.length] }}
                   />
-                  <span className="text-sm">{category.name}</span>
+                  <span className="text-sm truncate">{category.name}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-shrink-0">
                   <Badge variant="outline" className="text-xs">
                     {category.percentage.toFixed(0)}%
                   </Badge>
-                  <span className="text-sm font-medium">{formatCurrency(category.amount)}</span>
+                  <span className="text-sm font-medium whitespace-nowrap">{formatCurrency(category.amount)}</span>
                 </div>
               </div>
             ))}

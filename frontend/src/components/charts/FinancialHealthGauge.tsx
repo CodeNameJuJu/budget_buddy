@@ -28,13 +28,14 @@ export default function FinancialHealthGauge({ score }: FinancialHealthGaugeProp
 
   return (
     <div className="flex flex-col items-center">
-      <div className="w-48 h-48">
+      {/* A half circle, so the box is only as tall as the arc */}
+      <div className="w-48 h-24">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={data}
               cx="50%"
-              cy="50%"
+              cy="95%"
               startAngle={180}
               endAngle={0}
               innerRadius={60}
@@ -47,7 +48,7 @@ export default function FinancialHealthGauge({ score }: FinancialHealthGaugeProp
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <div className="text-center mt-4">
+      <div className="text-center mt-2">
         <div className="text-3xl font-bold" style={{ color: scoreColor }}>
           {score}
         </div>

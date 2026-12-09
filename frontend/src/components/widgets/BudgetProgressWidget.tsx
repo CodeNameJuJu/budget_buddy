@@ -192,8 +192,8 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
                         <AlertTriangle className="h-3 w-3 text-red-400 flex-shrink-0" />
                       )}
                     </div>
-                    <div className="text-right">
-                      <div className="text-sm font-medium">
+                    <div className="text-right flex-shrink-0">
+                      <div className="text-sm font-medium whitespace-nowrap">
                         {formatCurrency(budget.spent)}
                       </div>
                       <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
@@ -208,7 +208,8 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
                       className="h-2"
                     />
                     <div className={cn("flex items-center justify-between text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
-                      <span>{budget.category}</span>
+                      {/* Most budgets are named after their category, so only show a different one */}
+                      <span className="truncate">{budget.category !== budget.name ? budget.category : ""}</span>
                       <span className={cn(
                         isOverBudget ? "text-red-400 font-medium" :
                           isNearLimit ? (theme === "light" ? "text-[#D9B44A]" : "text-[#C9A24A]") :

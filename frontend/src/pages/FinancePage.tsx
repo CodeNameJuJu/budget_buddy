@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
-import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat, Banknote, ArrowLeftRight } from "lucide-react"
+import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat, Banknote, ArrowLeftRight, ChevronDown } from "lucide-react"
 import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -59,6 +59,10 @@ const SECTION_TABS: Record<"budgets" | "transactions", SectionTab<FinanceTab>[]>
   transactions: [{ id: "transactions", label: "Transactions", icon: Target }],
 }
 
+function isLinkedTransaction(t: Transaction): boolean {
+  return Boolean(t.savings_allocation_id || t.credit_payment_id)
+}
+
 interface FinancePageProps {
   section: "budgets" | "transactions"
 }
@@ -107,6 +111,9 @@ export default function FinancePage({ section }: FinancePageProps) {
   // People on the account, to show who added each transaction when shared
   const [members, setMembers] = useState<AccountMember[]>([])
   const [showTransactionForm, setShowTransactionForm] = useState(false)
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
+  // Budget, account, notes and tags are folded away on phones to keep the form short
+  const [showMoreDetails, setShowMoreDetails] = useState(false)
   const [filterTransactionType, setFilterTransactionType] = useState<string>("")
   const [filterTransactionCategory, setFilterTransactionCategory] = useState<string>("")
   const [exporting, setExporting] = useState(false)
@@ -402,28 +409,7 @@ export default function FinancePage({ section }: FinancePageProps) {
     })
   }
 
-  async function handleTransactionSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!accountId) return
-
-    try {
-      await transactionsApi.create({
-        account_id: accountId,
-        category_id: transactionForm.category_id ? parseInt(transactionForm.category_id) : undefined,
-        budget_id: transactionForm.budget_id ? parseInt(transactionForm.budget_id) : undefined,
-        amount: transactionForm.amount,
-        type: transactionForm.type,
-        description: transactionForm.description,
-        date: transactionForm.date,
-        notes: transactionForm.notes,
-        tags: JSON.stringify(transactionForm.tags),
-        account_type: transactionForm.account_type,
-      })
-    } catch (error) {
-      showMessage("error", getErrorMessage(error, "Could not save the transaction"))
-      return
-    }
-
+  function closeTransactionForm() {
     setTransactionForm({
       amount: "",
       type: "expense",
@@ -435,7 +421,70 @@ export default function FinancePage({ section }: FinancePageProps) {
       tags: [],
       account_type: "checking",
     })
+    setEditingTransaction(null)
+    setShowMoreDetails(false)
     setShowTransactionForm(false)
+  }
+
+  function handleEditTransaction(t: Transaction) {
+    const tags: string[] = t.tags ? JSON.parse(t.tags) : []
+    setTransactionForm({
+      amount: String(t.amount),
+      type: t.type,
+      description: t.description || "",
+      date: t.date.slice(0, 10),
+      category_id: t.category_id ? String(t.category_id) : "",
+      budget_id: t.budget_id ? String(t.budget_id) : "",
+      notes: t.notes || "",
+      tags,
+      account_type: t.account_type || "checking",
+    })
+    setEditingTransaction(t)
+    setShowMoreDetails(Boolean(t.budget_id || t.notes || tags.length > 0 || t.account_type === "savings"))
+    setShowTransactionForm(true)
+  }
+
+  async function handleTransactionSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!accountId) return
+
+    const shared = {
+      description: transactionForm.description,
+      date: transactionForm.date,
+      notes: transactionForm.notes,
+      tags: JSON.stringify(transactionForm.tags),
+    }
+    try {
+      if (editingTransaction) {
+        // 0 clears the category or budget; savings and credit transactions
+        // keep their money fields, which only change from their own page
+        await transactionsApi.update(editingTransaction.id, {
+          ...shared,
+          category_id: transactionForm.category_id ? parseInt(transactionForm.category_id) : 0,
+          budget_id: transactionForm.budget_id ? parseInt(transactionForm.budget_id) : 0,
+          ...(isLinkedTransaction(editingTransaction) ? {} : {
+            amount: transactionForm.amount,
+            type: transactionForm.type,
+            account_type: transactionForm.account_type,
+          }),
+        })
+      } else {
+        await transactionsApi.create({
+          ...shared,
+          account_id: accountId,
+          category_id: transactionForm.category_id ? parseInt(transactionForm.category_id) : undefined,
+          budget_id: transactionForm.budget_id ? parseInt(transactionForm.budget_id) : undefined,
+          amount: transactionForm.amount,
+          type: transactionForm.type,
+          account_type: transactionForm.account_type,
+        })
+      }
+    } catch (error) {
+      showMessage("error", getErrorMessage(error, "Could not save the transaction"))
+      return
+    }
+
+    closeTransactionForm()
     loadTransactions()
     loadBudgets()
   }
@@ -444,6 +493,7 @@ export default function FinancePage({ section }: FinancePageProps) {
     if (!accountId) return
     try {
       await transactionsApi.delete(id)
+      if (editingTransaction?.id === id) closeTransactionForm()
       loadTransactions()
       loadBudgets()
     } catch (error) {
@@ -768,6 +818,8 @@ export default function FinancePage({ section }: FinancePageProps) {
                 const percentage = getProgressPercentage(budget)
                 const spent = budget.spent ? parseFloat(budget.spent) : 0
                 const remaining = budget.remaining ? parseFloat(budget.remaining) : parseFloat(budget.amount)
+                // The bar stops at 100%, the figure shows how far over it went
+                const usedPercentage = parseFloat(budget.amount) > 0 ? (spent / parseFloat(budget.amount)) * 100 : 0
 
                 return (
                   <Card key={budget.id} style={toneStyle(budget.category?.colour)} className={cn("border hover:transition-all duration-200 group cursor-pointer", "glass-card glass-hover tone-wash")}>
@@ -778,7 +830,7 @@ export default function FinancePage({ section }: FinancePageProps) {
                         </div>
                         <div>
                           <CardTitle className={cn("text-base transition-colors", theme === "light" ? "group-hover:text-[#6BAF92]" : "group-hover:text-[#88B39B]")}>{budget.name}</CardTitle>
-                          <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{budget.category?.name} · {budget.period}</p>
+                          <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{[budget.category?.name !== budget.name && budget.category?.name, budget.period].filter(Boolean).join(" · ")}</p>
                         </div>
                       </div>
                       <div className="flex gap-1 items-center flex-shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -802,7 +854,7 @@ export default function FinancePage({ section }: FinancePageProps) {
                         <p className={cn("text-sm font-medium", remaining >= 0 ? (theme === "light" ? "text-[#6BAF92]" : "text-[#A8D5BA]") : "text-red-400")}>
                           {remaining >= 0 ? `${formatCurrency(remaining)} remaining` : `${formatCurrency(Math.abs(remaining))} over budget`}
                         </p>
-                        <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{percentage.toFixed(1)}% used</div>
+                        <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{usedPercentage.toFixed(0)}% used</div>
                       </div>
                       {budget.recurring_count > 0 && (
                         <div className="flex items-center justify-between gap-2">
@@ -857,19 +909,15 @@ export default function FinancePage({ section }: FinancePageProps) {
               <p className={cn("text-xs sm:text-sm mt-2", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{count} transaction{count !== 1 ? "s" : ""}</p>
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
-              <Button onClick={() => setShowTransactionForm(!showTransactionForm)} className="hover:shadow-lg transition-all duration-300 w-full sm:w-auto" data-tutorial="add-transaction-button">
+              <Button onClick={() => showTransactionForm ? closeTransactionForm() : setShowTransactionForm(true)} className="hover:shadow-lg transition-all duration-300 flex-1 sm:flex-none" data-tutorial="add-transaction-button">
                 <Plus className="h-4 w-4 mr-2" />
                 Add transaction
               </Button>
+              <Button onClick={handleExportData} disabled={exporting} variant="outline">
+                <Download className="h-4 w-4" />
+                <span className="ml-2">{exporting ? "Exporting..." : "Export"}</span>
+              </Button>
             </div>
-          </div>
-
-          {/* Export button */}
-          <div className="flex flex-col sm:flex-row justify-end items-center gap-2">
-            <Button onClick={handleExportData} disabled={exporting} variant="outline" className="w-full sm:w-auto">
-              <Download className="h-4 w-4" />
-              <span className="ml-2">{exporting ? "Exporting..." : "Export"}</span>
-            </Button>
           </div>
 
           {/* Filters */}
@@ -883,70 +931,97 @@ export default function FinancePage({ section }: FinancePageProps) {
             </select>
           </div>
 
-          {/* Advanced transaction form */}
-          {showTransactionForm && <ScrollIntoViewAnchor />}
+          {/* Add or edit transaction form */}
+          {showTransactionForm && <ScrollIntoViewAnchor trigger={editingTransaction?.id ?? "new"} />}
           {showTransactionForm && (
             <Card>
               <CardHeader className="px-4 py-3 sm:px-6 sm:py-4">
-                <CardTitle className="text-base sm:text-lg">Advanced Transaction Entry</CardTitle>
+                <CardTitle className="text-base sm:text-lg">{editingTransaction ? "Edit transaction" : "New transaction"}</CardTitle>
               </CardHeader>
               <CardContent className="px-4 py-3 sm:px-6 sm:py-4">
                 <form onSubmit={handleTransactionSubmit} className="space-y-4">
+                  {editingTransaction && isLinkedTransaction(editingTransaction) && (
+                    <p className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>This records a savings or credit movement, so its amount can only change from the Savings and credit page.</p>
+                  )}
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Type">
+                    {(["expense", "income"] as const).map((type) => (
+                      <Button
+                        key={type}
+                        type="button"
+                        variant={transactionForm.type === type ? "default" : "outline"}
+                        aria-pressed={transactionForm.type === type}
+                        disabled={Boolean(editingTransaction && isLinkedTransaction(editingTransaction))}
+                        onClick={() => setTransactionForm({ ...transactionForm, type, category_id: "", budget_id: "" })}
+                      >
+                        {type === "expense" ? "Expense" : "Income"}
+                      </Button>
+                    ))}
+                  </div>
                   <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Amount</label>
-                      <Input type="number" step="0.01" placeholder="0.00" value={transactionForm.amount} onChange={(e) => setTransactionForm({ ...transactionForm, amount: e.target.value })} required />
+                      <label htmlFor="transaction-amount" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Amount</label>
+                      <Input id="transaction-amount" type="number" step="0.01" min="0.01" placeholder="0.00" className="h-11 text-lg font-semibold" value={transactionForm.amount} onChange={(e) => setTransactionForm({ ...transactionForm, amount: e.target.value })} disabled={Boolean(editingTransaction && isLinkedTransaction(editingTransaction))} required />
                     </div>
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Type</label>
-                      <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.type} onChange={(e) => setTransactionForm({ ...transactionForm, type: e.target.value as "income" | "expense", category_id: "", budget_id: "" })}>
-                        <option value="expense">Expense</option>
-                        <option value="income">Income</option>
-                      </select>
+                      <label htmlFor="transaction-description" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Description</label>
+                      <Input id="transaction-description" placeholder="e.g. Woolworths" value={transactionForm.description} onChange={(e) => setTransactionForm({ ...transactionForm, description: e.target.value })} />
                     </div>
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Date</label>
-                      <Input type="date" value={transactionForm.date} onChange={(e) => setTransactionForm({ ...transactionForm, date: e.target.value })} required />
-                    </div>
-                    <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Account Type</label>
-                      <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.account_type} onChange={(e) => setTransactionForm({ ...transactionForm, account_type: e.target.value as "checking" | "savings" })}>
-                        <option value="checking">Checking Account</option>
-                        <option value="savings">Savings Account</option>
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Description</label>
-                      <Input placeholder="e.g. Grocery shopping" value={transactionForm.description} onChange={(e) => setTransactionForm({ ...transactionForm, description: e.target.value })} />
-                    </div>
-                    <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Category</label>
-                      <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.category_id} onChange={(e) => setTransactionForm({ ...transactionForm, category_id: e.target.value })}>
+                      <label htmlFor="transaction-category" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Category</label>
+                      <select id="transaction-category" className={cn("flex h-10 rounded-xl border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.category_id} onChange={(e) => setTransactionForm({ ...transactionForm, category_id: e.target.value })}>
                         <option value="">No category</option>
                         {categories.filter((c) => c.type === transactionForm.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </select>
                     </div>
+                    <div className="space-y-2">
+                      <label htmlFor="transaction-date" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Date</label>
+                      <Input id="transaction-date" type="date" className="h-10" value={transactionForm.date} onChange={(e) => setTransactionForm({ ...transactionForm, date: e.target.value })} required />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreDetails(!showMoreDetails)}
+                    aria-expanded={showMoreDetails}
+                    className={cn("sm:hidden flex items-center gap-1 text-sm font-medium", theme === "light" ? "text-[#3E7A5E]" : "text-[#88B39B]")}
+                  >
+                    <ChevronDown className={cn("h-4 w-4 transition-transform", showMoreDetails && "rotate-180")} />
+                    {showMoreDetails ? "Fewer details" : "More details"}
+                  </button>
+                  <div className={cn("gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3", showMoreDetails ? "grid" : "hidden sm:grid")}>
                     {transactionForm.type === "expense" && (
                       <div className="space-y-2">
-                        <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Budget</label>
-                        <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.budget_id} onChange={(e) => handleTransactionBudgetChange(e.target.value)}>
+                        <label htmlFor="transaction-budget" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Budget</label>
+                        <select id="transaction-budget" className={cn("flex h-10 rounded-xl border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.budget_id} onChange={(e) => handleTransactionBudgetChange(e.target.value)}>
                           <option value="">{transactionForm.category_id ? "Match by category" : "No budget"}</option>
-                          {budgets.map((b) => <option key={b.id} value={b.id}>{b.name}{b.category ? ` (${b.category.name})` : ""}</option>)}
+                          {budgets.map((b) => <option key={b.id} value={b.id}>{b.name}{b.category && b.category.name !== b.name ? ` (${b.category.name})` : ""}</option>)}
                         </select>
                       </div>
                     )}
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Notes</label>
-                      <Input placeholder="Optional notes" value={transactionForm.notes} onChange={(e) => setTransactionForm({ ...transactionForm, notes: e.target.value })} />
+                      <label htmlFor="transaction-account" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Account</label>
+                      <select id="transaction-account" className={cn("flex h-10 rounded-xl border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.account_type} onChange={(e) => setTransactionForm({ ...transactionForm, account_type: e.target.value as "checking" | "savings" })} disabled={Boolean(editingTransaction && isLinkedTransaction(editingTransaction))}>
+                        <option value="checking">Checking account</option>
+                        <option value="savings">Savings account</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label htmlFor="transaction-notes" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Notes</label>
+                      <Input id="transaction-notes" placeholder="Optional notes" value={transactionForm.notes} onChange={(e) => setTransactionForm({ ...transactionForm, notes: e.target.value })} />
+                    </div>
+                    <div className="space-y-2 sm:col-span-2 lg:col-span-3">
+                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Tags</label>
+                      <TagInput value={transactionForm.tags} onChange={(tags) => setTransactionForm({ ...transactionForm, tags })} placeholder="Add tags (press Enter or comma to add)" suggestions={popularTags.map(tag => tag.tag)} />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Tags</label>
-                    <TagInput value={transactionForm.tags} onChange={(tags) => setTransactionForm({ ...transactionForm, tags })} placeholder="Add tags (press Enter or comma to add)" suggestions={popularTags.map(tag => tag.tag)} />
-                  </div>
                   <div className="flex flex-col sm:flex-row gap-2 justify-end">
-                    <Button type="submit" className="w-full sm:w-auto">Save transaction</Button>
-                    <Button type="button" variant="outline" onClick={() => setShowTransactionForm(false)} className="w-full sm:w-auto">Cancel</Button>
+                    <Button type="submit" className="w-full sm:w-auto">{editingTransaction ? "Save changes" : "Save transaction"}</Button>
+                    <Button type="button" variant="outline" onClick={closeTransactionForm} className="w-full sm:w-auto">Cancel</Button>
+                    {editingTransaction && (
+                      <Button type="button" variant="ghost" className="w-full sm:w-auto text-red-500 hover:text-red-600" onClick={() => setItemToDelete({ kind: "transaction", id: editingTransaction.id, name: editingTransaction.description || "" })}>
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete
+                      </Button>
+                    )}
                   </div>
                 </form>
               </CardContent>
@@ -960,61 +1035,43 @@ export default function FinancePage({ section }: FinancePageProps) {
                 <p className={cn("mobile-text text-center py-6 xs:py-8", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>No transactions found</p>
               ) : (
                 <div className="divide-y">
-                  {transactions.map((t) => (
-                    <div key={t.id} className={cn("px-3 xs:px-4 lg:px-6 py-3 xs:py-4 transition-colors", theme === "light" ? "hover:bg-[#E6E0D6]/20" : "hover:bg-[#38352F]/20")}>
-                      <div className="flex flex-col gap-2 xs:gap-3">
-                        <div className="flex items-start justify-between gap-2">
+                  {transactions.map((t) => {
+                    const tags: string[] = t.tags ? JSON.parse(t.tags) : []
+                    const addedBy = getMemberName(t.created_by_user_id)
+                    return (
+                      <div key={t.id} className={cn("flex items-center gap-2 transition-colors", theme === "light" ? "hover:bg-[#E6E0D6]/20" : "hover:bg-[#38352F]/20")}>
+                        {/* The whole row opens the transaction for editing */}
+                        <button
+                          type="button"
+                          onClick={() => handleEditTransaction(t)}
+                          aria-label={`Edit ${t.description || "transaction"}`}
+                          className="flex flex-1 min-w-0 items-center gap-3 px-4 lg:px-6 py-3 text-left"
+                        >
                           <div className="flex-1 min-w-0">
-                            <div className="flex flex-col xs:flex-row xs:items-center gap-2 mb-1">
-                              <p className="mobile-text font-medium truncate">{t.description || "Untitled transaction"}</p>
-                              <Badge variant={t.type === "income" ? "default" : "destructive"} className="text-xs">
-                                {t.type}
-                              </Badge>
-                            </div>
-                            <div className={cn("flex flex-wrap items-center gap-1.5 text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
-                              <span>{formatDate(t.date)}</span>
-                              {getMemberName(t.created_by_user_id) && (
-                                <>
-                                  <span>·</span>
-                                  <span>Added by {getMemberName(t.created_by_user_id)}</span>
-                                </>
-                              )}
-                              {t.category && (
-                                <>
-                                  <span>·</span>
-                                  <span>{t.category.name}</span>
-                                </>
-                              )}
-                              {t.tags && (
-                                <>
-                                  <span>·</span>
-                                  <div className="flex items-center gap-1">
-                                    <TagIcon className="h-3 w-3" />
-                                    <div className="flex gap-1 flex-wrap">
-                                      {JSON.parse(t.tags).slice(0, 2).map((tag: string, index: number) => (
-                                        <Badge key={index} variant="outline" className="text-xs px-1 py-0">{tag}</Badge>
-                                      ))}
-                                      {JSON.parse(t.tags).length > 2 && (
-                                        <Badge variant="outline" className="text-xs px-1 py-0">+{JSON.parse(t.tags).length - 2}</Badge>
-                                      )}
-                                    </div>
-                                  </div>
-                                </>
-                              )}
-                            </div>
+                            <p className="text-sm font-medium truncate">{t.description || "Untitled transaction"}</p>
+                            <p className={cn("text-xs truncate mt-0.5", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
+                              {[formatDate(t.date), t.category?.name, addedBy && `Added by ${addedBy}`].filter(Boolean).join(" · ")}
+                            </p>
+                            {tags.length > 0 && (
+                              <div className="flex items-center gap-1 mt-1">
+                                <TagIcon className={cn("h-3 w-3", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")} />
+                                {tags.slice(0, 2).map((tag) => (
+                                  <Badge key={tag} variant="outline" className="text-xs px-1 py-0">{tag}</Badge>
+                                ))}
+                                {tags.length > 2 && <Badge variant="outline" className="text-xs px-1 py-0">+{tags.length - 2}</Badge>}
+                              </div>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2 flex-shrink-0">
-                            <span className={cn("mobile-text font-semibold", t.type === "income" ? (theme === "light" ? "text-[#6BAF92]" : "text-[#A8D5BA]") : "text-red-400")}>
-                              {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
-                            </span>
-                            <Button variant="ghost" size="icon" className={cn("mobile-button-sm", theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "transaction", id: t.id, name: t.description || "" })}>
-                              <Trash2 className="h-3.5 w-3.5 xs:h-4 xs:w-4" />
-                            </Button>
-                          </div>
-                        </div>
+                          <span className={cn("text-sm font-semibold whitespace-nowrap", t.type === "income" ? (theme === "light" ? "text-[#3E7A5E]" : "text-[#A8D5BA]") : "text-red-500 dark:text-red-400")}>
+                            {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
+                          </span>
+                        </button>
+                        <Button variant="ghost" size="icon" aria-label={`Delete ${t.description || "transaction"}`} className={cn("hidden sm:inline-flex mr-2 lg:mr-4 flex-shrink-0", theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "transaction", id: t.id, name: t.description || "" })}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
               {count > TRANSACTIONS_PAGE_SIZE && renderTransactionPaging()}

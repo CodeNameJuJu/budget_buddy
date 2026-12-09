@@ -280,14 +280,14 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     )
   }
 
-  function renderSummaryCard(title: string, value: string, subtitle: string, tone: string) {
+  function renderSummaryCard(title: string, value: string, subtitle: string, tone: string, className?: string) {
     return (
-      <Card className={cn("border", "glass-card tone-edge", tone)}>
-        <CardHeader className="pb-2">
+      <Card className={cn("border", "glass-card tone-edge", tone, className)}>
+        <CardHeader className="p-4 pb-1 sm:p-6 sm:pb-2">
           <CardTitle className={cn("text-sm font-medium", mutedText)}>{title}</CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className={cn("text-2xl font-bold", strongText)}>{value}</p>
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+          <p className={cn("text-lg sm:text-2xl font-bold", strongText)}>{value}</p>
           <p className={cn("text-xs mt-1", mutedText)}>{subtitle}</p>
         </CardContent>
       </Card>
@@ -337,7 +337,8 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     const dueColour = isLight ? "bg-[#D9B44A]" : "bg-[#C9A24A]"
     return (
       <div key={item.id} className={cn("p-3 rounded-md border", border, !item.is_active && "opacity-60")}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+        {/* Always stacked: bill cards sit two to a row on wide screens, too narrow for a side-by-side row */}
+        <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <div className={cn("h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 text-white", item.triggered_this_period ? "bg-[#6BAF92]" : isItemOverdue ? overdueColour : isDue ? dueColour : "bg-[#6C7A73]")}>
               {item.triggered_this_period ? <CheckCircle2 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
@@ -353,7 +354,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
               {item.notes && <p className={cn("text-xs truncate", mutedText)}>{item.notes}</p>}
             </div>
           </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex flex-wrap items-center gap-1">
             {isItemOverdue && <Badge variant="destructive" className="text-xs">Overdue</Badge>}
             {isDue && !isItemOverdue && <Badge className={cn("text-xs bg-none text-[#1F2A24]", dueColour)}>Due</Badge>}
             {item.is_active && (
@@ -398,7 +399,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
             <div className="min-w-0">
               <CardTitle className={cn("text-base", strongText)}>{budget.name}</CardTitle>
               <p className={cn("text-xs mt-1", mutedText)}>
-                {budget.category?.name} · {formatCurrency(budget.amount)} a {budget.period === "weekly" ? "week" : budget.period === "yearly" ? "year" : "month"} · {due === 0 ? "all captured" : `${due} due`}
+                {budget.category?.name && budget.category.name !== budget.name && `${budget.category.name} · `}{formatCurrency(budget.amount)} a {budget.period === "weekly" ? "week" : budget.period === "yearly" ? "year" : "month"} · {due === 0 ? "all captured" : `${due} due`}
                 {overdue > 0 && <span className={isLight ? "text-[#C8553D]" : "text-[#D06A52]"}>{` · ${overdue} overdue`}</span>}
               </p>
             </div>
@@ -438,8 +439,8 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
         {showBillForm && <ScrollIntoViewAnchor trigger={editingBillID ?? "new"} />}
         {showBillForm && renderBillForm()}
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          {renderSummaryCard("Still due", formatCurrency(dueTotal), `${dueItems.length} bill${dueItems.length === 1 ? "" : "s"} not yet captured this month`, "tone-terracotta")}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          {renderSummaryCard("Still due", formatCurrency(dueTotal), `${dueItems.length} bill${dueItems.length === 1 ? "" : "s"} not yet captured this month`, "tone-terracotta", "col-span-2 sm:col-span-1")}
           {renderSummaryCard("Each month", formatCurrency(activeTotal), `${recurring.filter((r) => r.is_active).length} active bill${recurring.filter((r) => r.is_active).length === 1 ? "" : "s"}`, "tone-gold")}
           {renderSummaryCard("Budgets", String(budgets.filter((b) => b.recurring_count > 0).length), "budgets with bills", "tone-green")}
         </div>

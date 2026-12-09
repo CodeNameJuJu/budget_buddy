@@ -40,12 +40,13 @@ import { useTheme } from "@/contexts/ThemeContext"
 // record (transactions), save, and review (insights)
 // Each section has its own tone (see .tone-* in index.css), shared with its
 // page heading so the colour tells you where you are
+// shortLabel is used by the bottom tab bar on phones
 const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Home", tone: "tone-green" },
-  { to: "/budgets", icon: PiggyBank, label: "Budgets and bills", tone: "tone-terracotta" },
-  { to: "/transactions", icon: ArrowLeftRight, label: "Transactions", tone: "tone-sky" },
-  { to: "/savings", icon: Landmark, label: "Savings and credit", tone: "tone-gold" },
-  { to: "/insights", icon: BarChart3, label: "Insights", tone: "tone-plum" },
+  { to: "/", icon: LayoutDashboard, label: "Home", shortLabel: "Home", tone: "tone-green" },
+  { to: "/budgets", icon: PiggyBank, label: "Budgets and bills", shortLabel: "Budgets", tone: "tone-terracotta" },
+  { to: "/transactions", icon: ArrowLeftRight, label: "Transactions", shortLabel: "Transactions", tone: "tone-sky" },
+  { to: "/savings", icon: Landmark, label: "Savings and credit", shortLabel: "Savings", tone: "tone-gold" },
+  { to: "/insights", icon: BarChart3, label: "Insights", shortLabel: "Insights", tone: "tone-plum" },
 ]
 
 // Less frequent destinations live in the profile menu
@@ -504,9 +505,10 @@ export default function Layout() {
           <AlertsBell />
         </div>
 
-        {/* Page content with smooth transitions */}
+        {/* Page content with smooth transitions; the bottom padding keeps the
+            end of the page clear of the tab bar on phones */}
         <div className={cn(
-          "responsive-padding transition-all duration-300",
+          "responsive-padding pb-28 lg:pb-8 transition-all duration-300",
           sidebarOpen ? "opacity-50" : "opacity-100"
         )}>
           <div className="responsive-container">
@@ -514,6 +516,42 @@ export default function Layout() {
           </div>
         </div>
       </main>
+
+      {/* Bottom tab bar on phones and tablets; the menu keeps profile, partners and the guide */}
+      <nav
+        aria-label="Main"
+        className="glass-strong lg:hidden fixed bottom-0 inset-x-0 z-30 border-x-0 border-b-0 rounded-none pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === "/"}
+              onClick={handleNavClick}
+              className={({ isActive }) =>
+                cn(
+                  "flex flex-col items-center gap-1 pt-2 pb-2.5 text-[11px] font-medium transition-colors",
+                  item.tone,
+                  isActive ? "text-foreground" : "text-muted-foreground"
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className={cn(
+                    "flex h-8 w-12 items-center justify-center rounded-full transition-colors",
+                    isActive && "bg-[rgb(var(--tone)/0.2)] text-[rgb(var(--tone))]"
+                  )}>
+                    <item.icon className="h-5 w-5" />
+                  </span>
+                  <span className="max-w-full truncate px-0.5">{item.shortLabel}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
 
       <InstallAppDialog open={showInstallSteps} onOpenChange={setShowInstallSteps} />
 

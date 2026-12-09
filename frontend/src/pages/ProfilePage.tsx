@@ -409,6 +409,7 @@ export default function ProfilePage() {
               </label>
               <input
                 type="number"
+                inputMode="numeric"
                 min="1"
                 max="31"
                 value={editForm.billing_cycle_day}
@@ -452,113 +453,96 @@ export default function ProfilePage() {
             </div>
           </div>
         ) : (
-          <div className="space-y-3 xs:space-y-4">
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+          // One list with a row per detail: label on the left, value on the right
+          <div className="divide-y glass-divider">
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Mail className="h-4 w-4" />
                 Email
               </label>
               <p className={cn(
-                "font-medium text-sm xs:text-base break-all",
+                "font-medium text-sm xs:text-base break-all text-right min-w-0",
                 theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
               )}>{user.email}</p>
             </div>
             
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <UserIcon className="h-4 w-4" />
                 Name
               </label>
               <p className={cn(
-                "font-medium text-sm xs:text-base",
+                "font-medium text-sm xs:text-base text-right",
                 theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
               )}>
                 {user.first_name || ''} {user.last_name || ''} {(user.first_name || user.last_name) ? '' : 'N/A'}
               </p>
             </div>
 
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <DollarSign className="h-4 w-4" />
                 Currency
               </label>
               <p className={cn(
-                "font-medium text-sm xs:text-base",
+                "font-medium text-sm xs:text-base text-right",
                 theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
               )}>
                 {account?.currency || 'USD'}
               </p>
             </div>
 
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Globe className="h-4 w-4" />
                 Timezone
               </label>
               <p className={cn(
-                "font-medium text-sm xs:text-base",
+                "font-medium text-sm xs:text-base text-right",
                 theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
               )}>
                 {account?.timezone || 'UTC'}
               </p>
             </div>
 
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Calendar className="h-4 w-4" />
                 Billing Cycle Day
               </label>
               <p className={cn(
-                "font-medium text-sm xs:text-base",
+                "font-medium text-sm xs:text-base text-right",
                 theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
               )}>
                 {account?.billing_cycle_day || 25}
               </p>
             </div>
             
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Shield className="h-4 w-4" />
                 Account Status
               </label>
               <p className={cn(
-                "font-medium text-sm xs:text-base",
+                "font-medium text-sm xs:text-base text-right",
                 user.is_active
                   ? theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
                   : "text-red-400"
@@ -567,20 +551,17 @@ export default function ProfilePage() {
               </p>
             </div>
             
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Shield className="h-4 w-4" />
                 Email Verified
               </label>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center justify-end gap-2 flex-wrap">
                 <p className={cn(
-                  "font-medium text-sm xs:text-base",
+                  "font-medium text-sm xs:text-base text-right",
                   theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
                 )}>
                   {user.email_verified ? 'Yes' : 'No'}
@@ -638,38 +619,32 @@ export default function ProfilePage() {
               </div>
             )}
             
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Clock className="h-4 w-4" />
                 Last Login
               </label>
               <p className={cn(
-                "font-medium text-sm xs:text-base",
+                "font-medium text-sm xs:text-base text-right",
                 theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
               )}>
                 {user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}
               </p>
             </div>
             
-            <div className={cn(
-              "rounded-xl p-3 xs:p-4",
-              "glass-card"
-            )}>
+            <div className="flex items-center justify-between gap-3 py-3">
               <label className={cn(
-                "block text-sm font-medium mb-1 flex items-center gap-2",
+                "text-sm font-medium flex items-center gap-2 flex-shrink-0",
                 theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Calendar className="h-4 w-4" />
                 Account Created
               </label>
               <p className={cn(
-                "font-medium text-sm xs:text-base",
+                "font-medium text-sm xs:text-base text-right",
                 theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
               )}>
                 {new Date(user.created_at).toLocaleString()}

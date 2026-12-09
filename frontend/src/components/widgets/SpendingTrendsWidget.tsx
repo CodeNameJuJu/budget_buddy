@@ -25,6 +25,12 @@ interface SpendingTrendsData {
   period: string
 }
 
+// "2026-06" reads as "Jun 2026"; anything else is shown as it comes
+function formatMonth(month: string): string {
+  const date = new Date(`${month}-01T00:00:00`)
+  return isNaN(date.getTime()) ? month : date.toLocaleDateString("en-ZA", { month: "short", year: "numeric" })
+}
+
 export default function SpendingTrendsWidget({ accountId, size }: SpendingTrendsWidgetProps) {
   const { theme } = useTheme()
   const [data, setData] = useState<SpendingTrendsData | null>(null)
@@ -135,30 +141,30 @@ export default function SpendingTrendsWidget({ accountId, size }: SpendingTrends
               const hasData = income > 0 || expenses > 0
 
               return (
-                <div key={index} className="flex items-center justify-between text-sm py-2 border-b last:border-0">
-                  <div className="font-medium">{trend.month}</div>
-                  <div className="flex items-center gap-4">
-                    <div className={cn(
-                      "flex items-center gap-1",
-                      isPositive ? (theme === "light" ? "text-[#6BAF92]" : "text-[#A8D5BA]") : "text-red-500"
-                    )}>
-                      <TrendingUp className="h-3 w-3" />
-                      <span>{formatCurrency(income.toString())}</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-red-500">
-                      <TrendingDown className="h-3 w-3" />
-                      <span>{formatCurrency(expenses.toString())}</span>
-                    </div>
+                // Two lines so the amounts fit a phone: month and net, then in and out
+                <div key={index} className="py-2 border-b last:border-0">
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="font-medium">{formatMonth(trend.month)}</span>
                     {hasData ? (
-                      <div className={cn(
-                        "font-semibold min-w-[80px] text-right",
-                        isPositive ? (theme === "light" ? "text-[#6BAF92]" : "text-[#A8D5BA]") : "text-red-500"
+                      <span className={cn(
+                        "font-semibold whitespace-nowrap",
+                        isPositive ? (theme === "light" ? "text-[#3E7A5E]" : "text-[#A8D5BA]") : "text-red-500"
                       )}>
                         {isPositive ? '+' : ''}{formatCurrency(net.toString())}
-                      </div>
+                      </span>
                     ) : (
-                      <div className="text-muted-foreground min-w-[80px] text-right">-</div>
+                      <span className="text-muted-foreground">-</span>
                     )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-0.5 text-xs">
+                    <span className={cn("flex items-center gap-1 whitespace-nowrap", theme === "light" ? "text-[#3E7A5E]" : "text-[#A8D5BA]")}>
+                      <TrendingUp className="h-3 w-3" />
+                      {formatCurrency(income.toString())}
+                    </span>
+                    <span className="flex items-center gap-1 whitespace-nowrap text-red-500">
+                      <TrendingDown className="h-3 w-3" />
+                      {formatCurrency(expenses.toString())}
+                    </span>
                   </div>
                 </div>
               )
