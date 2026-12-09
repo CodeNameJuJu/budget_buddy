@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="86 88 350 350">
   <defs>
     <radialGradient id="bg" cx="50%" cy="38%" r="70%">
       <stop offset="0" stop-color="#2C3D33"/>
@@ -17,7 +17,7 @@
       <stop offset="1" stop-color="#A3DDBF"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
+  <g>
   <!-- stem -->
   <path d="M256 252 C256 222 254 196 258 166" stroke="#7DC3A2" stroke-width="16" stroke-linecap="round" fill="none"/>
   <!-- left leaf with its vein -->
@@ -27,10 +27,11 @@
   <path d="M258 180 C266 128 306 94 362 96 C360 152 318 186 258 180 Z" fill="url(#leafR)"/>
   <path d="M264 174 C288 152 314 130 342 112" stroke="#4F9A78" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.55"/>
   <!-- coin: soft shadow, face, rim -->
-  <ellipse cx="256" cy="438" rx="88" ry="12" fill="#000" opacity="0.25"/>
   <circle cx="256" cy="340" r="98" fill="url(#coin)"/>
   <circle cx="256" cy="340" r="76" fill="none" stroke="#B8862A" stroke-width="8" opacity="0.7"/>
   <path d="M196 290 A76 76 0 0 1 300 276" stroke="#FFF4CF" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.6"/>
   <!-- B -->
   <path fill="#8E6A1C" fill-rule="evenodd" transform="translate(-6 0)" d="M228 300 H266 C282 300 292 309 292 321 C292 330 287 336 279 339 C290 342 297 350 297 361 C297 374 286 380 270 380 H228 Z M244 314 V333 H264 C271 333 275 329 275 323.5 C275 318 271 314 264 314 Z M244 346 V366 H267 C275 366 280 362 280 356 C280 350 275 346 267 346 Z"/>
+
+  </g>
 </svg>

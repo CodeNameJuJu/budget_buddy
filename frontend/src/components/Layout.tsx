@@ -284,7 +284,7 @@ export default function Layout() {
           )}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <img src="/logo.svg" alt="" className="h-10 w-10 rounded-xl shadow-md flex-shrink-0" />
+                <img src="/logo.svg" alt="" className="h-12 w-12 flex-shrink-0" />
                 <div>
                   <h1 className={cn(
                     "brand-name text-lg xs:text-xl lg:text-2xl",
@@ -471,7 +471,7 @@ export default function Layout() {
               <Menu className="h-5 w-5 xs:h-6 xs:w-6 group-hover:scale-110 transition-transform" />
             </button>
             <div className="flex items-center gap-2 xs:gap-3">
-              <img src="/logo.svg" alt="" className="h-7 w-7 rounded-lg shadow-md" />
+              <img src="/logo.svg" alt="" className="h-9 w-9" />
               <span className={cn(
                 "brand-name text-base xs:text-lg sm:text-xl",
                 theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"

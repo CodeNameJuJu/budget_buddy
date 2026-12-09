@@ -99,7 +99,7 @@ export const RegisterForm: React.FC = () => {
     )}>
       <div className="glass-card max-w-md w-full space-y-8 p-6 sm:p-8">
         <div>
-          <img src="/logo.svg" alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-lg" />
+          <img src="/logo.svg" alt="" className="mx-auto h-24 w-24" />
           <h2 className={cn(
             "mt-6 text-center text-3xl",
             theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"

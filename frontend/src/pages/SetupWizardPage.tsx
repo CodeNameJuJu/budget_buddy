@@ -608,7 +608,7 @@ export default function SetupWizardPage() {
         <div className="glass-card w-full max-w-2xl space-y-6 p-5 sm:p-8">
           <div className="flex items-center justify-between gap-4">
             <span className={cn("brand-name text-xl flex items-center gap-2", accentText)}>
-              <img src="/logo.svg" alt="" className="h-8 w-8 rounded-lg" />
+              <img src="/logo.svg" alt="" className="h-10 w-10" />
               Bêre Bietjie
             </span>
             {!isFinished && !invite && (

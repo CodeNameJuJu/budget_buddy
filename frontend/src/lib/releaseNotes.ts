@@ -13,6 +13,17 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.10",
+    date: "9 December 2026",
+    features: [],
+    improvements: [
+      "The logo is bigger, on the home screen icon and inside the app, where it now sits on the page without a background",
+    ],
+    fixes: [
+      "Installed apps pick up the new logo. On iPhone, remove the app from your home screen and add it again to see it",
+    ],
+  },
+  {
     version: "0.2.9",
     date: "9 December 2026",
     features: [],
