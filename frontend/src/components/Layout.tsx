@@ -277,46 +277,46 @@ export default function Layout() {
         )}
       >
         <div className="flex flex-col h-full">
-          {/* Sidebar Header */}
+          {/* Sidebar Header: the brand stacked in the middle, with the theme and close
+              buttons in the corner so the name never has to wrap */}
           <div className={cn(
-            "p-4 xs:p-5 lg:p-6 border-b",
+            "relative px-4 pt-6 pb-5 lg:px-6 border-b",
             "glass-divider"
           )}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <img src="/logo.svg" alt="" className="h-12 w-12 flex-shrink-0" />
-                <div>
-                  <h1 className={cn(
-                    "brand-name text-lg xs:text-xl lg:text-2xl",
-                    theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
-                  )}>Bêre Bietjie</h1>
-                  <p className={cn(
-                    "text-xs xs:text-sm hidden md:block",
-                    theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
-                  )}>Your local financial companion</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Theme Toggle */}
-                <button
-                  onClick={toggleTheme}
-                  className={cn(
-                    "p-2 rounded-lg transition-colors duration-200",
-                    theme === "light"
-                      ? "hover:bg-[#D9B44A] text-[#6C7A73]"
-                      : "hover:bg-[#C9A24A] text-[#B5AD9F]"
-                  )}
-                  aria-label="Toggle theme"
-                >
-                  {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-                </button>
-                <button
-                  onClick={closeSidebar}
-                  className="lg:hidden p-2 xs:p-2.5 rounded-full hover:bg-zinc-700/50 transition-colors mobile-button-sm"
-                >
-                  <ChevronLeft className="h-5 w-5 xs:h-6 xs:w-6" />
-                </button>
-              </div>
+            <div className="absolute top-2 right-2 flex items-center gap-1">
+              <button
+                onClick={toggleTheme}
+                className={cn(
+                  "p-2 rounded-lg transition-colors duration-200",
+                  theme === "light"
+                    ? "hover:bg-[#D9B44A] text-[#6C7A73]"
+                    : "hover:bg-[#C9A24A] text-[#B5AD9F]"
+                )}
+                aria-label="Toggle theme"
+              >
+                {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+              </button>
+              <button
+                onClick={closeSidebar}
+                aria-label="Close menu"
+                className={cn(
+                  "lg:hidden p-2 rounded-lg transition-colors",
+                  theme === "light" ? "text-[#6C7A73] hover:bg-white/50" : "text-[#B5AD9F] hover:bg-white/10"
+                )}
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex flex-col items-center text-center">
+              <img src="/logo.svg" alt="" className="h-14 w-14" />
+              <h1 className={cn(
+                "brand-name text-2xl whitespace-nowrap mt-2",
+                theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"
+              )}>Bêre Bietjie</h1>
+              <p className={cn(
+                "text-xs mt-1",
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
+              )}>Your local financial companion</p>
             </div>
           </div>
 
