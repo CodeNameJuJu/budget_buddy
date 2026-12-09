@@ -13,6 +13,17 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.6",
+    date: "9 December 2026",
+    features: [],
+    improvements: [
+      "Category breakdown on Analytics shows as a ranked list on phones, with the amount, share of spending and number of transactions for each category",
+      "Spending trends on phones start with income and expenses, and you can tap to show savings and budget used",
+      "Chart amounts are shortened, for example R12,3k",
+    ],
+    fixes: [],
+  },
+  {
     version: "0.2.5",
     date: "9 December 2026",
     features: [],

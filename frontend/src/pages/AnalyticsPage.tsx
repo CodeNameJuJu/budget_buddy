@@ -229,7 +229,7 @@ export default function AnalyticsPage() {
       {/* Category Breakdown */}
       <Card className="card-hover">
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className={cn(
                 "p-2 rounded-full text-white transition-colors duration-200",

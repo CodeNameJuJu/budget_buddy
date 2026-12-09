@@ -1,6 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from 'recharts'
 import { formatCurrency, formatPercentage } from '@/lib/utils'
-import { useState, useEffect } from 'react'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface CategoryBreakdown {
   category_id: number
@@ -26,16 +26,7 @@ const COLORS = [
 ]
 
 export default function CategoryBreakdownChart({ data }: CategoryBreakdownChartProps) {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768)
-    }
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
+  const isMobile = useIsMobile()
 
   // Transform data for Recharts and sort by amount descending
   const chartData = data
@@ -73,6 +64,36 @@ export default function CategoryBreakdownChart({ data }: CategoryBreakdownChartP
       <div className="flex items-center justify-center h-80 text-muted-foreground">
         No category data available
       </div>
+    )
+  }
+
+  // Angled axis labels do not fit on a phone, so mobile gets a ranked list
+  // with bars scaled to the largest category
+  if (isMobile) {
+    const largest = chartData[0].value
+    return (
+      <ol className="space-y-4">
+        {chartData.map((item, index) => (
+          <li key={item.name}>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="min-w-0 truncate text-sm font-medium">
+                <span className="mr-2 text-muted-foreground">{index + 1}.</span>
+                {item.name}
+              </p>
+              <p className="shrink-0 text-sm font-semibold">{formatCurrency(item.value)}</p>
+            </div>
+            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-[#6BAF92]"
+                style={{ width: `${largest > 0 ? (item.value / largest) * 100 : 0}%` }}
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {formatPercentage(item.percentage)} of spending · {item.transactions} {item.transactions === 1 ? 'transaction' : 'transactions'}
+            </p>
+          </li>
+        ))}
+      </ol>
     )
   }
 

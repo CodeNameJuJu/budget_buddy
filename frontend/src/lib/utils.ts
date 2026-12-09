@@ -16,6 +16,12 @@ export function formatCurrency(amount: number | string): string {
   }).format(num)
 }
 
+// Short form for chart axes, e.g. R12,3k or R1,2m
+export function formatCompactCurrency(amount: number): string {
+  const compact = new Intl.NumberFormat('en-ZA', { notation: 'compact', maximumFractionDigits: 1 }).format(Math.abs(amount))
+  return `${amount < 0 ? '-' : ''}R${compact.toLowerCase()}`
+}
+
 export function formatDate(date: string | Date): string {
   const dateObj = typeof date === 'string' ? new Date(date) : date
   return new Intl.DateTimeFormat('en-ZA', {
