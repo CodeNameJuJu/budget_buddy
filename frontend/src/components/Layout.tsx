@@ -283,7 +283,8 @@ export default function Layout() {
             "glass-divider"
           )}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3 xs:gap-4">
+              <div className="flex items-center gap-3">
+                <img src="/logo.svg" alt="" className="h-10 w-10 rounded-xl shadow-md flex-shrink-0" />
                 <div>
                   <h1 className={cn(
                     "brand-name text-lg xs:text-xl lg:text-2xl",
@@ -470,14 +471,7 @@ export default function Layout() {
               <Menu className="h-5 w-5 xs:h-6 xs:w-6 group-hover:scale-110 transition-transform" />
             </button>
             <div className="flex items-center gap-2 xs:gap-3">
-              <div className={cn(
-                "p-1 xs:p-1.5 rounded-full text-white shadow-md transition-transform duration-300 hover:scale-110 hidden sm:block",
-                theme === "light"
-                  ? "bg-gradient-to-br from-[#6BAF92] to-[#5E9C7E]"
-                  : "bg-gradient-to-br from-[#6BAF92] to-[#5E9C7E]"
-              )}>
-                <img src="/src/images/bere_bietjie_logo.jpeg" alt="Bêre Bietjie" className="h-4 w-4 xs:h-5 xs:w-5 object-cover rounded-full" />
-              </div>
+              <img src="/logo.svg" alt="" className="h-7 w-7 rounded-lg shadow-md" />
               <span className={cn(
                 "brand-name text-base xs:text-lg sm:text-xl",
                 theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"

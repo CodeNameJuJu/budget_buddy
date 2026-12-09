@@ -82,16 +82,7 @@ export const LoginForm: React.FC = () => {
     )}>
       <div className="glass-card max-w-md w-full space-y-8 p-6 sm:p-8">
         <div>
-          <div className={cn(
-            "mx-auto h-12 w-12 flex items-center justify-center rounded-full text-white shadow-lg transition-transform duration-300 hover:scale-110",
-            theme === "light"
-              ? "bg-gradient-to-br from-[#6BAF92] to-[#5E9C7E]"
-              : "bg-gradient-to-br from-[#6BAF92] to-[#5E9C7E]"
-          )}>
-            <svg className="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
+          <img src="/logo.svg" alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-lg" />
           <h2 className={cn(
             "mt-6 text-center text-3xl",
             theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"

@@ -99,16 +99,7 @@ export const RegisterForm: React.FC = () => {
     )}>
       <div className="glass-card max-w-md w-full space-y-8 p-6 sm:p-8">
         <div>
-          <div className={cn(
-            "mx-auto h-12 w-12 flex items-center justify-center rounded-full text-white shadow-lg transition-transform duration-300 hover:scale-110",
-            theme === "light"
-              ? "bg-gradient-to-br from-[#6BAF92] to-[#5E9C7E]"
-              : "bg-gradient-to-br from-[#6BAF92] to-[#5E9C7E]"
-          )}>
-            <svg className="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-            </svg>
-          </div>
+          <img src="/logo.svg" alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-lg" />
           <h2 className={cn(
             "mt-6 text-center text-3xl",
             theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"

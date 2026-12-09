@@ -607,7 +607,10 @@ export default function SetupWizardPage() {
       <div className="app-backdrop min-h-screen flex items-start sm:items-center justify-center px-4 py-8 sm:px-6 mobile-safe-area transition-colors duration-300">
         <div className="glass-card w-full max-w-2xl space-y-6 p-5 sm:p-8">
           <div className="flex items-center justify-between gap-4">
-            <span className={cn("brand-name text-xl", accentText)}>Bêre Bietjie</span>
+            <span className={cn("brand-name text-xl flex items-center gap-2", accentText)}>
+              <img src="/logo.svg" alt="" className="h-8 w-8 rounded-lg" />
+              Bêre Bietjie
+            </span>
             {!isFinished && !invite && (
               <button type="button" onClick={handleSkip} disabled={isSubmitting} className={cn("text-sm hover:underline", mutedText)}>
                 Skip setup

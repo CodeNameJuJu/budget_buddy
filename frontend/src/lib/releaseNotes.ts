@@ -13,6 +13,17 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.9",
+    date: "9 December 2026",
+    features: [],
+    improvements: [
+      "A new logo: a sprout growing from a coin, because saving a little lets it grow. It shows on your home screen, in the browser tab, on the sign-in page and in the menu",
+    ],
+    fixes: [
+      "The browser tab shows the app's icon again; it was missing on the live site",
+    ],
+  },
+  {
     version: "0.2.8",
     date: "9 December 2026",
     features: [],
