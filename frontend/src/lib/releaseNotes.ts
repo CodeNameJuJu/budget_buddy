@@ -13,6 +13,21 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.2.5",
+    date: "9 December 2026",
+    features: [],
+    improvements: [
+      "More colour in dark mode: each section has its own colour for its menu item, page icon and cards",
+      "Budget and savings pot cards pick up their category or pot colour",
+      "Muted text in dark mode is a warmer sand instead of grey",
+      "More colours to choose from for categories and pots, including dusk blue and plum",
+    ],
+    fixes: [
+      "Budget bars show amber and red again when you near or go over a limit, and a budget filled by its bills no longer shows red",
+      "Due badges on bills are gold instead of green",
+    ],
+  },
+  {
     version: "0.2.4",
     date: "9 December 2026",
     features: [

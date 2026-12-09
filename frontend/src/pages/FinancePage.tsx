@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
-import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat, Banknote } from "lucide-react"
+import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat, Banknote, ArrowLeftRight } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,19 +27,19 @@ import {
   type AccountMember,
 } from "@/lib/api"
 import { useAccount } from "@/contexts/AccountContext"
-import { formatCurrency, formatDate, toCsv, todayLocal } from "@/lib/utils"
+import { formatCurrency, formatDate, toCsv, todayLocal, toneStyle } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
 
 const COLOUR_OPTIONS = [
-  { label: "Primary Green", value: "#6BAF92" },
-  { label: "Light Green", value: "#88B39B" },
-  { label: "Accent Gold", value: "#D9B44A" },
-  { label: "Warning", value: "#C97C5D" },
-  { label: "Muted", value: "#6C7A73" },
-  { label: "Dark Muted", value: "#ABA9A2" },
-  { label: "Border", value: "#E6E0D6" },
-  { label: "Dark Border", value: "#38352F" },
+  { label: "Green", value: "#6BAF92" },
+  { label: "Sage", value: "#88B39B" },
+  { label: "Gold", value: "#D9B44A" },
+  { label: "Terracotta", value: "#C97C5D" },
+  { label: "Dusk blue", value: "#5E93B5" },
+  { label: "Plum", value: "#9C6FA0" },
+  { label: "Sand", value: "#B5AD9F" },
+  { label: "Slate", value: "#6C7A73" },
 ]
 
 const EXPORT_ROW_LIMIT = 10000
@@ -380,9 +381,12 @@ export default function FinancePage({ section }: FinancePageProps) {
     return <Target className="h-4 w-4" />
   }
 
-  function getProgressColour(percentage: number): string {
-    if (percentage >= 90) return "gradient-danger"
-    if (percentage >= 70) return "gradient-warning"
+  // Red only once a budget is overspent: a budget made up of bills is
+  // expected to reach 100% once they are all captured
+  function getProgressColour(budget: Budget, percentage: number): string {
+    const remaining = budget.remaining ? parseFloat(budget.remaining) : parseFloat(budget.amount)
+    if (remaining < 0) return "gradient-danger"
+    if (percentage >= 85 && budget.recurring_count === 0) return "gradient-warning"
     return "gradient-success"
   }
 
@@ -514,7 +518,7 @@ export default function FinancePage({ section }: FinancePageProps) {
     const lastPage = Math.ceil(count / TRANSACTIONS_PAGE_SIZE) - 1
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 xs:px-4 lg:px-6 py-3 border-t glass-divider">
-        <span className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Showing {first}-{last} of {count}</span>
+        <span className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Showing {first}-{last} of {count}</span>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={transactionPage === 0} onClick={() => goToTransactionPage(transactionPage - 1)}>Previous</Button>
           <Button variant="outline" size="sm" disabled={transactionPage >= lastPage} onClick={() => goToTransactionPage(transactionPage + 1)}>Next</Button>
@@ -527,12 +531,15 @@ export default function FinancePage({ section }: FinancePageProps) {
   const expenseCategories = categories.filter((c) => c.type === "expense")
 
   return (
-    <div className="space-y-6 px-2 sm:px-4">
+    <div className={cn("space-y-6 px-2 sm:px-4", section === "budgets" ? "tone-terracotta" : "tone-sky")}>
       {section === "budgets" && (
         <>
           <div>
-            <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Budgets and bills</h1>
-            <p className={cn("text-sm sm:text-base", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Plan your month: what comes in, the bills that go out, and limits for the rest.</p>
+            <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-3", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
+              <IconChip icon={PiggyBank} size="lg" />
+              Budgets and bills
+            </h1>
+            <p className={cn("text-sm sm:text-base mt-2", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Plan your month: what comes in, the bills that go out, and limits for the rest.</p>
           </div>
           <SectionTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
         </>
@@ -550,7 +557,7 @@ export default function FinancePage({ section }: FinancePageProps) {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-tutorial="categories-page">
             <div>
               <h2 className={cn("text-lg sm:text-xl font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Categories</h2>
-              <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Organise your transactions</p>
+              <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Organise your transactions</p>
             </div>
             <Button onClick={() => setShowCategoryForm(!showCategoryForm)} size="sm" className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
@@ -577,18 +584,18 @@ export default function FinancePage({ section }: FinancePageProps) {
               <CardContent>
                 <form onSubmit={handleCategorySubmit} className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Name</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Name</label>
                     <Input placeholder="e.g. Groceries" value={categoryForm.name} onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })} required />
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Type</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Type</label>
                     <select className={cn("flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-sm", "glass-input")} value={categoryForm.type} onChange={(e) => setCategoryForm({ ...categoryForm, type: e.target.value as "income" | "expense" })}>
                       <option value="expense">Expense</option>
                       <option value="income">Income</option>
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Colour</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Colour</label>
                     <div className="flex gap-1.5 flex-wrap items-center">
                       {COLOUR_OPTIONS.map((c) => (
                         <button key={c.value} type="button" className={`h-7 w-7 rounded-full border-2 transition-all ${categoryForm.colour === c.value ? "border-foreground scale-110" : "border-transparent"}`} style={{ backgroundColor: c.value }} onClick={() => setCategoryForm({ ...categoryForm, colour: c.value })} title={c.label} />
@@ -597,7 +604,7 @@ export default function FinancePage({ section }: FinancePageProps) {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Icon (emoji)</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Icon (emoji)</label>
                     <Input placeholder="e.g. 🛒" value={categoryForm.icon} onChange={(e) => setCategoryForm({ ...categoryForm, icon: e.target.value })} maxLength={4} />
                   </div>
                   <div className="sm:col-span-2 lg:col-span-4 flex gap-2">
@@ -612,9 +619,9 @@ export default function FinancePage({ section }: FinancePageProps) {
           {/* Categories */}
           {categories.length === 0 ? (
             <div className="text-center py-16">
-              <Tags className={cn("h-12 w-12 mx-auto mb-4", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")} />
+              <Tags className={cn("h-12 w-12 mx-auto mb-4", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")} />
               <h2 className={cn("text-lg font-semibold mb-1", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>No categories yet</h2>
-              <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Create categories to organise your transactions.</p>
+              <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Create categories to organise your transactions.</p>
             </div>
           ) : (
             <div className="grid gap-6 lg:grid-cols-2" data-tutorial="categories-list">
@@ -636,8 +643,8 @@ export default function FinancePage({ section }: FinancePageProps) {
                             <span className={cn("text-sm font-medium", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{cat.name}</span>
                           </div>
                           <div className="flex gap-1">
-                            <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#ABA9A2] hover:text-[#EDEBE6]")} onClick={() => handleEditCategory(cat)}><Edit2 className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#ABA9A2] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "category", id: cat.id, name: cat.name })}><Trash2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]")} onClick={() => handleEditCategory(cat)}><Edit2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "category", id: cat.id, name: cat.name })}><Trash2 className="h-4 w-4" /></Button>
                           </div>
                         </div>
                       ))}
@@ -664,8 +671,8 @@ export default function FinancePage({ section }: FinancePageProps) {
                             <span className={cn("text-sm font-medium", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{cat.name}</span>
                           </div>
                           <div className="flex gap-1">
-                            <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#ABA9A2] hover:text-[#EDEBE6]")} onClick={() => handleEditCategory(cat)}><Edit2 className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#ABA9A2] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "category", id: cat.id, name: cat.name })}><Trash2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]")} onClick={() => handleEditCategory(cat)}><Edit2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "category", id: cat.id, name: cat.name })}><Trash2 className="h-4 w-4" /></Button>
                           </div>
                         </div>
                       ))}
@@ -688,7 +695,7 @@ export default function FinancePage({ section }: FinancePageProps) {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-tutorial="budgets-page">
             <div>
               <h2 className={cn("text-lg sm:text-xl font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Budgets</h2>
-              <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Track your spending limits</p>
+              <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Track your spending limits</p>
             </div>
             <Button onClick={handleAddBudgetClick} size="sm" className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
@@ -706,25 +713,25 @@ export default function FinancePage({ section }: FinancePageProps) {
               <CardContent>
                 <form onSubmit={handleBudgetSubmit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Name</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Name</label>
                     <Input placeholder="e.g. Monthly groceries" value={budgetForm.name} onChange={(e) => setBudgetForm({ ...budgetForm, name: e.target.value })} required />
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Amount</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Amount</label>
                     <Input type="number" step="0.01" placeholder="0.00" value={budgetForm.amount} onChange={(e) => setBudgetForm({ ...budgetForm, amount: e.target.value })} disabled={editingBudget?.amount_from_recurring} required />
-                    <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                    <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                       {editingBudget?.amount_from_recurring ? "Set by this budget's bills" : "Replaced by the total of this budget's bills once you add any"}
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Category</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Category</label>
                     <select className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm" value={budgetForm.category_id} onChange={(e) => setBudgetForm({ ...budgetForm, category_id: e.target.value })} required>
                       <option value="">Select category</option>
                       {expenseCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Period</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Period</label>
                     <select className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm" value={budgetForm.period} onChange={(e) => setBudgetForm({ ...budgetForm, period: e.target.value })}>
                       <option value="weekly">Weekly</option>
                       <option value="monthly">Monthly</option>
@@ -732,11 +739,11 @@ export default function FinancePage({ section }: FinancePageProps) {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Start date</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Start date</label>
                     <Input type="date" value={budgetForm.start_date} onChange={(e) => setBudgetForm({ ...budgetForm, start_date: e.target.value })} required />
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>End date (optional)</label>
+                    <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>End date (optional)</label>
                     <Input type="date" value={budgetForm.end_date} onChange={(e) => setBudgetForm({ ...budgetForm, end_date: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2 lg:col-span-3 flex gap-2">
@@ -751,9 +758,9 @@ export default function FinancePage({ section }: FinancePageProps) {
           {/* Budgets grid */}
           {budgets.length === 0 ? (
             <div className="text-center py-16">
-              <PiggyBank className={cn("h-12 w-12 mx-auto mb-4", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")} />
+              <PiggyBank className={cn("h-12 w-12 mx-auto mb-4", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")} />
               <h2 className={cn("text-lg font-semibold mb-1", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>No budgets yet</h2>
-              <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Create a budget to start tracking your spending.</p>
+              <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Create a budget to start tracking your spending.</p>
             </div>
           ) : (
             <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3" data-tutorial="budgets-list">
@@ -763,7 +770,7 @@ export default function FinancePage({ section }: FinancePageProps) {
                 const remaining = budget.remaining ? parseFloat(budget.remaining) : parseFloat(budget.amount)
 
                 return (
-                  <Card key={budget.id} className={cn("border hover:transition-all duration-200 group cursor-pointer", "glass-card glass-hover")}>
+                  <Card key={budget.id} style={toneStyle(budget.category?.colour)} className={cn("border hover:transition-all duration-200 group cursor-pointer", "glass-card glass-hover tone-wash")}>
                     <CardHeader className="flex flex-row items-start justify-between pb-2 cursor-pointer" onClick={() => handleBudgetClick(budget)}>
                       <div className="flex items-center gap-2 min-w-0">
                         <div className={cn("p-2 rounded-lg text-white transition-colors duration-200", remaining >= 0 ? (theme === "light" ? "bg-[#6BAF92]" : "bg-[#6BAF92]") : percentage >= 90 ? "bg-red-500" : theme === "light" ? "bg-[#C97C5D]" : "bg-[#B46B52]")}>
@@ -771,35 +778,35 @@ export default function FinancePage({ section }: FinancePageProps) {
                         </div>
                         <div>
                           <CardTitle className={cn("text-base transition-colors", theme === "light" ? "group-hover:text-[#6BAF92]" : "group-hover:text-[#88B39B]")}>{budget.name}</CardTitle>
-                          <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{budget.category?.name} · {budget.period}</p>
+                          <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{budget.category?.name} · {budget.period}</p>
                         </div>
                       </div>
                       <div className="flex gap-1 items-center flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                        <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#6BAF92]" : "text-[#ABA9A2] hover:text-[#88B39B]", "-mt-1")} onClick={() => handleEditBudget(budget)}>
+                        <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#6BAF92]" : "text-[#B5AD9F] hover:text-[#88B39B]", "-mt-1")} onClick={() => handleEditBudget(budget)}>
                           <Edit2 className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#ABA9A2] hover:text-red-400", "-mt-1")} onClick={() => setItemToDelete({ kind: "budget", id: budget.id, name: budget.name })}>
+                        <Button variant="ghost" size="icon" className={cn(theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400", "-mt-1")} onClick={() => setItemToDelete({ kind: "budget", id: budget.id, name: budget.name })}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-3 cursor-pointer" onClick={() => handleBudgetClick(budget)}>
                       <div className="flex justify-between text-sm">
-                        <span className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{formatCurrency(spent)} spent</span>
+                        <span className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{formatCurrency(spent)} spent</span>
                         <span className="font-medium">{formatCurrency(budget.amount)}</span>
                       </div>
                       <div className={cn("h-4 rounded-full overflow-hidden", "progress-track")}>
-                        <div className={`h-full rounded-full transition-all duration-700 ease-out ${getProgressColour(percentage)} progress-bar-fill`} style={{ width: `${percentage}%` }} />
+                        <div className={`h-full rounded-full transition-all duration-700 ease-out ${getProgressColour(budget, percentage)} progress-bar-fill`} style={{ width: `${percentage}%` }} />
                       </div>
                       <div className="flex items-center justify-between">
                         <p className={cn("text-sm font-medium", remaining >= 0 ? (theme === "light" ? "text-[#6BAF92]" : "text-[#A8D5BA]") : "text-red-400")}>
                           {remaining >= 0 ? `${formatCurrency(remaining)} remaining` : `${formatCurrency(Math.abs(remaining))} over budget`}
                         </p>
-                        <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{percentage.toFixed(1)}% used</div>
+                        <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{percentage.toFixed(1)}% used</div>
                       </div>
                       {budget.recurring_count > 0 && (
                         <div className="flex items-center justify-between gap-2">
-                          <p className={cn("text-xs flex items-center gap-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                          <p className={cn("text-xs flex items-center gap-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                             <Repeat className="h-3 w-3" />
                             {budget.recurring_due === 0
                               ? `All ${budget.recurring_count} recurring captured`
@@ -843,8 +850,11 @@ export default function FinancePage({ section }: FinancePageProps) {
         <div className="space-y-3 xs:space-y-4 sm:space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-tutorial="transactions-page">
             <div>
-              <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>Transactions</h1>
-              <p className={cn("text-xs sm:text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{count} transaction{count !== 1 ? "s" : ""}</p>
+              <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-3", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
+                <IconChip icon={ArrowLeftRight} size="lg" />
+                Transactions
+              </h1>
+              <p className={cn("text-xs sm:text-sm mt-2", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{count} transaction{count !== 1 ? "s" : ""}</p>
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
               <Button onClick={() => setShowTransactionForm(!showTransactionForm)} className="hover:shadow-lg transition-all duration-300 w-full sm:w-auto" data-tutorial="add-transaction-button">
@@ -884,33 +894,33 @@ export default function FinancePage({ section }: FinancePageProps) {
                 <form onSubmit={handleTransactionSubmit} className="space-y-4">
                   <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Amount</label>
+                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Amount</label>
                       <Input type="number" step="0.01" placeholder="0.00" value={transactionForm.amount} onChange={(e) => setTransactionForm({ ...transactionForm, amount: e.target.value })} required />
                     </div>
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Type</label>
+                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Type</label>
                       <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.type} onChange={(e) => setTransactionForm({ ...transactionForm, type: e.target.value as "income" | "expense", category_id: "", budget_id: "" })}>
                         <option value="expense">Expense</option>
                         <option value="income">Income</option>
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Date</label>
+                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Date</label>
                       <Input type="date" value={transactionForm.date} onChange={(e) => setTransactionForm({ ...transactionForm, date: e.target.value })} required />
                     </div>
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Account Type</label>
+                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Account Type</label>
                       <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.account_type} onChange={(e) => setTransactionForm({ ...transactionForm, account_type: e.target.value as "checking" | "savings" })}>
                         <option value="checking">Checking Account</option>
                         <option value="savings">Savings Account</option>
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Description</label>
+                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Description</label>
                       <Input placeholder="e.g. Grocery shopping" value={transactionForm.description} onChange={(e) => setTransactionForm({ ...transactionForm, description: e.target.value })} />
                     </div>
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Category</label>
+                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Category</label>
                       <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.category_id} onChange={(e) => setTransactionForm({ ...transactionForm, category_id: e.target.value })}>
                         <option value="">No category</option>
                         {categories.filter((c) => c.type === transactionForm.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -918,7 +928,7 @@ export default function FinancePage({ section }: FinancePageProps) {
                     </div>
                     {transactionForm.type === "expense" && (
                       <div className="space-y-2">
-                        <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Budget</label>
+                        <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Budget</label>
                         <select className={cn("flex rounded-md border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.budget_id} onChange={(e) => handleTransactionBudgetChange(e.target.value)}>
                           <option value="">{transactionForm.category_id ? "Match by category" : "No budget"}</option>
                           {budgets.map((b) => <option key={b.id} value={b.id}>{b.name}{b.category ? ` (${b.category.name})` : ""}</option>)}
@@ -926,12 +936,12 @@ export default function FinancePage({ section }: FinancePageProps) {
                       </div>
                     )}
                     <div className="space-y-2">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Notes</label>
+                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Notes</label>
                       <Input placeholder="Optional notes" value={transactionForm.notes} onChange={(e) => setTransactionForm({ ...transactionForm, notes: e.target.value })} />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Tags</label>
+                    <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Tags</label>
                     <TagInput value={transactionForm.tags} onChange={(tags) => setTransactionForm({ ...transactionForm, tags })} placeholder="Add tags (press Enter or comma to add)" suggestions={popularTags.map(tag => tag.tag)} />
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2 justify-end">
@@ -947,7 +957,7 @@ export default function FinancePage({ section }: FinancePageProps) {
           <Card className="mobile-card">
             <CardContent className="p-0">
               {transactions.length === 0 ? (
-                <p className={cn("mobile-text text-center py-6 xs:py-8", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>No transactions found</p>
+                <p className={cn("mobile-text text-center py-6 xs:py-8", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>No transactions found</p>
               ) : (
                 <div className="divide-y">
                   {transactions.map((t) => (
@@ -961,7 +971,7 @@ export default function FinancePage({ section }: FinancePageProps) {
                                 {t.type}
                               </Badge>
                             </div>
-                            <div className={cn("flex flex-wrap items-center gap-1.5 text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                            <div className={cn("flex flex-wrap items-center gap-1.5 text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                               <span>{formatDate(t.date)}</span>
                               {getMemberName(t.created_by_user_id) && (
                                 <>
@@ -997,7 +1007,7 @@ export default function FinancePage({ section }: FinancePageProps) {
                             <span className={cn("mobile-text font-semibold", t.type === "income" ? (theme === "light" ? "text-[#6BAF92]" : "text-[#A8D5BA]") : "text-red-400")}>
                               {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
                             </span>
-                            <Button variant="ghost" size="icon" className={cn("mobile-button-sm", theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#ABA9A2] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "transaction", id: t.id, name: t.description || "" })}>
+                            <Button variant="ghost" size="icon" className={cn("mobile-button-sm", theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "transaction", id: t.id, name: t.description || "" })}>
                               <Trash2 className="h-3.5 w-3.5 xs:h-4 xs:w-4" />
                             </Button>
                           </div>

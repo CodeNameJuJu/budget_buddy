@@ -11,7 +11,7 @@ import BudgetDetailModal from "@/components/budgets/BudgetDetailModal"
 import { useFlashMessage } from "@/hooks/useFlashMessage"
 import { budgetsApi, recurringApi, transactionsApi, type Budget, type RecurringTransaction } from "@/lib/api"
 import { useAccount } from "@/contexts/AccountContext"
-import { formatCurrency, formatDate, cn } from "@/lib/utils"
+import { formatCurrency, formatDate, cn, todayLocal, toneStyle } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 
 interface RecurringPageProps {
@@ -20,12 +20,6 @@ interface RecurringPageProps {
 }
 
 const emptyBillForm = { description: "", amount: "", due_day: "", budget_id: "", notes: "" }
-
-// Today as YYYY-MM-DD in local time, to compare with a bill's pay date
-function todayKey(): string {
-  const today = new Date()
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
-}
 
 // Bills are recurring expenses stored against a budget. Shown as the Bills tab
 // of Budgets and bills.
@@ -50,10 +44,11 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
   const [expandedBudgetIDs, setExpandedBudgetIDs] = useState<Set<number>>(new Set())
 
   const isLight = theme === "light"
-  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
   const border = "glass-divider"
-  const today = todayKey()
+  // YYYY-MM-DD, to compare with a bill's pay date
+  const today = todayLocal()
 
   const dueItems = recurring.filter((r) => r.is_active && !r.triggered_this_period)
   // Totals count expenses only, matching how budget amounts are calculated
@@ -285,9 +280,9 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     )
   }
 
-  function renderSummaryCard(title: string, value: string, subtitle: string) {
+  function renderSummaryCard(title: string, value: string, subtitle: string, tone: string) {
     return (
-      <Card className={cn("border", "glass-card")}>
+      <Card className={cn("border", "glass-card tone-edge", tone)}>
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium", mutedText)}>{title}</CardTitle>
         </CardHeader>
@@ -359,8 +354,8 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
             </div>
           </div>
           <div className="flex items-center gap-1 flex-shrink-0">
-            {isItemOverdue && <Badge className={cn("text-xs text-white", overdueColour)}>Overdue</Badge>}
-            {isDue && !isItemOverdue && <Badge className={cn("text-xs text-[#1F2A24]", dueColour)}>Due</Badge>}
+            {isItemOverdue && <Badge variant="destructive" className="text-xs">Overdue</Badge>}
+            {isDue && !isItemOverdue && <Badge className={cn("text-xs bg-none text-[#1F2A24]", dueColour)}>Due</Badge>}
             {item.is_active && (
               <Button size="sm" variant={item.triggered_this_period ? "outline" : "default"} disabled={triggeringId !== null} onClick={() => openCapture(item)} aria-expanded={captureBillID === item.id}>
                 <Play className="h-3.5 w-3.5 mr-1" />
@@ -390,7 +385,7 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
     const overdue = items.filter(isOverdue).length
     const isExpanded = expandedBudgetIDs.has(budget.id)
     return (
-      <Card key={budget.id} className={cn("border", "glass-card")}>
+      <Card key={budget.id} style={toneStyle(budget.category?.colour)} className={cn("border", "glass-card tone-wash")}>
         <CardHeader className={cn("flex flex-row items-center justify-between gap-2", isExpanded ? "pb-3" : "pb-6 sm:pb-3")}>
           {/* On mobile the header toggles the section; on larger screens it is always open */}
           <button
@@ -444,9 +439,9 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
         {showBillForm && renderBillForm()}
 
         <div className="grid gap-4 sm:grid-cols-3">
-          {renderSummaryCard("Still due", formatCurrency(dueTotal), `${dueItems.length} bill${dueItems.length === 1 ? "" : "s"} not yet captured this month`)}
-          {renderSummaryCard("Each month", formatCurrency(activeTotal), `${recurring.filter((r) => r.is_active).length} active bill${recurring.filter((r) => r.is_active).length === 1 ? "" : "s"}`)}
-          {renderSummaryCard("Budgets", String(budgets.filter((b) => b.recurring_count > 0).length), "budgets with bills")}
+          {renderSummaryCard("Still due", formatCurrency(dueTotal), `${dueItems.length} bill${dueItems.length === 1 ? "" : "s"} not yet captured this month`, "tone-terracotta")}
+          {renderSummaryCard("Each month", formatCurrency(activeTotal), `${recurring.filter((r) => r.is_active).length} active bill${recurring.filter((r) => r.is_active).length === 1 ? "" : "s"}`, "tone-gold")}
+          {renderSummaryCard("Budgets", String(budgets.filter((b) => b.recurring_count > 0).length), "budgets with bills", "tone-green")}
         </div>
 
         {loading ? (

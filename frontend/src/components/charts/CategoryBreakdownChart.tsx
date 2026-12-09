@@ -20,7 +20,7 @@ const COLORS = [
   '#D9B44A', // Accent Gold
   '#C97C5D', // Warning
   '#6C7A73', // Muted
-  '#ABA9A2', // Dark Muted
+  '#B5AD9F', // Dark Muted
   '#E6E0D6', // Border
   '#38352F', // Dark Border
 ]

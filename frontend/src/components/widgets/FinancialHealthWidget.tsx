@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Heart, TrendingUp, TrendingDown, DollarSign, PiggyBank, Target, AlertTriangle } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { analyticsApi, type FinancialHealth } from "@/lib/analytics"
@@ -66,7 +67,7 @@ export default function FinancialHealthWidget({ accountId, size }: FinancialHeal
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <Heart className="h-4 w-4" />
+            <IconChip icon={Heart} size="sm" />
             Financial Health
           </CardTitle>
         </CardHeader>
@@ -95,7 +96,7 @@ export default function FinancialHealthWidget({ accountId, size }: FinancialHeal
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <Heart className="h-4 w-4" />
+            <IconChip icon={Heart} size="sm" />
             Financial Health
           </CardTitle>
         </CardHeader>
@@ -114,7 +115,7 @@ export default function FinancialHealthWidget({ accountId, size }: FinancialHeal
     <Card className="h-full flex flex-col">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
-          <Heart className="h-4 w-4" />
+          <IconChip icon={Heart} size="sm" />
           Financial Health
         </CardTitle>
       </CardHeader>
@@ -173,10 +174,10 @@ export default function FinancialHealthWidget({ accountId, size }: FinancialHeal
           {/* Recommendations */}
           {data.recommendations && data.recommendations.length > 0 && (
             <div className="space-y-2">
-              <p className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Recommendations:</p>
+              <p className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Recommendations:</p>
               <ul className="space-y-1">
                 {data.recommendations.map((rec, index) => (
-                  <li key={index} className={cn("text-xs flex items-start gap-2", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                  <li key={index} className={cn("text-xs flex items-start gap-2", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                     <span className={cn("mt-1", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>•</span>
                     <span>{rec}</span>
                   </li>

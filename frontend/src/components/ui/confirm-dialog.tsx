@@ -46,7 +46,7 @@ export function ConfirmDialog({
           <DialogTitle className={cn(theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
             {title}
           </DialogTitle>
-          <DialogDescription className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+          <DialogDescription className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
             {description}
           </DialogDescription>
         </DialogHeader>

@@ -38,15 +38,15 @@ export default function TutorialBubble({
           <Button
             variant="ghost"
             size="icon"
-            className={cn("h-6 w-6", theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#ABA9A2] hover:text-[#EDEBE6]")}
+            className={cn("h-6 w-6", theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]")}
             onClick={onSkip}
           >
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <p className={cn("text-sm mb-4", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{description}</p>
+        <p className={cn("text-sm mb-4", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{description}</p>
         <div className="flex items-center justify-between">
-          <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+          <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
             {currentStep && totalSteps && `${currentStep} of ${totalSteps}`}
           </div>
           <div className="flex gap-2">

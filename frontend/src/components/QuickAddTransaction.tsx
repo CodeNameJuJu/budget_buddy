@@ -104,7 +104,7 @@ export default function QuickAddTransaction({ onTransactionAdded }: QuickAddTran
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Amount</label>
+              <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Amount</label>
               <Input
                 type="number"
                 step="0.01"
@@ -117,7 +117,7 @@ export default function QuickAddTransaction({ onTransactionAdded }: QuickAddTran
               />
             </div>
             <div className="space-y-2">
-              <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Description</label>
+              <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Description</label>
               <Input
                 placeholder="e.g. Grocery shopping at Woolworths"
                 value={description}
@@ -133,7 +133,7 @@ export default function QuickAddTransaction({ onTransactionAdded }: QuickAddTran
               variant="ghost"
               size="sm"
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}
+              className={cn(theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}
             >
               {showAdvanced ? (
                 <ChevronUp className="h-4 w-4 mr-1" />
@@ -153,7 +153,7 @@ export default function QuickAddTransaction({ onTransactionAdded }: QuickAddTran
           {showAdvanced && (
             <div className="space-y-4 pt-4 border-t">
               <div className="space-y-2">
-                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Notes (optional)</label>
+                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Notes (optional)</label>
                 <Input
                   placeholder="Additional notes..."
                   value={notes}

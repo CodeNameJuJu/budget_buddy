@@ -43,7 +43,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
   const [loadError, setLoadError] = useState<string | null>(null)
 
   const isLight = theme === "light"
-  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
   const border = "glass-divider"
   const dueCount = recurring.filter((r) => r.is_active && !r.triggered_this_period).length
@@ -256,7 +256,7 @@ export default function BudgetDetailModal({ budget, onClose, onChanged }: Budget
           </div>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">
-          {isDue && <Badge className={cn("text-xs", isLight ? "bg-[#D9B44A] text-[#1F2A24]" : "bg-[#C9A24A] text-[#1F2A24]")}>Due</Badge>}
+          {isDue && <Badge className={cn("text-xs bg-none text-[#1F2A24]", isLight ? "bg-[#D9B44A]" : "bg-[#C9A24A]")}>Due</Badge>}
           {item.is_active && (
             <Button
               size="sm"

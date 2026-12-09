@@ -54,7 +54,7 @@ export default function SetupWizardPage() {
   const { startTutorial } = useTutorial()
   const { theme } = useTheme()
   const isLight = theme === "light"
-  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
   const accentText = isLight ? "text-[#6BAF92]" : "text-[#88B39B]"
 
@@ -273,7 +273,7 @@ export default function SetupWizardPage() {
               <div
                 className={cn(
                   "h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 transition-colors",
-                  isCurrent || isDone ? "bg-[#6BAF92] text-white" : isLight ? "bg-[#E6E0D6] text-[#6C7A73]" : "bg-[#38352F] text-[#ABA9A2]"
+                  isCurrent || isDone ? "bg-[#6BAF92] text-white" : isLight ? "bg-[#E6E0D6] text-[#6C7A73]" : "bg-[#38352F] text-[#B5AD9F]"
                 )}
                 aria-current={isCurrent ? "step" : undefined}
               >

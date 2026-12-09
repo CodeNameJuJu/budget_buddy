@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { PiggyBank, AlertTriangle, ChevronDown, ChevronUp, X, ArrowLeft } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -90,7 +91,7 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
       )}>
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <PiggyBank className="h-4 w-4" />
+            <IconChip icon={PiggyBank} size="sm" />
             Budget Progress
           </CardTitle>
         </CardHeader>
@@ -119,13 +120,13 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
       )}>
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <PiggyBank className="h-4 w-4" />
+            <IconChip icon={PiggyBank} size="sm" />
             Budget Progress
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className={cn("text-center py-8", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
-            <PiggyBank className={cn("h-8 w-8 mx-auto mb-2 opacity-50", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")} />
+          <div className={cn("text-center py-8", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
+            <PiggyBank className={cn("h-8 w-8 mx-auto mb-2 opacity-50", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")} />
             <p className="text-sm mb-2">No budgets set</p>
             <p className="text-xs">Create budgets to track your spending goals</p>
           </div>
@@ -145,7 +146,7 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center justify-between", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
             <div className="flex items-center gap-2">
-              <PiggyBank className="h-4 w-4" />
+              <IconChip icon={PiggyBank} size="sm" />
               Budget Progress
               <Badge variant="secondary" className="text-xs">
                 {data.count}
@@ -195,7 +196,7 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
                       <div className="text-sm font-medium">
                         {formatCurrency(budget.spent)}
                       </div>
-                      <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                      <div className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                         of {formatCurrency(budget.amount)}
                       </div>
                     </div>
@@ -206,7 +207,7 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
                       value={displayProgress}
                       className="h-2"
                     />
-                    <div className={cn("flex items-center justify-between text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                    <div className={cn("flex items-center justify-between text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                       <span>{budget.category}</span>
                       <span className={cn(
                         isOverBudget ? "text-red-400 font-medium" :
@@ -223,7 +224,7 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
 
             {!isExpanded && hasMore && (
               <div className="text-center pt-2">
-                <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   {data.count - defaultDisplayCount} more budgets
                 </p>
               </div>
@@ -242,28 +243,28 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
             <CardHeader className={cn("border-b", "glass-divider")}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <Button variant="ghost" size="icon" onClick={closeModal} className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#ABA9A2] hover:text-[#EDEBE6]")}>
+                  <Button variant="ghost" size="icon" onClick={closeModal} className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]")}>
                     <ArrowLeft className="h-4 w-4" />
                   </Button>
                   <div>
                     <CardTitle className={theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"}>{selectedBudget.name} Transactions</CardTitle>
-                    <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                    <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                       {formatCurrency(selectedBudget.spent)} of {formatCurrency(selectedBudget.amount)} spent
                     </p>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon" onClick={closeModal} className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#ABA9A2] hover:text-[#EDEBE6]")}>
+                <Button variant="ghost" size="icon" onClick={closeModal} className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]")}>
                   <X className="h-4 w-4" />
                 </Button>
               </div>
             </CardHeader>
             <CardContent className="p-0 overflow-auto">
               {transactionsLoading ? (
-                <div className={cn("p-6 text-center", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <div className={cn("p-6 text-center", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   Loading transactions...
                 </div>
               ) : transactions.length === 0 ? (
-                <div className={cn("p-6 text-center", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <div className={cn("p-6 text-center", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   No transactions found for this budget
                 </div>
               ) : (
@@ -275,7 +276,7 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
                           <p className={cn("font-medium truncate", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
                             {transaction.description || "Untitled transaction"}
                           </p>
-                          <div className={cn("flex items-center gap-2 mt-1 text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                          <div className={cn("flex items-center gap-2 mt-1 text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                             <span>{formatDate(transaction.date)}</span>
                             {transaction.category && (
                               <>

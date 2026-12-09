@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
 import { FlashMessage } from "@/components/ui/flash-message"
+import { IconChip } from "@/components/ui/icon-chip"
 import { useFlashMessage } from "@/hooks/useFlashMessage"
 import {
   Plus,
@@ -26,17 +27,17 @@ import { savingsApi, transactionsApi, type SavingsSummary, type SavingsPot, type
 import { useAccount } from "@/contexts/AccountContext"
 import { formatCurrency } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
-import { cn } from "@/lib/utils"
+import { cn, toneStyle } from "@/lib/utils"
 
 const COLOUR_OPTIONS = [
-  { label: "Primary Green", value: "#6BAF92" },
-  { label: "Light Green", value: "#88B39B" },
-  { label: "Accent Gold", value: "#D9B44A" },
-  { label: "Warning", value: "#C97C5D" },
-  { label: "Muted", value: "#6C7A73" },
-  { label: "Dark Muted", value: "#ABA9A2" },
-  { label: "Border", value: "#E6E0D6" },
-  { label: "Dark Border", value: "#38352F" },
+  { label: "Green", value: "#6BAF92" },
+  { label: "Sage", value: "#88B39B" },
+  { label: "Gold", value: "#D9B44A" },
+  { label: "Terracotta", value: "#C97C5D" },
+  { label: "Dusk blue", value: "#5E93B5" },
+  { label: "Plum", value: "#9C6FA0" },
+  { label: "Sand", value: "#B5AD9F" },
+  { label: "Slate", value: "#6C7A73" },
 ]
 
 export default function SavingsPage() {
@@ -279,7 +280,7 @@ export default function SavingsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className={theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"}>Loading savings...</p>
+        <p className={theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"}>Loading savings...</p>
       </div>
     )
   }
@@ -300,10 +301,13 @@ export default function SavingsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className={cn(
-            "text-2xl font-bold tracking-tight",
+            "text-2xl font-bold tracking-tight flex items-center gap-3 mb-2",
             theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
-          )}>Savings</h1>
-          <p className={theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"}>
+          )}>
+            <IconChip icon={Landmark} size="lg" />
+            Savings
+          </h1>
+          <p className={theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"}>
             Break your savings into pots and track allocations
           </p>
         </div>
@@ -317,15 +321,15 @@ export default function SavingsPage() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card className={cn(
           "border",
-          "glass-card"
+          "glass-card tone-edge tone-gold"
         )}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+            <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Actual savings balance
             </CardTitle>
             <button
               onClick={() => setEditingBalance(!editingBalance)}
-              className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#ABA9A2] hover:text-[#EDEBE6]")}
+              className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]")}
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -352,7 +356,7 @@ export default function SavingsPage() {
                   : "Not set"}
               </div>
             )}
-            <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+            <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Enter your actual bank savings balance
             </p>
           </CardContent>
@@ -360,10 +364,10 @@ export default function SavingsPage() {
 
         <Card className={cn(
           "border",
-          "glass-card"
+          "glass-card tone-edge tone-sky"
         )}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+            <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Total allocated
             </CardTitle>
             <Landmark className={cn("h-4 w-4", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
@@ -372,7 +376,7 @@ export default function SavingsPage() {
             <div className={cn("text-2xl font-bold", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")}>
               {formatCurrency(totalAllocated)}
             </div>
-            <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+            <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Sum of all pot allocations
             </p>
           </CardContent>
@@ -380,10 +384,10 @@ export default function SavingsPage() {
 
         <Card className={cn(
           "border",
-          "glass-card"
+          "glass-card tone-edge tone-terracotta"
         )}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+            <CardTitle className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Unallocated
             </CardTitle>
             {unallocated >= 0 ? (
@@ -402,7 +406,7 @@ export default function SavingsPage() {
             >
               {hasBalance ? formatCurrency(Math.abs(unallocated)) : "-"}
             </div>
-            <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+            <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               {!hasBalance
                 ? "Enter your savings balance to see what isn't in a pot yet"
                 : unallocated >= 0
@@ -601,7 +605,7 @@ export default function SavingsPage() {
               className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
             >
               <div className="space-y-2">
-                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Name</label>
+                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Name</label>
                 <Input
                   placeholder="e.g. Emergency fund"
                   value={potForm.name}
@@ -612,7 +616,7 @@ export default function SavingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   Target amount (optional)
                 </label>
                 <Input
@@ -626,7 +630,7 @@ export default function SavingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label htmlFor="pot-target-date" className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <label htmlFor="pot-target-date" className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   Reach it by (optional)
                 </label>
                 <Input
@@ -637,7 +641,7 @@ export default function SavingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Colour</label>
+                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Colour</label>
                 <div className="flex gap-1.5 flex-wrap items-center">
                   {COLOUR_OPTIONS.map((c) => (
                     <button
@@ -665,7 +669,7 @@ export default function SavingsPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   Contribution (optional)
                 </label>
                 <Input
@@ -679,7 +683,7 @@ export default function SavingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   Contribution period
                 </label>
                 <select
@@ -695,7 +699,7 @@ export default function SavingsPage() {
                 </select>
               </div>
               <div className="space-y-2">
-                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Icon (emoji)</label>
+                <label className={cn("text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Icon (emoji)</label>
                 <Input
                   placeholder="e.g. 🏦"
                   value={potForm.icon}
@@ -729,13 +733,13 @@ export default function SavingsPage() {
         <div className="text-center py-16">
           <Landmark className={cn(
             "h-12 w-12 mx-auto mb-4",
-            theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+            theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
           )} />
           <h2 className={cn(
             "text-lg font-semibold mb-1",
             theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
           )}>No savings pots yet</h2>
-          <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+          <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
             Create pots to break your savings into categories.
           </p>
         </div>
@@ -754,9 +758,9 @@ export default function SavingsPage() {
             const potForecast = forecast?.pots.find((f) => f.pot_id === pot.id)
 
             return (
-              <Card key={pot.id} className={cn(
+              <Card key={pot.id} style={toneStyle(pot.colour)} className={cn(
                 "border",
-                "glass-card"
+                "glass-card tone-wash"
               )}>
                 <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
                   <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -771,7 +775,7 @@ export default function SavingsPage() {
                     <div className="min-w-0">
                       <CardTitle className={cn("text-base break-words", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{pot.name}</CardTitle>
                       {target !== null && (
-                        <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                        <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                           Target: {formatCurrency(target)}
                         </p>
                       )}
@@ -781,7 +785,7 @@ export default function SavingsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#ABA9A2] hover:text-[#EDEBE6]", "-mt-1")}
+                      className={cn(theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]", "-mt-1")}
                       onClick={() => handleEditPotClick(pot)}
                     >
                       <Edit2 className="h-4 w-4" />
@@ -789,7 +793,7 @@ export default function SavingsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={cn(theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#ABA9A2] hover:text-red-400", "-mt-1")}
+                      className={cn(theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400", "-mt-1")}
                       onClick={() => handleDeletePotClick(pot.id)}
                     >
                       <Trash2 className="h-4 w-4" />

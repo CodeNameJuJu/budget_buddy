@@ -100,7 +100,7 @@ export const LoginForm: React.FC = () => {
           </h2>
           <p className={cn(
             "mt-2 text-center text-sm",
-            theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+            theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
           )}>
             Or{' '}
             <Link to="/register" state={location.state} className={cn(
@@ -117,7 +117,7 @@ export const LoginForm: React.FC = () => {
             <div>
               <label htmlFor="email" className={cn(
                 "block text-sm font-medium",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 Email address
               </label>
@@ -144,7 +144,7 @@ export const LoginForm: React.FC = () => {
             <div>
               <label htmlFor="password" className={cn(
                 "block text-sm font-medium",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 Password
               </label>
@@ -169,7 +169,7 @@ export const LoginForm: React.FC = () => {
                   className="absolute inset-y-0 right-0 pr-3 flex items-center"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  <span className={theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"}>
+                  <span className={theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"}>
                     {showPassword ? 'Hide' : 'Show'}
                   </span>
                 </button>
@@ -197,7 +197,7 @@ export const LoginForm: React.FC = () => {
               />
               <label htmlFor="remember-me" className={cn(
                 "ml-2 block text-sm",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 Remember me {formData.rememberMe ? '(ON)' : '(OFF)'}
               </label>

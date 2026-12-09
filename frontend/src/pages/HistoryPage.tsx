@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { History } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { historyApi, type CycleHistory } from "@/lib/api"
 import { useTheme } from "@/contexts/ThemeContext"
@@ -20,7 +21,7 @@ function shortMonth(isoDate: string): string {
 export default function HistoryPage() {
   const { theme } = useTheme()
   const isLight = theme === "light"
-  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
 
   const [history, setHistory] = useState<CycleHistory[]>([])
@@ -180,8 +181,8 @@ export default function HistoryPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className={cn("text-2xl font-bold tracking-tight flex items-center gap-2", strongText)}>
-            <History className="h-6 w-6 text-[#6BAF92]" />
+          <h1 className={cn("text-2xl font-bold tracking-tight flex items-center gap-3 mb-2", strongText)}>
+            <IconChip icon={History} size="lg" />
             History
           </h1>
           <p className={mutedText}>How each pay month went</p>

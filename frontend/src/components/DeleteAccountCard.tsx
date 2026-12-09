@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 export default function DeleteAccountCard() {
   const { logout } = useAuth()
   const { theme } = useTheme()
-  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
 
   const [isOpen, setIsOpen] = useState(false)

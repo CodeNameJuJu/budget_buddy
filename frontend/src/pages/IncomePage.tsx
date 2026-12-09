@@ -40,7 +40,7 @@ function memberName(member: AccountMember): string {
 export default function IncomePage() {
   const { theme } = useTheme()
   const isLight = theme === "light"
-  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
   const { message, showMessage, showError } = useFlashMessage()
 

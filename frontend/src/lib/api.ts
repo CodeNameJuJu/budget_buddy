@@ -2,7 +2,8 @@ import { clearStorageTokens, getActiveStorage, getAccessToken, writeTokens } fro
 
 const API_BASE = import.meta.env.PROD 
   ? `${import.meta.env.RAILWAY_SERVICE_BUDGET_BUDDY_URL || 'https://budgetbuddy-production-b70f.up.railway.app'}/api`
-  : 'https://budgetbuddy-production-b70f.up.railway.app/api'
+  // Set VITE_API_BASE (as for auth) to run against a local backend
+  : (import.meta.env.VITE_API_BASE || 'https://budgetbuddy-production-b70f.up.railway.app/api')
 
 async function request<T>(path: string, options?: RequestInit, isFormData?: boolean): Promise<T> {
   const token = getAccessToken()

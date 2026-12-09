@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Tag, ChevronDown, ChevronUp } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,7 +26,7 @@ interface CategoryBreakdownData {
   period: string
 }
 
-const COLORS = ['#6BAF92', '#88B39B', '#D9B44A', '#C97C5D', '#6C7A73', '#ABA9A2', '#E6E0D6', '#38352F']
+const COLORS = ['#6BAF92', '#88B39B', '#D9B44A', '#C97C5D', '#6C7A73', '#B5AD9F', '#E6E0D6', '#38352F']
 
 export default function CategoryBreakdownWidget({ accountId, size }: CategoryBreakdownWidgetProps) {
   const [data, setData] = useState<CategoryBreakdownData | null>(null)
@@ -53,7 +54,7 @@ export default function CategoryBreakdownWidget({ accountId, size }: CategoryBre
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <Tag className="h-4 w-4" />
+            <IconChip icon={Tag} size="sm" />
             Category Breakdown
           </CardTitle>
         </CardHeader>
@@ -76,7 +77,7 @@ export default function CategoryBreakdownWidget({ accountId, size }: CategoryBre
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <Tag className="h-4 w-4" />
+            <IconChip icon={Tag} size="sm" />
             Category Breakdown
           </CardTitle>
         </CardHeader>
@@ -107,7 +108,7 @@ export default function CategoryBreakdownWidget({ accountId, size }: CategoryBre
       <CardHeader className="pb-2">
         <CardTitle className={cn("text-sm font-medium flex items-center justify-between", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
           <div className="flex items-center gap-2">
-            <Tag className="h-4 w-4" />
+            <IconChip icon={Tag} size="sm" />
             Category Breakdown
           </div>
           {hasMore && (

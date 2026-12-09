@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { TrendingUp, TrendingDown, DollarSign, Target, AlertCircle, CheckCircle, BarChart3 } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { analyticsApi, type SpendingTrend, type CategoryBreakdown, type FinancialHealth } from "@/lib/analytics"
@@ -67,7 +68,7 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className={theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"}>Loading analytics...</p>
+        <p className={theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"}>Loading analytics...</p>
       </div>
     )
   }
@@ -76,10 +77,13 @@ export default function AnalyticsPage() {
     <div className="space-y-8">
       <div>
         <h1 className={cn(
-          "text-2xl font-bold tracking-tight",
+          "text-2xl font-bold tracking-tight flex items-center gap-3 mb-2",
           theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
-        )}>Analytics</h1>
-        <p className={theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"}>Insights into your financial patterns</p>
+        )}>
+          <IconChip icon={BarChart3} size="lg" />
+          Analytics
+        </h1>
+        <p className={theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"}>Insights into your financial patterns</p>
       </div>
 
       {/* Cycle summary */}
@@ -88,6 +92,7 @@ export default function AnalyticsPage() {
           {[
             {
               label: "Income this cycle",
+              tone: "tone-green",
               value: latestTrend.income,
               change: percentChange(latestTrend.income, previousTrend?.income),
               higherIsBetter: true,
@@ -95,6 +100,7 @@ export default function AnalyticsPage() {
             },
             {
               label: "Spent this cycle",
+              tone: "tone-terracotta",
               value: latestTrend.expenses,
               change: percentChange(latestTrend.expenses, previousTrend?.expenses),
               higherIsBetter: false,
@@ -102,6 +108,7 @@ export default function AnalyticsPage() {
             },
             {
               label: "Net savings this cycle",
+              tone: "tone-gold",
               value: latestTrend.savings,
               change: percentChange(latestTrend.savings, previousTrend?.savings),
               higherIsBetter: true,
@@ -112,11 +119,12 @@ export default function AnalyticsPage() {
             return (
               <Card key={card.label} className={cn(
                 "border",
-                "glass-card"
+                "glass-card tone-edge",
+                card.tone
               )}>
                 <CardContent className="pt-6">
                   <div className="flex items-center justify-between">
-                    <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{card.label}</p>
+                    <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{card.label}</p>
                     <div className="p-2 rounded-full bg-[#6BAF92] text-white">{card.icon}</div>
                   </div>
                   <p className={cn(
@@ -165,15 +173,15 @@ export default function AnalyticsPage() {
               </div>
               <div className="ml-8 space-y-3">
                 <div>
-                  <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Savings Rate</p>
+                  <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Savings Rate</p>
                   <p className={cn("text-lg font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{formatPercentage(financialHealth.savings_rate)}</p>
                 </div>
                 <div>
-                  <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Budget Adherence</p>
+                  <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Budget Adherence</p>
                   <p className={cn("text-lg font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{formatPercentage(financialHealth.budget_adherence)}</p>
                 </div>
                 <div>
-                  <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>Income Stability</p>
+                  <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Income Stability</p>
                   <p className={cn("text-lg font-semibold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>{formatPercentage(financialHealth.income_stability)}</p>
                 </div>
               </div>
@@ -182,13 +190,13 @@ export default function AnalyticsPage() {
               <div className="mt-6">
                 <p className={cn(
                   "text-sm font-medium mb-2",
-                  theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                  theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
                 )}>Recommendations:</p>
                 <ul className="space-y-1">
                   {financialHealth.recommendations.map((rec, index) => (
                     <li key={index} className={cn(
                       "text-sm flex items-start gap-2",
-                      theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                      theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
                     )}>
                       <span className={cn(
                         theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]"

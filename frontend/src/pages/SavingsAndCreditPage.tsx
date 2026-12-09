@@ -15,7 +15,7 @@ export default function SavingsAndCreditPage() {
   const [activeTab, setActiveTab] = useTabParam(TABS.map((tab) => tab.id))
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 tone-gold">
       <SectionTabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
       {activeTab === "savings" ? <SavingsPage /> : <CreditsPage />}
     </div>

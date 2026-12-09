@@ -25,7 +25,7 @@ function initials(member: AccountMember): string {
 export default function AccountMembersCard({ refreshKey = 0 }: AccountMembersCardProps) {
   const { user } = useAuth()
   const { theme } = useTheme()
-  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
 
   const [members, setMembers] = useState<AccountMember[]>([])

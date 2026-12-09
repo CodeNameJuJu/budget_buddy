@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { PiggyBank, TrendingUp, Target, Calendar, ChevronDown, ChevronUp } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -55,7 +56,7 @@ export default function SavingsSummaryWidget({ accountId, size }: SavingsSummary
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <PiggyBank className="h-4 w-4" />
+            <IconChip icon={PiggyBank} size="sm" />
             Savings Summary
           </CardTitle>
         </CardHeader>
@@ -84,7 +85,7 @@ export default function SavingsSummaryWidget({ accountId, size }: SavingsSummary
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <PiggyBank className="h-4 w-4" />
+            <IconChip icon={PiggyBank} size="sm" />
             Savings Summary
           </CardTitle>
         </CardHeader>
@@ -112,7 +113,7 @@ export default function SavingsSummaryWidget({ accountId, size }: SavingsSummary
       <CardHeader className="pb-2">
         <CardTitle className={cn("text-sm font-medium flex items-center justify-between", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
           <div className="flex items-center gap-2">
-            <PiggyBank className="h-4 w-4" />
+            <IconChip icon={PiggyBank} size="sm" />
             Savings Summary
           </div>
           {hasMore && (

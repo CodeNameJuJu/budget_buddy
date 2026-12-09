@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { PiggyBank, TrendingDown, ChevronDown, ChevronUp } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -52,7 +53,7 @@ export default function SavingsWithdrawalsWidget({ accountId, size }: SavingsWit
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <PiggyBank className="h-4 w-4" />
+            <IconChip icon={PiggyBank} size="sm" />
             Savings Withdrawals
           </CardTitle>
         </CardHeader>
@@ -84,7 +85,7 @@ export default function SavingsWithdrawalsWidget({ accountId, size }: SavingsWit
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <PiggyBank className="h-4 w-4" />
+            <IconChip icon={PiggyBank} size="sm" />
             Savings Withdrawals
           </CardTitle>
         </CardHeader>
@@ -109,7 +110,7 @@ export default function SavingsWithdrawalsWidget({ accountId, size }: SavingsWit
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <PiggyBank className="h-4 w-4" />
+            <IconChip icon={PiggyBank} size="sm" />
             Savings Withdrawals
             <Badge variant="secondary" className="text-xs">
               {data.count}

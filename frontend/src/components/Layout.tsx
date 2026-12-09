@@ -38,12 +38,14 @@ import { useTheme } from "@/contexts/ThemeContext"
 
 // Kept short on purpose: the monthly routine is plan (budgets and bills),
 // record (transactions), save, and review (insights)
+// Each section has its own tone (see .tone-* in index.css), shared with its
+// page heading so the colour tells you where you are
 const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Home" },
-  { to: "/budgets", icon: PiggyBank, label: "Budgets and bills" },
-  { to: "/transactions", icon: ArrowLeftRight, label: "Transactions" },
-  { to: "/savings", icon: Landmark, label: "Savings and credit" },
-  { to: "/insights", icon: BarChart3, label: "Insights" },
+  { to: "/", icon: LayoutDashboard, label: "Home", tone: "tone-green" },
+  { to: "/budgets", icon: PiggyBank, label: "Budgets and bills", tone: "tone-terracotta" },
+  { to: "/transactions", icon: ArrowLeftRight, label: "Transactions", tone: "tone-sky" },
+  { to: "/savings", icon: Landmark, label: "Savings and credit", tone: "tone-gold" },
+  { to: "/insights", icon: BarChart3, label: "Insights", tone: "tone-plum" },
 ]
 
 // Less frequent destinations live in the profile menu
@@ -287,7 +289,7 @@ export default function Layout() {
                   )}>Bêre Bietjie</h1>
                   <p className={cn(
                     "text-xs xs:text-sm hidden md:block",
-                    theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                    theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
                   )}>Your local financial companion</p>
                 </div>
               </div>
@@ -299,7 +301,7 @@ export default function Layout() {
                     "p-2 rounded-lg transition-colors duration-200",
                     theme === "light"
                       ? "hover:bg-[#D9B44A] text-[#6C7A73]"
-                      : "hover:bg-[#C9A24A] text-[#ABA9A2]"
+                      : "hover:bg-[#C9A24A] text-[#B5AD9F]"
                   )}
                   aria-label="Toggle theme"
                 >
@@ -330,20 +332,16 @@ export default function Layout() {
                   className={({ isActive }) =>
                     cn(
                       "group flex items-center justify-start gap-2 xs:gap-3 px-2 xs:px-3 py-2 xs:py-2.5 rounded-xl text-sm font-medium transition-all duration-200 mobile-app-button nav-item-mobile",
+                      item.tone,
                       isActive
-                        ? theme === "light"
-                          ? "bg-gradient-to-r from-[#6BAF92] to-[#5E9C7E] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_18px_rgba(94,156,126,0.4)] transform scale-[1.02]"
-                          : "bg-gradient-to-r from-[#6BAF92] to-[#5E9C7E] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_18px_rgba(94,156,126,0.4)] transform scale-[1.02]"
+                        ? "nav-active font-semibold"
                         : theme === "light"
                           ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24] hover:shadow-sm hover:transform hover:translate-x-1"
-                          : "text-[#ABA9A2] hover:bg-white/10 hover:text-[#EDEBE6] hover:shadow-sm hover:transform hover:translate-x-1"
+                          : "text-[#B5AD9F] hover:bg-white/10 hover:text-[#EDEBE6] hover:shadow-sm hover:transform hover:translate-x-1"
                     )
                   }
                 >
-                  <div className={cn(
-                    "p-1.5 rounded-lg transition-all duration-200 flex-shrink-0 relative",
-                    "group-hover:scale-110 group-[.active]:bg-white/20"
-                  )}>
+                  <div className="icon-chip p-1.5 rounded-lg transition-all duration-200 relative group-hover:scale-110">
                     <item.icon className="h-4 w-5 xs:h-5 xs:w-5" />
                   </div>
                   <span className="truncate font-medium">{item.label}</span>
@@ -361,7 +359,7 @@ export default function Layout() {
               onClick={handleProfileClick}
               className={cn(
                 "glass-card glass-hover group flex items-center gap-3 xs:gap-4 w-full px-3 xs:px-4 py-3 xs:py-3.5 rounded-xl text-sm xs:text-base font-medium mobile-app-button",
-                theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#ABA9A2] hover:text-[#EDEBE6]"
+                theme === "light" ? "text-[#6C7A73] hover:text-[#1F2A24]" : "text-[#B5AD9F] hover:text-[#EDEBE6]"
               )}
             >
               {user?.profile_picture_url ? (
@@ -402,7 +400,7 @@ export default function Layout() {
                       "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200",
                       theme === "light"
                         ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24]"
-                        : "text-[#ABA9A2] hover:bg-white/10 hover:text-[#EDEBE6]"
+                        : "text-[#B5AD9F] hover:bg-white/10 hover:text-[#EDEBE6]"
                     )}
                   >
                     <Smartphone className="h-4 w-4" />
@@ -417,7 +415,7 @@ export default function Layout() {
                       "w-full flex items-center gap-3 px-4 py-3 text-left transition-all duration-200",
                       theme === "light"
                         ? "text-[#6C7A73] hover:bg-white/50 hover:text-[#1F2A24]"
-                        : "text-[#ABA9A2] hover:bg-white/10 hover:text-[#EDEBE6]"
+                        : "text-[#B5AD9F] hover:bg-white/10 hover:text-[#EDEBE6]"
                     )}
                   >
                     <item.icon className="h-4 w-4" />
@@ -441,7 +439,7 @@ export default function Layout() {
                 onClick={() => setShowReleaseNotes(true)}
                 className={cn(
                   "text-xs font-medium hover:underline transition-colors",
-                  theme === "light" ? "text-[#6C7A73] hover:text-[#6BAF92]" : "text-[#ABA9A2] hover:text-[#88B39B]"
+                  theme === "light" ? "text-[#6C7A73] hover:text-[#6BAF92]" : "text-[#B5AD9F] hover:text-[#88B39B]"
                 )}
               >
                 v{APP_VERSION}
@@ -464,7 +462,7 @@ export default function Layout() {
                 "p-2.5 xs:p-3 rounded-full transition-all duration-200 mobile-app-button group",
                 theme === "light"
                   ? "text-[#6C7A73] hover:bg-[#D9B44A]"
-                  : "text-[#ABA9A2] hover:bg-[#C9A24A]"
+                  : "text-[#B5AD9F] hover:bg-[#C9A24A]"
               )}
             >
               <Menu className="h-5 w-5 xs:h-6 xs:w-6 group-hover:scale-110 transition-transform" />
@@ -491,7 +489,7 @@ export default function Layout() {
                 "p-2.5 xs:p-3 rounded-full transition-all duration-200",
                 theme === "light"
                   ? "text-[#6C7A73] hover:bg-[#D9B44A]"
-                  : "text-[#ABA9A2] hover:bg-[#C9A24A]"
+                  : "text-[#B5AD9F] hover:bg-[#C9A24A]"
               )}
               aria-label="Toggle theme"
             >
@@ -543,10 +541,10 @@ export default function Layout() {
                       What's new
                     </h2>
                     <div className="flex items-center gap-2 mt-1">
-                      <Badge className={cn("text-xs", theme === "light" ? "bg-[#6BAF92] text-white" : "bg-[#6BAF92] text-white")}>
+                      <Badge className="text-xs bg-none bg-[#6BAF92] text-white">
                         v{APP_VERSION}
                       </Badge>
-                      <span className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                      <span className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                         Latest release
                       </span>
                     </div>
@@ -566,12 +564,12 @@ export default function Layout() {
                 {releases.map((release, index) => (
                   <div key={release.version} className="space-y-4">
                     {index > 0 && (
-                      <h3 className={cn("text-sm font-semibold pt-2 border-t glass-divider", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                      <h3 className={cn("text-sm font-semibold pt-2 border-t glass-divider", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                         v{release.version} · {release.date}
                       </h3>
                     )}
                     {index === 0 && release.summary && (
-                      <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>{release.date}. {release.summary}</p>
+                      <p className={cn("text-sm", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{release.date}. {release.summary}</p>
                     )}
                     {renderReleaseSection("New features", release.features, Star)}
                     {renderReleaseSection("Improvements", release.improvements, TrendingUp)}

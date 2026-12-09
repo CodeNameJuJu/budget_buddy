@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { TrendingUp, TrendingDown, ChevronDown, ChevronUp } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { dashboardApi } from "@/lib/api"
@@ -50,7 +51,7 @@ export default function SpendingTrendsWidget({ accountId, size }: SpendingTrends
       <Card className="h-full">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
+            <IconChip icon={TrendingUp} size="sm" />
             Spending Trends
           </CardTitle>
         </CardHeader>
@@ -70,7 +71,7 @@ export default function SpendingTrendsWidget({ accountId, size }: SpendingTrends
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
+            <IconChip icon={TrendingUp} size="sm" />
             Spending Trends
           </CardTitle>
         </CardHeader>
@@ -95,7 +96,7 @@ export default function SpendingTrendsWidget({ accountId, size }: SpendingTrends
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
+            <IconChip icon={TrendingUp} size="sm" />
             Spending Trends
           </div>
           {hasMore && (

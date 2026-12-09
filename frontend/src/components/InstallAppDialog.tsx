@@ -14,7 +14,7 @@ interface InstallAppDialogProps {
 // (Safari on iPhone and iPad, or when Chrome has not offered one yet)
 export default function InstallAppDialog({ open, onOpenChange }: InstallAppDialogProps) {
   const { theme } = useTheme()
-  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
   const isIOS = isIOSDevice()
 

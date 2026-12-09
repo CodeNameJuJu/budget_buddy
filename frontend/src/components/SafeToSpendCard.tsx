@@ -13,7 +13,7 @@ export default function SafeToSpendCard() {
   const { theme } = useTheme()
   const navigate = useNavigate()
   const isLight = theme === "light"
-  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = isLight ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = isLight ? "text-[#1F2A24]" : "text-[#EDEBE6]"
 
   const [data, setData] = useState<SafeToSpend | null>(null)
@@ -73,7 +73,7 @@ export default function SafeToSpendCard() {
     const amount = parseFloat(data.amount)
     const isOver = amount < 0
     return (
-      <Card className="glass-card mb-6" data-tutorial="safe-to-spend">
+      <Card className="glass-card tone-edge tone-green mb-6" data-tutorial="safe-to-spend">
         <CardContent className="pt-6 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">

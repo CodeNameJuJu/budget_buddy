@@ -53,21 +53,21 @@ export default function SpendingTrendsChart({ data }: SpendingTrendsChartProps) 
           <CartesianGrid strokeDasharray="3 3" stroke={theme === "light" ? "#E6E0D6" : "#38352F"} />
           <XAxis 
             dataKey="month" 
-            stroke={theme === "light" ? "#6C7A73" : "#ABA9A2"}
-            tick={{ fill: theme === "light" ? "#6C7A73" : "#ABA9A2" }}
+            stroke={theme === "light" ? "#6C7A73" : "#B5AD9F"}
+            tick={{ fill: theme === "light" ? "#6C7A73" : "#B5AD9F" }}
           />
           <YAxis 
             yAxisId="currency"
-            stroke={theme === "light" ? "#6C7A73" : "#ABA9A2"}
-            tick={{ fill: theme === "light" ? "#6C7A73" : "#ABA9A2" }}
+            stroke={theme === "light" ? "#6C7A73" : "#B5AD9F"}
+            tick={{ fill: theme === "light" ? "#6C7A73" : "#B5AD9F" }}
             tickFormatter={(value) => `R${value}`}
           />
           <YAxis
             yAxisId="percentage"
             orientation="right"
             domain={[0, (dataMax: number) => Math.max(100, Math.ceil(dataMax))]}
-            stroke={theme === "light" ? "#6C7A73" : "#ABA9A2"}
-            tick={{ fill: theme === "light" ? "#6C7A73" : "#ABA9A2" }}
+            stroke={theme === "light" ? "#6C7A73" : "#B5AD9F"}
+            tick={{ fill: theme === "light" ? "#6C7A73" : "#B5AD9F" }}
             tickFormatter={(value) => `${value}%`}
           />
           <Tooltip content={<CustomTooltip />} />

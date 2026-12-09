@@ -22,7 +22,7 @@ export const colors = {
     primaryLight: '#88B39B', // Lighter green
     primaryDark: '#6BAF92', // Darker green
     text: '#EDEBE6', // Light text
-    textSecondary: '#ABA9A2', // Muted text
+    textSecondary: '#B5AD9F', // Muted text
     border: '#38352F', // Border
     success: '#5E9C7E', // Primary green for success
     error: '#B46B52', // Warning color for error

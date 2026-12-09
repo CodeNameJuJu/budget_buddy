@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Wallet, TrendingUp, TrendingDown, ArrowRight } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { dashboardApi } from "@/lib/api"
@@ -45,7 +46,7 @@ export default function AccountSummaryWidget({ accountId, size }: AccountSummary
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Wallet className="h-4 w-4" />
+            <IconChip icon={Wallet} size="sm" />
             Account Summary
           </CardTitle>
         </CardHeader>
@@ -67,7 +68,7 @@ export default function AccountSummaryWidget({ accountId, size }: AccountSummary
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Wallet className="h-4 w-4" />
+            <IconChip icon={Wallet} size="sm" />
             Account Summary
           </CardTitle>
         </CardHeader>
@@ -89,7 +90,7 @@ export default function AccountSummaryWidget({ accountId, size }: AccountSummary
     <Card className="h-full">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
-          <Wallet className="h-4 w-4" />
+          <IconChip icon={Wallet} size="sm" />
           Account Summary
         </CardTitle>
       </CardHeader>

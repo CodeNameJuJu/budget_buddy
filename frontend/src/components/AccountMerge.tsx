@@ -133,7 +133,7 @@ export default function AccountMerge({ onJoined }: AccountMergeProps) {
 
   if (loading) {
     return (
-      <div className={cn("p-6 text-center", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+      <div className={cn("p-6 text-center", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
         Loading account merge requests...
       </div>
     )
@@ -211,7 +211,7 @@ export default function AccountMerge({ onJoined }: AccountMergeProps) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className={cn("text-xs mb-2", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+            <p className={cn("text-xs mb-2", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
               Copy this link and send it to your partner. It expires{" "}
               {new Date(lastToken.expires_at).toLocaleDateString()}.
             </p>
@@ -248,7 +248,7 @@ export default function AccountMerge({ onJoined }: AccountMergeProps) {
           <CardContent>
             <form onSubmit={handleCreateMergeToken} className="space-y-4">
               <div>
-                <label className={cn("block text-sm font-medium mb-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <label className={cn("block text-sm font-medium mb-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   Partner email
                 </label>
                 <Input
@@ -260,7 +260,7 @@ export default function AccountMerge({ onJoined }: AccountMergeProps) {
                   }
                   required
                 />
-                <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                <p className={cn("text-xs mt-1", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                   They can register with this email address before or after you send the link.
                 </p>
               </div>
@@ -303,7 +303,7 @@ export default function AccountMerge({ onJoined }: AccountMergeProps) {
                     </span>
                     {getStatusBadge(token.status)}
                   </div>
-                  <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>
+                  <p className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
                     Expires: {new Date(token.expires_at).toLocaleDateString()}
                   </p>
                 </div>

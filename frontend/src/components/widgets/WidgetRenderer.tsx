@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { AlertCircle } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 // Local Widget interface to match dashboard
 interface Widget {
@@ -25,6 +26,22 @@ const MonthlyComparisonWidget = lazy(() => import("./MonthlyComparisonWidget"))
 const UpcomingBillsWidget = lazy(() => import("./UpcomingBillsWidget"))
 const SavingsSummaryWidget = lazy(() => import("./SavingsSummaryWidget"))
 const FinancialHealthWidget = lazy(() => import("./FinancialHealthWidget"))
+
+// Each widget takes the tone of the section its data comes from, so the
+// dashboard isn't one colour
+const widgetTones: Record<string, string> = {
+  balance: "tone-green",
+  account_summary: "tone-green",
+  financial_health: "tone-green",
+  budget_progress: "tone-terracotta",
+  upcoming_bills: "tone-terracotta",
+  recent_transactions: "tone-sky",
+  savings_summary: "tone-gold",
+  savings_withdrawals: "tone-gold",
+  spending_trends: "tone-plum",
+  category_breakdown: "tone-plum",
+  monthly_comparison: "tone-plum",
+}
 
 // Placeholder for widgets not yet implemented
 const PlaceholderWidget = ({ widgetType }: { widgetType: string }) => (
@@ -139,7 +156,7 @@ export default function WidgetRenderer({ widget, accountId }: WidgetRendererProp
   }
 
   return (
-    <div className="transition-all duration-200 h-full">
+    <div className={cn("transition-all duration-200 h-full tone-wash", widgetTones[widget.type])}>
       {renderWidget()}
     </div>
   )

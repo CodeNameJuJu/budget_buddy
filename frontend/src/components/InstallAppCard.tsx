@@ -13,7 +13,7 @@ const DISMISSED_KEY = "install-app-card-dismissed"
 // installed it. It can be dismissed; the profile menu keeps the option.
 export default function InstallAppCard() {
   const { theme } = useTheme()
-  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const strongText = theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
   const { isInstalled, canPrompt, promptInstall } = useInstallApp()
   const [isDismissed, setIsDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY) === "true")

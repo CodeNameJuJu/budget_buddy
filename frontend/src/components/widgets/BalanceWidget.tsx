@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Wallet, TrendingUp, TrendingDown } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { dashboardApi } from "@/lib/api"
 import { formatCurrency } from "@/lib/utils"
@@ -42,7 +43,7 @@ export default function BalanceWidget({ accountId }: BalanceWidgetProps) {
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Wallet className="h-4 w-4" />
+            <IconChip icon={Wallet} size="sm" />
             Account Balance
           </CardTitle>
         </CardHeader>
@@ -60,7 +61,7 @@ export default function BalanceWidget({ accountId }: BalanceWidgetProps) {
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Wallet className="h-4 w-4" />
+            <IconChip icon={Wallet} size="sm" />
             Account Balance
           </CardTitle>
         </CardHeader>
@@ -82,7 +83,7 @@ export default function BalanceWidget({ accountId }: BalanceWidgetProps) {
     <Card className="h-full">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
-          <Wallet className="h-4 w-4" />
+          <IconChip icon={Wallet} size="sm" />
           Account Balance
         </CardTitle>
       </CardHeader>
@@ -127,7 +128,7 @@ export default function BalanceWidget({ accountId }: BalanceWidgetProps) {
           
           <div className={cn(
             "text-center text-xs",
-            theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+            theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
           )}>
             {data.period}
           </div>

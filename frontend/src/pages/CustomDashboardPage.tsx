@@ -10,6 +10,7 @@ import SafeToSpendCard from "@/components/SafeToSpendCard"
 import InstallAppCard from "@/components/InstallAppCard"
 import { dashboardApi, dashboardLayoutsApi, transactionsApi } from "@/lib/api"
 import { useAccount } from "@/contexts/AccountContext"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -253,7 +254,7 @@ export default function CustomDashboardPage() {
   }
 
   function renderFirstSteps() {
-    const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+    const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
     return (
       <Card className="glass-card mb-6">
         <CardHeader className="pb-2">
@@ -282,11 +283,11 @@ export default function CustomDashboardPage() {
     return (
       <div className="space-y-4 xs:space-y-6">
         <div className="responsive-margin">
-          <h1 className={cn("mobile-title flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <LayoutDashboard className="h-4 w-4 xs:h-5 xs:w-5 lg:h-6 lg:w-6" />
+          <h1 className={cn("mobile-title flex items-center gap-3", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
+            <IconChip icon={LayoutDashboard} tone="tone-green" size="lg" />
             Home
           </h1>
-          <p className={cn("mobile-text", theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]")}>This month at a glance</p>
+          <p className={cn("mobile-text", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>This month at a glance</p>
         </div>
         
         <div className="grid-responsive-xs">
@@ -305,21 +306,18 @@ export default function CustomDashboardPage() {
         {/* Header */}
         <div className="flex items-center justify-between gap-3 mb-6 xs:mb-8" data-tutorial="dashboard">
           <div className="flex-1 min-w-0">
-            <h1 className={cn(
-              "text-xl xs:text-2xl lg:text-3xl font-bold bg-clip-text text-transparent flex items-center gap-2 xs:gap-3",
-              theme === "light"
-                ? "bg-gradient-to-r from-[#5E9C7E] to-[#6BAF92]"
-                : "bg-gradient-to-r from-[#A8D5BA] to-[#6BAF92]"
-            )}>
-              <LayoutDashboard className={cn(
-                "h-5 w-5 xs:h-6 xs:w-6 lg:h-8 lg:w-8 flex-shrink-0",
-                theme === "light" ? "text-[#6BAF92]" : "text-[#6BAF92]"
-              )} />
-              <span className="truncate">Home</span>
+            <h1 className="text-xl xs:text-2xl lg:text-3xl font-bold flex items-center gap-3">
+              <IconChip icon={LayoutDashboard} tone="tone-green" size="lg" />
+              <span className={cn(
+                "truncate bg-clip-text text-transparent",
+                theme === "light"
+                  ? "bg-gradient-to-r from-[#5E9C7E] to-[#6BAF92]"
+                  : "bg-gradient-to-r from-[#A8D5BA] to-[#6BAF92]"
+              )}>Home</span>
             </h1>
             <p className={cn(
               "mt-1 text-xs xs:text-sm",
-              theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+              theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
             )}>This month at a glance</p>
           </div>
           <Button
@@ -376,7 +374,7 @@ export default function CustomDashboardPage() {
               <div>
                 <h3 className={cn(
                   "text-sm font-semibold mb-4 flex items-center gap-2",
-                  theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                  theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
                 )}>
                   <span className={cn(
                     "w-2 h-2 rounded-full",
@@ -412,7 +410,7 @@ export default function CustomDashboardPage() {
                       </div>
                       <p className={cn(
                         "text-xs",
-                        theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                        theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
                       )}>
                         {getWidgetDescription(widget.type)}
                       </p>
@@ -429,7 +427,7 @@ export default function CustomDashboardPage() {
                   "w-full transition-all duration-200",
                   theme === "light"
                     ? "border-[#E6E0D6] text-[#6C7A73] hover:bg-[#D9B44A] hover:border-[#6BAF92]/50 hover:text-[#1F2A24]"
-                    : "border-[#38352F] text-[#ABA9A2] hover:bg-[#C9A24A] hover:border-[#6BAF92]/50 hover:text-[#EDEBE6]"
+                    : "border-[#38352F] text-[#B5AD9F] hover:bg-[#C9A24A] hover:border-[#6BAF92]/50 hover:text-[#EDEBE6]"
                 )}
               >
                 Reset to the default layout

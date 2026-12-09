@@ -56,7 +56,7 @@ export default function VerifyEmailPage() {
               theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
             )}>Verifying your email...</h2>
             <p className={cn(
-              theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+              theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
             )}>Please wait while we verify your email address.</p>
           </div>
         )}
@@ -79,7 +79,7 @@ export default function VerifyEmailPage() {
               theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
             )}>Email Verified!</h2>
             <p className={cn(
-              theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+              theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
             )}>{message}</p>
           </div>
         )}
@@ -97,7 +97,7 @@ export default function VerifyEmailPage() {
             )}>Verification Failed</h2>
             <p className={cn(
               "mb-6",
-              theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+              theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
             )}>{message}</p>
             <button
               onClick={() => navigate('/profile')}

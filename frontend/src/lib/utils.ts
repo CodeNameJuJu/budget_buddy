@@ -1,3 +1,4 @@
+import type React from "react"
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -52,4 +53,13 @@ export function todayLocal(): string {
   const month = String(now.getMonth() + 1).padStart(2, "0")
   const day = String(now.getDate()).padStart(2, "0")
   return `${now.getFullYear()}-${month}-${day}`
+}
+
+// Inline style that sets a card's tone (see .tone-* in index.css) from a
+// colour such as a category's, or nothing when the colour isn't a #RRGGBB hex
+export function toneStyle(colour?: string): React.CSSProperties | undefined {
+  const match = colour?.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i)
+  if (!match) return undefined
+  const [, red, green, blue] = match
+  return { "--tone": `${parseInt(red, 16)} ${parseInt(green, 16)} ${parseInt(blue, 16)}` } as React.CSSProperties
 }

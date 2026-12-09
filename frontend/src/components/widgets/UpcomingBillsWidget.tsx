@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Calendar, AlertCircle, ChevronDown, ChevronUp } from "lucide-react"
+import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -68,7 +69,7 @@ export default function UpcomingBillsWidget({ accountId, size }: UpcomingBillsWi
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <Calendar className="h-4 w-4" />
+            <IconChip icon={Calendar} size="sm" />
             Upcoming Bills
           </CardTitle>
         </CardHeader>
@@ -97,7 +98,7 @@ export default function UpcomingBillsWidget({ accountId, size }: UpcomingBillsWi
       <Card className="h-full">
         <CardHeader className="pb-2">
           <CardTitle className={cn("text-sm font-medium flex items-center gap-2", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-            <Calendar className="h-4 w-4" />
+            <IconChip icon={Calendar} size="sm" />
             Upcoming Bills
           </CardTitle>
         </CardHeader>
@@ -122,7 +123,7 @@ export default function UpcomingBillsWidget({ accountId, size }: UpcomingBillsWi
       <CardHeader className="pb-2">
         <CardTitle className={cn("text-sm font-medium flex items-center justify-between", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4" />
+            <IconChip icon={Calendar} size="sm" />
             Upcoming Bills
             <Badge variant="secondary" className="text-xs">
               {data.count}

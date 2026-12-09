@@ -226,7 +226,7 @@ export default function ProfilePage() {
           </h1>
           <p className={cn(
             "mt-1 text-xs xs:text-sm",
-            theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+            theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
           )}>Manage your account settings</p>
         </div>
       </div>
@@ -282,7 +282,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-2 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Mail className="h-4 w-4" />
                 Email
@@ -304,7 +304,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-2 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <UserIcon className="h-4 w-4" />
                 First Name
@@ -326,7 +326,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-2 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <UserIcon className="h-4 w-4" />
                 Last Name
@@ -348,7 +348,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-2 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <DollarSign className="h-4 w-4" />
                 Currency
@@ -375,7 +375,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-2 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Globe className="h-4 w-4" />
                 Timezone
@@ -402,7 +402,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-2 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Calendar className="h-4 w-4" />
                 Billing Cycle Day
@@ -420,7 +420,7 @@ export default function ProfilePage() {
               />
               <p className={cn(
                 "text-xs mt-1",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 The day of the month when your billing cycle starts (1-31)
               </p>
@@ -459,7 +459,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Mail className="h-4 w-4" />
                 Email
@@ -476,7 +476,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <UserIcon className="h-4 w-4" />
                 Name
@@ -495,7 +495,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <DollarSign className="h-4 w-4" />
                 Currency
@@ -514,7 +514,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Globe className="h-4 w-4" />
                 Timezone
@@ -533,7 +533,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Calendar className="h-4 w-4" />
                 Billing Cycle Day
@@ -552,7 +552,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Shield className="h-4 w-4" />
                 Account Status
@@ -573,7 +573,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Shield className="h-4 w-4" />
                 Email Verified
@@ -608,7 +608,7 @@ export default function ProfilePage() {
               )}>
                 <label className={cn(
                   "block text-sm font-medium mb-2",
-                  theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                  theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
                 )}>
                   Verification Token
                 </label>
@@ -644,7 +644,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Clock className="h-4 w-4" />
                 Last Login
@@ -663,7 +663,7 @@ export default function ProfilePage() {
             )}>
               <label className={cn(
                 "block text-sm font-medium mb-1 flex items-center gap-2",
-                theme === "light" ? "text-[#6C7A73]" : "text-[#ABA9A2]"
+                theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
               )}>
                 <Calendar className="h-4 w-4" />
                 Account Created
