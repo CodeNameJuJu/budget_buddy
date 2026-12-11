@@ -3,6 +3,7 @@ package transactions
 import (
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/core/db"
@@ -55,6 +56,13 @@ func GETTransactions(w http.ResponseWriter, r *http.Request) {
 
 	if t := r.URL.Query().Get("type"); t != "" {
 		filters.Type = &t
+	}
+
+	if search := strings.TrimSpace(r.URL.Query().Get("search")); search != "" {
+		if len(search) > 100 {
+			search = search[:100]
+		}
+		filters.Search = &search
 	}
 
 	// Default to current billing cycle if no date range provided

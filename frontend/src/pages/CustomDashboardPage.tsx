@@ -10,6 +10,7 @@ import SafeToSpendCard from "@/components/SafeToSpendCard"
 import InstallAppCard from "@/components/InstallAppCard"
 import { dashboardApi, dashboardLayoutsApi, transactionsApi } from "@/lib/api"
 import { useAccount } from "@/contexts/AccountContext"
+import { useTransactionSheet } from "@/contexts/TransactionSheetContext"
 import { IconChip } from "@/components/ui/icon-chip"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -45,6 +46,7 @@ export default function CustomDashboardPage() {
   const { theme } = useTheme()
   const [widgets, setWidgets] = useState<Widget[]>([])
   const { accountId } = useAccount()
+  const { openAdd } = useTransactionSheet()
   const [isCustomizing, setIsCustomizing] = useState(false)
   const [availableWidgets, setAvailableWidgets] = useState<any[]>([])
   const [isSaving, setIsSaving] = useState(false)
@@ -52,13 +54,10 @@ export default function CustomDashboardPage() {
 
   useEffect(() => {
     if (accountId) {
-      loadWidgets()
+      // The page shows as soon as the layout is known; each widget loads its own data
+      loadWidgets().finally(() => setLoading(false))
       loadAvailableWidgets()
       loadHasTransactions()
-      // Simulate loading
-      setTimeout(() => {
-        setLoading(false)
-      }, 1000)
     }
   }, [accountId])
 
@@ -265,7 +264,7 @@ export default function CustomDashboardPage() {
             Add your spending as it happens and capture your bills when they go off. Your charts and insights appear here once there's something to show.
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
-            <Button onClick={() => navigate("/transactions")}>
+            <Button onClick={() => openAdd()}>
               <ArrowLeftRight className="h-4 w-4 mr-2" />
               Add a transaction
             </Button>

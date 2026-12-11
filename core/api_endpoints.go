@@ -95,6 +95,8 @@ func RegisterRoutes(r chi.Router) {
 			r.Get("/transactions/by-savings-pot", transactions.GETTransactionsBySavingsPot)
 			r.Get("/transactions/by-credit-pot", transactions.GETTransactionsByCreditPot)
 			r.Post("/transactions", transactions.POSTTransaction)
+			r.Post("/transactions/import", transactions.POSTImportTransactions)
+			r.Post("/transactions/{id}/restore", transactions.POSTRestoreTransaction)
 			r.Patch("/transactions/{id}", transactions.PATCHTransaction)
 			r.Delete("/transactions/{id}", transactions.DELETETransaction)
 		})

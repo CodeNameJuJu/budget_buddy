@@ -5,6 +5,24 @@ const API_BASE = import.meta.env.PROD
   // Set VITE_API_BASE (as for auth) to run against a local backend
   : (import.meta.env.VITE_API_BASE || 'https://budgetbuddy-production-b70f.up.railway.app/api')
 
+// Thrown when the request never reached the server (no signal, offline), as
+// opposed to the server answering with an error
+export class NetworkError extends Error {
+  constructor() {
+    super("No internet connection")
+    this.name = "NetworkError"
+  }
+}
+
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error
+    throw new NetworkError()
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit, isFormData?: boolean): Promise<T> {
   const token = getAccessToken()
   
@@ -20,7 +38,7 @@ async function request<T>(path: string, options?: RequestInit, isFormData?: bool
     headers["Content-Type"] = "application/json"
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await send(`${API_BASE}${path}`, {
     headers,
     ...options,
   })
@@ -372,6 +390,20 @@ export const categoriesApi = {
   delete: (id: number) => del<APIResponse<null>>(`/categories/${id}`),
 }
 
+export interface NewTransaction {
+  // Ignored by the API, which always uses the signed-in user's account
+  account_id?: number
+  category_id?: number
+  budget_id?: number
+  amount: string
+  type: "income" | "expense"
+  description?: string
+  date: string
+  notes?: string
+  tags?: string
+  account_type?: "checking" | "savings"
+}
+
 // Transaction API
 export const transactionsApi = {
   list: (accountID: number, params?: Record<string, string>) =>
@@ -380,22 +412,15 @@ export const transactionsApi = {
     get<APIResponse<Transaction[]>>("/transactions/by-savings-pot", { savings_pot_id: String(savingsPotID) }),
   getByCreditPot: (creditPotID: number) =>
     get<APIResponse<Transaction[]>>("/transactions/by-credit-pot", { credit_pot_id: String(creditPotID) }),
-  create: (data: {
-    // Ignored by the API, which always uses the signed-in user's account
-    account_id?: number
-    category_id?: number
-    budget_id?: number
-    amount: string
-    type: string
-    description?: string
-    date: string
-    notes?: string
-    tags?: string
-    account_type?: "checking" | "savings"
-  }) => post<APIResponse<Transaction>>("/transactions", data),
+  create: (data: NewTransaction) => post<APIResponse<Transaction>>("/transactions", data),
   update: (id: number, data: Partial<Transaction>) =>
     patch<APIResponse<Transaction>>(`/transactions/${id}`, data),
   delete: (id: number) => del<APIResponse<null>>(`/transactions/${id}`),
+  // Brings back a deleted transaction, for the Undo button after deleting
+  restore: (id: number) => post<APIResponse<null>>(`/transactions/${id}/restore`, {}),
+  // Adds the rows of a bank statement, all or none
+  import: (transactions: NewTransaction[]) =>
+    post<APIResponse<{ imported: number }>>("/transactions/import", { transactions }),
 }
 
 // Budget API

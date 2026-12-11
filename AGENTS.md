@@ -33,3 +33,12 @@ top of `frontend/src/lib/releaseNotes.ts`.
 `frontend/src/lib/api.ts` always calls the production API in a built bundle (`import.meta.env.PROD` is true for
 every `vite build`, whatever the mode), so `vite preview` talks to production. To test a build, intercept requests
 to `budgetbuddy-production-b70f.up.railway.app` in the test browser and answer them from the local backend.
+
+## Checking the UI headlessly
+
+There is no Playwright here. Install `puppeteer-core` in a temp directory with `npm i --cache /tmp/npmcache
+puppeteer-core` (the default npm cache has a permissions problem) and launch the system Chrome at
+`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`. To sign in, get tokens from `POST /api/auth/login`
+and put `access_token`, `refresh_token` and `token_expires_at` in localStorage before opening a page. For phone
+checks use a 390×844 viewport with `isMobile` and `hasTouch`, so swipes and pull to refresh can be driven with
+`page.touchscreen`.

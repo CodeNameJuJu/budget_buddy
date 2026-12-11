@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { PiggyBank, AlertTriangle, ChevronDown, ChevronUp, X, ArrowLeft } from "lucide-react"
 import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -41,6 +42,7 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
   const [showTransactionsModal, setShowTransactionsModal] = useState(false)
   const [transactionsLoading, setTransactionsLoading] = useState(false)
   const { theme } = useTheme()
+  const navigate = useNavigate()
 
   useEffect(() => {
     loadData()
@@ -128,7 +130,8 @@ export default function BudgetProgressWidget({ accountId, size }: BudgetProgress
           <div className={cn("text-center py-8", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
             <PiggyBank className={cn("h-8 w-8 mx-auto mb-2 opacity-50", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")} />
             <p className="text-sm mb-2">No budgets set</p>
-            <p className="text-xs">Create budgets to track your spending goals</p>
+            <p className="text-xs mb-3">Set a limit for groceries, fuel and the rest to see how each is going</p>
+            <Button size="sm" variant="outline" onClick={() => navigate("/budgets")}>Set up budgets</Button>
           </div>
         </CardContent>
       </Card>

@@ -13,6 +13,31 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.3.0",
+    date: "11 December 2026",
+    summary: "Recording what you spend is quicker, from anywhere in the app.",
+    features: [
+      "A green + button on every page adds a transaction in one tap",
+      "Import a bank statement: choose the CSV file from your bank, check each line and its category, and add them all at once. Lines you've already recorded are left out",
+      "Search your transactions by description or notes, across every month",
+      "Go back through earlier pay months on the Transactions page with the arrows",
+      "Swipe a transaction to the left on your phone to delete it, and undo a delete straight after",
+      "Add again on a transaction records it once more, dated today, such as a weekly fill-up",
+      "No signal? New transactions are kept on your phone and sent when you're back online",
+      "Pull down from the top of a page on your phone to refresh it",
+    ],
+    improvements: [
+      "As you type a description, the category is picked from your category rules or from last time",
+      "Descriptions you've used before are suggested with their amount and category, so a repeat purchase takes a tap",
+      "Your most used categories show as buttons at the top of the category list",
+      "Home opens straight away instead of waiting a second",
+      "Empty lists say what to do next, with a button to do it",
+      "Your phone gives a short buzz when something is saved",
+      "What's new opens by itself once after each update",
+    ],
+    fixes: [],
+  },
+  {
     version: "0.2.13",
     date: "9 December 2026",
     features: [],
@@ -267,3 +292,14 @@ export const releases: Release[] = [
 ]
 
 export const APP_VERSION = releases[0].version
+
+// The release notes open by themselves once after each update
+const SEEN_VERSION_KEY = "bb-seen-version"
+
+export function hasSeenReleaseNotes(): boolean {
+  return localStorage.getItem(SEEN_VERSION_KEY) === APP_VERSION
+}
+
+export function markReleaseNotesSeen() {
+  localStorage.setItem(SEEN_VERSION_KEY, APP_VERSION)
+}

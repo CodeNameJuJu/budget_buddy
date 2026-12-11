@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useSearchParams } from "react-router-dom"
 import { AuthProvider } from "./hooks"
 import { TutorialProvider } from "./contexts/TutorialContext"
 import { AccountProvider } from "./contexts/AccountContext"
+import { TransactionSheetProvider } from "./contexts/TransactionSheetContext"
 import Layout from "./components/Layout"
 import PageLoading from "./components/PageLoading"
 import { LoginForm } from "./components/auth/LoginForm"
@@ -49,7 +50,7 @@ export default function App() {
           <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/setup" element={<Protected><SetupWizardPage /></Protected>} />
-          <Route element={<AccountProvider><Layout /></AccountProvider>}>
+          <Route element={<AccountProvider><TransactionSheetProvider><Layout /></TransactionSheetProvider></AccountProvider>}>
             <Route path="/" element={<Protected><CustomDashboardPage /></Protected>} />
             <Route path="/budgets" element={<Protected><FinancePage key="budgets" section="budgets" /></Protected>} />
             <Route path="/transactions" element={<Protected><FinancePage key="transactions" section="transactions" /></Protected>} />

@@ -22,6 +22,8 @@ import {
   Star,
   TrendingUp,
   CheckCircle,
+  Plus,
+  RefreshCw,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -30,12 +32,19 @@ import PageLoading from "@/components/PageLoading"
 import { useAuth } from "@/hooks"
 import { useAccount } from "@/contexts/AccountContext"
 import AlertsBell from "@/components/AlertsBell"
-import { APP_VERSION, releases } from "@/lib/releaseNotes"
+import { APP_VERSION, releases, hasSeenReleaseNotes, markReleaseNotesSeen } from "@/lib/releaseNotes"
 import InstallAppDialog from "@/components/InstallAppDialog"
 import { useInstallApp } from "@/lib/installApp"
 import { AlertsProvider } from "@/contexts/AlertsContext"
 import { Badge } from "@/components/ui/badge"
 import { useTheme } from "@/contexts/ThemeContext"
+import { useTransactionSheet } from "@/contexts/TransactionSheetContext"
+import { usePullToRefresh, PULL_THRESHOLD } from "@/hooks/usePullToRefresh"
+import { haptic } from "@/lib/utils"
+
+// Pages that reload their own lists when a transaction changes; any other
+// page is opened again so it shows the change
+const PAGES_THAT_RELOAD_THEMSELVES = ["/transactions", "/budgets"]
 
 // Kept short on purpose: the monthly routine is plan (budgets and bills),
 // record (transactions), save, and review (insights)
@@ -72,7 +81,33 @@ export default function Layout() {
   const { logout, user } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
-  const { account } = useAccount()
+  const { account, reloadAccount } = useAccount()
+  const { openAdd, version } = useTransactionSheet()
+  const mainRef = useRef<HTMLElement>(null)
+  // Changing it opens the current page again, reloading everything on it
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  const pull = usePullToRefresh(mainRef, () => {
+    haptic(10)
+    reloadAccount()
+    setRefreshKey((key) => key + 1)
+  })
+
+  const firstVersion = useRef(version)
+  useEffect(() => {
+    if (version === firstVersion.current) return
+    if (!PAGES_THAT_RELOAD_THEMSELVES.includes(location.pathname)) setRefreshKey((key) => key + 1)
+  }, [version])
+
+  // What's new opens by itself once after an update, but not during setup
+  useEffect(() => {
+    if (account?.onboarding_completed_at && !hasSeenReleaseNotes()) setShowReleaseNotes(true)
+  }, [account])
+
+  function closeReleaseNotes() {
+    markReleaseNotesSeen()
+    setShowReleaseNotes(false)
+  }
 
   // New accounts go through the setup wizard before using the app
   // except when opening a partner invite, which joins an existing account
@@ -453,7 +488,18 @@ export default function Layout() {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto mobile-scroll">
+      <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden mobile-scroll">
+        {/* Pull to refresh indicator */}
+        {pull > 0 && (
+          <div
+            className="lg:hidden fixed left-1/2 z-40 -translate-x-1/2 flex items-center gap-2 rounded-full glass-strong border px-3 py-1.5 text-xs font-medium shadow-lg"
+            style={{ top: `calc(env(safe-area-inset-top) + ${pull}px)` }}
+            aria-hidden
+          >
+            <RefreshCw className="h-3.5 w-3.5" style={{ transform: `rotate(${pull * 4}deg)` }} />
+            {pull >= PULL_THRESHOLD ? "Release to refresh" : "Pull to refresh"}
+          </div>
+        )}
         {/* Mobile header with enhanced design */}
         <div className={cn(
           "glass-strong lg:hidden sticky top-0 z-30 border-x-0 border-t-0 rounded-none responsive-padding transition-colors duration-300"
@@ -503,12 +549,14 @@ export default function Layout() {
         {/* Page content with smooth transitions; the bottom padding keeps the
             end of the page clear of the tab bar on phones */}
         <div className={cn(
-          "responsive-padding pb-28 lg:pb-8 transition-all duration-300",
+          "responsive-padding pb-40 lg:pb-28 transition-all duration-300",
           sidebarOpen ? "opacity-50" : "opacity-100"
         )}>
           <div className="responsive-container">
             <Suspense fallback={<PageLoading />}>
-              <Outlet />
+              <div key={refreshKey}>
+                <Outlet />
+              </div>
             </Suspense>
           </div>
         </div>
@@ -550,6 +598,24 @@ export default function Layout() {
         </div>
       </nav>
 
+      {/* Add a transaction from any page */}
+      <button
+        type="button"
+        onClick={() => {
+          haptic(10)
+          openAdd()
+        }}
+        aria-label="Add transaction"
+        title="Add transaction"
+        className={cn(
+          "fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:right-8 lg:bottom-8 z-30 flex h-14 w-14 items-center justify-center rounded-full shadow-xl transition-transform active:scale-95 hover:scale-105",
+          "bg-[#6BAF92] text-white hover:bg-[#5E9F84]",
+          sidebarOpen && "hidden"
+        )}
+      >
+        <Plus className="h-6 w-6" />
+      </button>
+
       <InstallAppDialog open={showInstallSteps} onOpenChange={setShowInstallSteps} />
 
       {/* Tutorial Overlay */}
@@ -588,7 +654,7 @@ export default function Layout() {
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  onClick={() => setShowReleaseNotes(false)}
+                  onClick={closeReleaseNotes}
                   className={cn(theme === "light" ? "hover:bg-[#E6E0D6]" : "hover:bg-[#38352F]")}
                 >
                   <X className="h-5 w-5" />

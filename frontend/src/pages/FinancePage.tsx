@@ -1,33 +1,34 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
-import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat, Banknote, ArrowLeftRight, ChevronDown } from "lucide-react"
+import { Plus, Trash2, Tags, Edit2, PiggyBank, Target, Sparkles, Download, Tag as TagIcon, Repeat, Banknote, ArrowLeftRight, ChevronLeft, ChevronRight, Search, X, FileUp } from "lucide-react"
 import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import TagInput from "@/components/ui/tag-input"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import BudgetDetailModal from "@/components/budgets/BudgetDetailModal"
 import SectionTabs, { type SectionTab } from "@/components/SectionTabs"
 import RecurringPage from "@/pages/RecurringPage"
 import IncomePage from "@/pages/IncomePage"
 import CategoryRulesCard from "@/components/CategoryRulesCard"
+import SwipeableRow from "@/components/transactions/SwipeableRow"
+import ImportStatementDialog from "@/components/transactions/ImportStatementDialog"
+import { useTransactionSheet } from "@/contexts/TransactionSheetContext"
+import { payCycle, formatPayCycle } from "@/lib/payCycle"
 import { useTabParam } from "@/hooks/useTabParam"
 import {
   transactionsApi,
   categoriesApi,
   budgetsApi,
-  tagsApi,
   accountsApi,
   type Transaction,
   type Category,
   type Budget,
-  type PopularTag,
   type AccountMember,
 } from "@/lib/api"
 import { useAccount } from "@/contexts/AccountContext"
-import { formatCurrency, formatDate, toCsv, todayLocal, toneStyle } from "@/lib/utils"
+import { formatCurrency, formatDate, haptic, toCsv, todayLocal, toneStyle } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn } from "@/lib/utils"
 
@@ -44,6 +45,9 @@ const COLOUR_OPTIONS = [
 
 const EXPORT_ROW_LIMIT = 10000
 const TRANSACTIONS_PAGE_SIZE = 50
+// Searching looks through every month, not only the one shown
+const ALL_TIME_FROM = "2000-01-01"
+const SEARCH_DELAY_MS = 300
 
 type FinanceTab = "budgets" | "bills" | "income" | "categories" | "transactions"
 
@@ -59,10 +63,6 @@ const SECTION_TABS: Record<"budgets" | "transactions", SectionTab<FinanceTab>[]>
   transactions: [{ id: "transactions", label: "Transactions", icon: Target }],
 }
 
-function isLinkedTransaction(t: Transaction): boolean {
-  return Boolean(t.savings_allocation_id || t.credit_payment_id)
-}
-
 interface FinancePageProps {
   section: "budgets" | "transactions"
 }
@@ -71,10 +71,14 @@ export default function FinancePage({ section }: FinancePageProps) {
   const { theme } = useTheme()
   const tabs = SECTION_TABS[section]
   const [activeTab, setActiveTab] = useTabParam(tabs.map((tab) => tab.id))
-  const { accountId } = useAccount()
+  const { account, accountId } = useAccount()
+  const transactionSheet = useTransactionSheet()
+  const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
+  const strongText = theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]"
 
-  // Pending deletion - nothing is removed until the user confirms in the dialog
-  const [itemToDelete, setItemToDelete] = useState<{ kind: "category" | "budget" | "transaction"; id: number; name: string } | null>(null)
+  // Pending deletion - nothing is removed until the user confirms in the dialog.
+  // Transactions are deleted straight away instead, with Undo.
+  const [itemToDelete, setItemToDelete] = useState<{ kind: "category" | "budget"; id: number; name: string } | null>(null)
   
   // Categories state
   const [categories, setCategories] = useState<Category[]>([])
@@ -105,30 +109,21 @@ export default function FinancePage({ section }: FinancePageProps) {
   
   // Transactions state
   const [transactions, setTransactions] = useState<Transaction[]>([])
-  const [popularTags, setPopularTags] = useState<PopularTag[]>([])
+  const [transactionsLoaded, setTransactionsLoaded] = useState(false)
   const [count, setCount] = useState(0)
   const [transactionPage, setTransactionPage] = useState(0)
   // People on the account, to show who added each transaction when shared
   const [members, setMembers] = useState<AccountMember[]>([])
-  const [showTransactionForm, setShowTransactionForm] = useState(false)
-  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
-  // Budget, account, notes and tags are folded away on phones to keep the form short
-  const [showMoreDetails, setShowMoreDetails] = useState(false)
+  const [showImport, setShowImport] = useState(false)
+  // 0 is the current pay month, -1 the one before
+  const [cycleOffset, setCycleOffset] = useState(0)
+  const [searchText, setSearchText] = useState("")
+  const [search, setSearch] = useState("")
   const [filterTransactionType, setFilterTransactionType] = useState<string>("")
   const [filterTransactionCategory, setFilterTransactionCategory] = useState<string>("")
   const [exporting, setExporting] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
-  const [transactionForm, setTransactionForm] = useState({
-    amount: "",
-    type: "expense" as "income" | "expense",
-    description: "",
-    date: todayLocal(),
-    category_id: "",
-    budget_id: "",
-    notes: "",
-    tags: [] as string[],
-    account_type: "checking" as "checking" | "savings",
-  })
+  const cycle = payCycle(account?.billing_cycle_day || 1, cycleOffset)
 
 
   useEffect(() => {
@@ -136,18 +131,37 @@ export default function FinancePage({ section }: FinancePageProps) {
       loadCategories()
       loadBudgets()
       loadTransactions()
-      loadPopularTags()
       accountsApi.members().then((response) => setMembers(response.data || [])).catch(() => setMembers([]))
     }
   }, [accountId])
 
+  const firstFilterRun = useRef(true)
   useEffect(() => {
+    // The first load is done with everything else above
+    if (firstFilterRun.current) {
+      firstFilterRun.current = false
+      return
+    }
     if (accountId) {
       loadTransactions(0)
     }
     // A new filter starts again from the first page
     setTransactionPage(0)
-  }, [filterTransactionType, filterTransactionCategory])
+  }, [filterTransactionType, filterTransactionCategory, cycleOffset, search])
+
+  // Search once typing pauses rather than on every letter
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchText.trim()), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [searchText])
+
+  // A transaction was added, changed or deleted, here or from the add button
+  const firstVersion = useRef(transactionSheet.version)
+  useEffect(() => {
+    if (transactionSheet.version === firstVersion.current || !accountId) return
+    loadTransactions()
+    loadBudgets()
+  }, [transactionSheet.version])
 
   // Bills change budget amounts, so refresh budgets when coming back to them
   useEffect(() => {
@@ -184,17 +198,33 @@ export default function FinancePage({ section }: FinancePageProps) {
     }
   }
 
+  // The filters, search and month the list and the export show
+  function transactionFilterParams(): Record<string, string> {
+    const params: Record<string, string> = {}
+    if (filterTransactionType) params.type = filterTransactionType
+    if (filterTransactionCategory) params.category_id = filterTransactionCategory
+    if (search) {
+      params.search = search
+      params.date_from = ALL_TIME_FROM
+    } else {
+      params.date_from = cycle.from
+      params.date_to = cycle.to
+    }
+    return params
+  }
+
   async function loadTransactions(page = transactionPage) {
     if (!accountId) return
     try {
-      const params: Record<string, string> = {}
-      if (filterTransactionType) params.type = filterTransactionType
-      if (filterTransactionCategory) params.category_id = filterTransactionCategory
+      const params = transactionFilterParams()
       params.limit = String(TRANSACTIONS_PAGE_SIZE)
       params.offset = String(page * TRANSACTIONS_PAGE_SIZE)
       const response = await transactionsApi.list(accountId, params)
       setTransactions(response.data || [])
       setCount(response.count)
+      setTransactionsLoaded(true)
+      // A load that failed earlier, for example while offline, has now worked
+      setMessage((current) => (current?.type === "error" ? null : current))
     } catch (error) {
       console.error("Failed to load data", error)
       setMessage({ type: "error", text: error instanceof Error ? `Could not load transactions: ${error.message}` : "Could not load transactions" })
@@ -210,16 +240,6 @@ export default function FinancePage({ section }: FinancePageProps) {
     if (!userID || members.length < 2) return null
     const member = members.find((m) => m.id === userID)
     return member ? member.first_name || member.email : null
-  }
-
-  async function loadPopularTags() {
-    if (!accountId) return
-    try {
-      const response = await tagsApi.popular(accountId)
-      setPopularTags(response.data || [])
-    } catch (error) {
-      console.error("Failed to load popular tags")
-    }
   }
 
   // Category functions
@@ -250,6 +270,7 @@ export default function FinancePage({ section }: FinancePageProps) {
       return
     }
 
+    haptic()
     setCategoryForm({ name: "", type: "expense", colour: "#6BAF92", icon: "" })
     setShowCategoryForm(false)
     loadCategories()
@@ -308,6 +329,7 @@ export default function FinancePage({ section }: FinancePageProps) {
       return
     }
 
+    haptic()
     resetBudgetForm()
     loadBudgets()
   }
@@ -397,115 +419,10 @@ export default function FinancePage({ section }: FinancePageProps) {
     return "gradient-success"
   }
 
-  // Transaction functions
-  function handleTransactionBudgetChange(budgetId: string) {
-    const budget = budgets.find((b) => String(b.id) === budgetId)
-    // Picking a budget fills in its category when none is chosen yet so the
-    // transaction is categorised consistently
-    setTransactionForm({
-      ...transactionForm,
-      budget_id: budgetId,
-      category_id: transactionForm.category_id || (budget ? String(budget.category_id) : ""),
-    })
-  }
-
-  function closeTransactionForm() {
-    setTransactionForm({
-      amount: "",
-      type: "expense",
-      description: "",
-      date: todayLocal(),
-      category_id: "",
-      budget_id: "",
-      notes: "",
-      tags: [],
-      account_type: "checking",
-    })
-    setEditingTransaction(null)
-    setShowMoreDetails(false)
-    setShowTransactionForm(false)
-  }
-
-  function handleEditTransaction(t: Transaction) {
-    const tags: string[] = t.tags ? JSON.parse(t.tags) : []
-    setTransactionForm({
-      amount: String(t.amount),
-      type: t.type,
-      description: t.description || "",
-      date: t.date.slice(0, 10),
-      category_id: t.category_id ? String(t.category_id) : "",
-      budget_id: t.budget_id ? String(t.budget_id) : "",
-      notes: t.notes || "",
-      tags,
-      account_type: t.account_type || "checking",
-    })
-    setEditingTransaction(t)
-    setShowMoreDetails(Boolean(t.budget_id || t.notes || tags.length > 0 || t.account_type === "savings"))
-    setShowTransactionForm(true)
-  }
-
-  async function handleTransactionSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!accountId) return
-
-    const shared = {
-      description: transactionForm.description,
-      date: transactionForm.date,
-      notes: transactionForm.notes,
-      tags: JSON.stringify(transactionForm.tags),
-    }
-    try {
-      if (editingTransaction) {
-        // 0 clears the category or budget; savings and credit transactions
-        // keep their money fields, which only change from their own page
-        await transactionsApi.update(editingTransaction.id, {
-          ...shared,
-          category_id: transactionForm.category_id ? parseInt(transactionForm.category_id) : 0,
-          budget_id: transactionForm.budget_id ? parseInt(transactionForm.budget_id) : 0,
-          ...(isLinkedTransaction(editingTransaction) ? {} : {
-            amount: transactionForm.amount,
-            type: transactionForm.type,
-            account_type: transactionForm.account_type,
-          }),
-        })
-      } else {
-        await transactionsApi.create({
-          ...shared,
-          account_id: accountId,
-          category_id: transactionForm.category_id ? parseInt(transactionForm.category_id) : undefined,
-          budget_id: transactionForm.budget_id ? parseInt(transactionForm.budget_id) : undefined,
-          amount: transactionForm.amount,
-          type: transactionForm.type,
-          account_type: transactionForm.account_type,
-        })
-      }
-    } catch (error) {
-      showMessage("error", getErrorMessage(error, "Could not save the transaction"))
-      return
-    }
-
-    closeTransactionForm()
-    loadTransactions()
-    loadBudgets()
-  }
-
-  async function handleDeleteTransaction(id: number) {
-    if (!accountId) return
-    try {
-      await transactionsApi.delete(id)
-      if (editingTransaction?.id === id) closeTransactionForm()
-      loadTransactions()
-      loadBudgets()
-    } catch (error) {
-      showMessage("error", getErrorMessage(error, "Failed to delete transaction"))
-    }
-  }
-
   function handleConfirmDelete() {
     if (!itemToDelete) return
     if (itemToDelete.kind === "category") handleDeleteCategory(itemToDelete.id)
     if (itemToDelete.kind === "budget") handleDeleteBudget(itemToDelete.id)
-    if (itemToDelete.kind === "transaction") handleDeleteTransaction(itemToDelete.id)
   }
 
   function getDeleteDescription(): string {
@@ -514,10 +431,8 @@ export default function FinancePage({ section }: FinancePageProps) {
     switch (itemToDelete.kind) {
       case "category":
         return `Are you sure you want to delete ${label}? Transactions and budgets using it will keep their history but lose the category.`
-      case "budget":
-        return `Are you sure you want to delete ${label}? Its bills will be removed too. Transactions already captured are kept.`
       default:
-        return `Are you sure you want to delete ${label}? This will update any budget it counted towards.`
+        return `Are you sure you want to delete ${label}? Its bills will be removed too. Transactions already captured are kept.`
     }
   }
 
@@ -528,8 +443,7 @@ export default function FinancePage({ section }: FinancePageProps) {
       // The list endpoint returns 50 rows by default, so ask for every row in
       // the current view
       const response = await transactionsApi.list(accountId, {
-        type: filterTransactionType,
-        category_id: filterTransactionCategory,
+        ...transactionFilterParams(),
         limit: String(EXPORT_ROW_LIMIT),
       })
       const transactions = response.data || []
@@ -572,6 +486,48 @@ export default function FinancePage({ section }: FinancePageProps) {
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={transactionPage === 0} onClick={() => goToTransactionPage(transactionPage - 1)}>Previous</Button>
           <Button variant="outline" size="sm" disabled={transactionPage >= lastPage} onClick={() => goToTransactionPage(transactionPage + 1)}>Next</Button>
+        </div>
+      </div>
+    )
+  }
+
+  // Says why the list is empty and offers the next step
+  function renderNoTransactions() {
+    const filtered = Boolean(filterTransactionType || filterTransactionCategory)
+    let title = "Nothing recorded this pay month yet"
+    let body = "Add what you spend as you go, or import a statement from your bank to catch up in one go."
+    if (search) {
+      title = `Nothing matches "${search}"`
+      body = filtered ? "Try another word, or clear the type and category filters." : "Try another word, or part of the name."
+    } else if (filtered) {
+      title = "No transactions match these filters"
+      body = "Try All, or another category."
+    } else if (cycleOffset < 0) {
+      title = "Nothing recorded in this pay month"
+      body = "Import that month's bank statement to fill it in."
+    }
+    return (
+      <div className="text-center py-10 px-4">
+        <ArrowLeftRight className={cn("h-10 w-10 mx-auto mb-3 opacity-60", mutedText)} />
+        <h2 className={cn("text-base font-semibold mb-1", strongText)}>{title}</h2>
+        <p className={cn("text-sm max-w-sm mx-auto", mutedText)}>{body}</p>
+        <div className="flex flex-wrap justify-center gap-2 mt-4">
+          {search || filtered ? (
+            <Button variant="outline" size="sm" onClick={() => { setSearchText(""); setFilterTransactionType(""); setFilterTransactionCategory("") }}>
+              Clear search and filters
+            </Button>
+          ) : (
+            <>
+              <Button size="sm" onClick={() => transactionSheet.openAdd()}>
+                <Plus className="h-4 w-4 mr-1" />
+                Add transaction
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setShowImport(true)}>
+                <FileUp className="h-4 w-4 mr-1" />
+                Import statement
+              </Button>
+            </>
+          )}
         </div>
       </div>
     )
@@ -906,19 +862,67 @@ export default function FinancePage({ section }: FinancePageProps) {
                 <IconChip icon={ArrowLeftRight} size="lg" />
                 Transactions
               </h1>
-              <p className={cn("text-xs sm:text-sm mt-2", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>{count} transaction{count !== 1 ? "s" : ""}</p>
+              <p className={cn("text-xs sm:text-sm mt-2", mutedText)}>{count} transaction{count !== 1 ? "s" : ""}{search ? " found" : ""}</p>
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
-              <Button onClick={() => showTransactionForm ? closeTransactionForm() : setShowTransactionForm(true)} className="hover:shadow-lg transition-all duration-300 flex-1 sm:flex-none" data-tutorial="add-transaction-button">
+              <Button onClick={() => transactionSheet.openAdd()} className="hover:shadow-lg transition-all duration-300 flex-1 sm:flex-none" data-tutorial="add-transaction-button">
                 <Plus className="h-4 w-4 mr-2" />
                 Add transaction
               </Button>
-              <Button onClick={handleExportData} disabled={exporting} variant="outline">
+              <Button onClick={() => setShowImport(true)} variant="outline" aria-label="Import a bank statement">
+                <FileUp className="h-4 w-4" />
+                <span className="ml-2">Import</span>
+              </Button>
+              <Button onClick={handleExportData} disabled={exporting} variant="outline" aria-label="Export to CSV">
                 <Download className="h-4 w-4" />
-                <span className="ml-2">{exporting ? "Exporting..." : "Export"}</span>
+                <span className="ml-2 hidden sm:inline">{exporting ? "Exporting..." : "Export"}</span>
               </Button>
             </div>
           </div>
+
+          {/* Search */}
+          <div className="relative">
+            <Search className={cn("absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none", mutedText)} />
+            <Input
+              type="text"
+              enterKeyHint="search"
+              aria-label="Search transactions"
+              placeholder="Search descriptions and notes"
+              className="pl-9 pr-9 h-10"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+            {searchText && (
+              <button type="button" aria-label="Clear search" onClick={() => setSearchText("")} className={cn("absolute right-3 top-1/2 -translate-y-1/2", mutedText)}>
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Pay month, replaced by "every month" while searching */}
+          {search ? (
+            <p className={cn("text-xs sm:text-sm", mutedText)}>Searching every month for "{search}"</p>
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-xl border glass-card px-1 py-1">
+              <Button variant="ghost" size="icon" aria-label="Previous pay month" onClick={() => setCycleOffset(cycleOffset - 1)}>
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <div className="text-center min-w-0">
+                <p className="text-sm font-semibold truncate">{formatPayCycle(cycle)}</p>
+                <p className={cn("text-xs", mutedText)}>
+                  {cycleOffset === 0 ? "This pay month" : cycleOffset === -1 ? "Last pay month" : `${-cycleOffset} pay months ago`}
+                </p>
+              </div>
+              <div className="flex items-center">
+                {cycleOffset < -1 && (
+                  <Button variant="ghost" size="sm" className="text-xs px-2" onClick={() => setCycleOffset(0)}>Today</Button>
+                )}
+                <Button variant="ghost" size="icon" aria-label="Next pay month" disabled={cycleOffset >= 0} onClick={() => setCycleOffset(cycleOffset + 1)}>
+                  <ChevronRight className="h-5 w-5" />
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Filters */}
           <div className="flex flex-wrap gap-2">
@@ -931,145 +935,51 @@ export default function FinancePage({ section }: FinancePageProps) {
             </select>
           </div>
 
-          {/* Add or edit transaction form */}
-          {showTransactionForm && <ScrollIntoViewAnchor trigger={editingTransaction?.id ?? "new"} />}
-          {showTransactionForm && (
-            <Card>
-              <CardHeader className="px-4 py-3 sm:px-6 sm:py-4">
-                <CardTitle className="text-base sm:text-lg">{editingTransaction ? "Edit transaction" : "New transaction"}</CardTitle>
-              </CardHeader>
-              <CardContent className="px-4 py-3 sm:px-6 sm:py-4">
-                <form onSubmit={handleTransactionSubmit} className="space-y-4">
-                  {editingTransaction && isLinkedTransaction(editingTransaction) && (
-                    <p className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>This records a savings or credit movement, so its amount can only change from the Savings and credit page.</p>
-                  )}
-                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Type">
-                    {(["expense", "income"] as const).map((type) => (
-                      <Button
-                        key={type}
-                        type="button"
-                        variant={transactionForm.type === type ? "default" : "outline"}
-                        aria-pressed={transactionForm.type === type}
-                        disabled={Boolean(editingTransaction && isLinkedTransaction(editingTransaction))}
-                        onClick={() => setTransactionForm({ ...transactionForm, type, category_id: "", budget_id: "" })}
-                      >
-                        {type === "expense" ? "Expense" : "Income"}
-                      </Button>
-                    ))}
-                  </div>
-                  <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                    <div className="space-y-2">
-                      <label htmlFor="transaction-amount" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Amount</label>
-                      <Input id="transaction-amount" type="number" step="0.01" min="0.01" placeholder="0.00" className="h-11 text-lg font-semibold" value={transactionForm.amount} onChange={(e) => setTransactionForm({ ...transactionForm, amount: e.target.value })} disabled={Boolean(editingTransaction && isLinkedTransaction(editingTransaction))} required />
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="transaction-description" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Description</label>
-                      <Input id="transaction-description" placeholder="e.g. Woolworths" value={transactionForm.description} onChange={(e) => setTransactionForm({ ...transactionForm, description: e.target.value })} />
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="transaction-category" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Category</label>
-                      <select id="transaction-category" className={cn("flex h-10 rounded-xl border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.category_id} onChange={(e) => setTransactionForm({ ...transactionForm, category_id: e.target.value })}>
-                        <option value="">No category</option>
-                        {categories.filter((c) => c.type === transactionForm.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="transaction-date" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Date</label>
-                      <Input id="transaction-date" type="date" className="h-10" value={transactionForm.date} onChange={(e) => setTransactionForm({ ...transactionForm, date: e.target.value })} required />
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowMoreDetails(!showMoreDetails)}
-                    aria-expanded={showMoreDetails}
-                    className={cn("sm:hidden flex items-center gap-1 text-sm font-medium", theme === "light" ? "text-[#3E7A5E]" : "text-[#88B39B]")}
-                  >
-                    <ChevronDown className={cn("h-4 w-4 transition-transform", showMoreDetails && "rotate-180")} />
-                    {showMoreDetails ? "Fewer details" : "More details"}
-                  </button>
-                  <div className={cn("gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3", showMoreDetails ? "grid" : "hidden sm:grid")}>
-                    {transactionForm.type === "expense" && (
-                      <div className="space-y-2">
-                        <label htmlFor="transaction-budget" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Budget</label>
-                        <select id="transaction-budget" className={cn("flex h-10 rounded-xl border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.budget_id} onChange={(e) => handleTransactionBudgetChange(e.target.value)}>
-                          <option value="">{transactionForm.category_id ? "Match by category" : "No budget"}</option>
-                          {budgets.map((b) => <option key={b.id} value={b.id}>{b.name}{b.category && b.category.name !== b.name ? ` (${b.category.name})` : ""}</option>)}
-                        </select>
-                      </div>
-                    )}
-                    <div className="space-y-2">
-                      <label htmlFor="transaction-account" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Account</label>
-                      <select id="transaction-account" className={cn("flex h-10 rounded-xl border px-3 py-1 text-sm shadow-sm w-full", "glass-input")} value={transactionForm.account_type} onChange={(e) => setTransactionForm({ ...transactionForm, account_type: e.target.value as "checking" | "savings" })} disabled={Boolean(editingTransaction && isLinkedTransaction(editingTransaction))}>
-                        <option value="checking">Checking account</option>
-                        <option value="savings">Savings account</option>
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="transaction-notes" className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Notes</label>
-                      <Input id="transaction-notes" placeholder="Optional notes" value={transactionForm.notes} onChange={(e) => setTransactionForm({ ...transactionForm, notes: e.target.value })} />
-                    </div>
-                    <div className="space-y-2 sm:col-span-2 lg:col-span-3">
-                      <label className={cn("text-xs sm:text-sm font-medium", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>Tags</label>
-                      <TagInput value={transactionForm.tags} onChange={(tags) => setTransactionForm({ ...transactionForm, tags })} placeholder="Add tags (press Enter or comma to add)" suggestions={popularTags.map(tag => tag.tag)} />
-                    </div>
-                  </div>
-                  <div className="flex flex-col sm:flex-row gap-2 justify-end">
-                    <Button type="submit" className="w-full sm:w-auto">{editingTransaction ? "Save changes" : "Save transaction"}</Button>
-                    <Button type="button" variant="outline" onClick={closeTransactionForm} className="w-full sm:w-auto">Cancel</Button>
-                    {editingTransaction && (
-                      <Button type="button" variant="ghost" className="w-full sm:w-auto text-red-500 hover:text-red-600" onClick={() => setItemToDelete({ kind: "transaction", id: editingTransaction.id, name: editingTransaction.description || "" })}>
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete
-                      </Button>
-                    )}
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          )}
-
           {/* Transactions list */}
           <Card className="mobile-card">
             <CardContent className="p-0">
               {transactions.length === 0 ? (
-                <p className={cn("mobile-text text-center py-6 xs:py-8", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>No transactions found</p>
+                transactionsLoaded && renderNoTransactions()
               ) : (
                 <div className="divide-y">
                   {transactions.map((t) => {
                     const tags: string[] = t.tags ? JSON.parse(t.tags) : []
                     const addedBy = getMemberName(t.created_by_user_id)
+                    const name = t.description || "transaction"
                     return (
-                      <div key={t.id} className={cn("flex items-center gap-2 transition-colors", theme === "light" ? "hover:bg-[#E6E0D6]/20" : "hover:bg-[#38352F]/20")}>
-                        {/* The whole row opens the transaction for editing */}
-                        <button
-                          type="button"
-                          onClick={() => handleEditTransaction(t)}
-                          aria-label={`Edit ${t.description || "transaction"}`}
-                          className="flex flex-1 min-w-0 items-center gap-3 px-4 lg:px-6 py-3 text-left"
-                        >
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate">{t.description || "Untitled transaction"}</p>
-                            <p className={cn("text-xs truncate mt-0.5", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
-                              {[formatDate(t.date), t.category?.name, addedBy && `Added by ${addedBy}`].filter(Boolean).join(" · ")}
-                            </p>
-                            {tags.length > 0 && (
-                              <div className="flex items-center gap-1 mt-1">
-                                <TagIcon className={cn("h-3 w-3", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")} />
-                                {tags.slice(0, 2).map((tag) => (
-                                  <Badge key={tag} variant="outline" className="text-xs px-1 py-0">{tag}</Badge>
-                                ))}
-                                {tags.length > 2 && <Badge variant="outline" className="text-xs px-1 py-0">+{tags.length - 2}</Badge>}
-                              </div>
-                            )}
-                          </div>
-                          <span className={cn("text-sm font-semibold whitespace-nowrap", t.type === "income" ? (theme === "light" ? "text-[#3E7A5E]" : "text-[#A8D5BA]") : "text-red-500 dark:text-red-400")}>
-                            {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
-                          </span>
-                        </button>
-                        <Button variant="ghost" size="icon" aria-label={`Delete ${t.description || "transaction"}`} className={cn("hidden sm:inline-flex mr-2 lg:mr-4 flex-shrink-0", theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400")} onClick={() => setItemToDelete({ kind: "transaction", id: t.id, name: t.description || "" })}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                      <SwipeableRow key={t.id} onDelete={() => transactionSheet.deleteTransaction(t)} deleteLabel={`Delete ${name}`}>
+                        <div className={cn("flex items-center gap-2 transition-colors", theme === "light" ? "hover:bg-[#E6E0D6]/20" : "hover:bg-[#38352F]/20")}>
+                          {/* The whole row opens the transaction for editing */}
+                          <button
+                            type="button"
+                            onClick={() => transactionSheet.openEdit(t)}
+                            aria-label={`Edit ${name}`}
+                            className="flex flex-1 min-w-0 items-center gap-3 px-4 lg:px-6 py-3 text-left"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{t.description || "Untitled transaction"}</p>
+                              <p className={cn("text-xs truncate mt-0.5", mutedText)}>
+                                {[formatDate(t.date), t.category?.name, addedBy && `Added by ${addedBy}`].filter(Boolean).join(" · ")}
+                              </p>
+                              {tags.length > 0 && (
+                                <div className="flex items-center gap-1 mt-1">
+                                  <TagIcon className={cn("h-3 w-3", mutedText)} />
+                                  {tags.slice(0, 2).map((tag) => (
+                                    <Badge key={tag} variant="outline" className="text-xs px-1 py-0">{tag}</Badge>
+                                  ))}
+                                  {tags.length > 2 && <Badge variant="outline" className="text-xs px-1 py-0">+{tags.length - 2}</Badge>}
+                                </div>
+                              )}
+                            </div>
+                            <span className={cn("text-sm font-semibold whitespace-nowrap", t.type === "income" ? (theme === "light" ? "text-[#3E7A5E]" : "text-[#A8D5BA]") : "text-red-500 dark:text-red-400")}>
+                              {t.type === "income" ? "+" : "-"}{formatCurrency(t.amount)}
+                            </span>
+                          </button>
+                          <Button variant="ghost" size="icon" aria-label={`Delete ${name}`} className={cn("hidden sm:inline-flex mr-2 lg:mr-4 flex-shrink-0", theme === "light" ? "text-[#6C7A73] hover:text-red-400" : "text-[#B5AD9F] hover:text-red-400")} onClick={() => transactionSheet.deleteTransaction(t)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </SwipeableRow>
                     )
                   })}
                 </div>
@@ -1077,6 +987,10 @@ export default function FinancePage({ section }: FinancePageProps) {
               {count > TRANSACTIONS_PAGE_SIZE && renderTransactionPaging()}
             </CardContent>
           </Card>
+          {transactions.length > 0 && (
+            <p className={cn("sm:hidden text-center text-xs", mutedText)}>Tap a transaction to change it, or swipe it left to delete</p>
+          )}
+          <ImportStatementDialog open={showImport} onOpenChange={setShowImport} categories={categories} />
         </div>
       )}
 

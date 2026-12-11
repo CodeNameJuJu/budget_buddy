@@ -55,10 +55,7 @@ export function toCsv(headers: string[], rows: (string | number | null | undefin
 // Today's date as YYYY-MM-DD in the user's own timezone. toISOString() gives
 // the UTC date, which is still yesterday shortly after midnight in South Africa.
 export function todayLocal(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, "0")
-  const day = String(now.getDate()).padStart(2, "0")
-  return `${now.getFullYear()}-${month}-${day}`
+  return toLocalDateString(new Date())
 }
 
 // Inline style that sets a card's tone (see .tone-* in index.css) from a
@@ -68,4 +65,16 @@ export function toneStyle(colour?: string): React.CSSProperties | undefined {
   if (!match) return undefined
   const [, red, green, blue] = match
   return { "--tone": `${parseInt(red, 16)} ${parseInt(green, 16)} ${parseInt(blue, 16)}` } as React.CSSProperties
+}
+
+// A short buzz to confirm a save on phones that support it
+export function haptic(pattern: number | number[] = 15) {
+  if ("vibrate" in navigator) navigator.vibrate(pattern)
+}
+
+// A date as YYYY-MM-DD in the user's own timezone
+export function toLocalDateString(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${date.getFullYear()}-${month}-${day}`
 }

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { dashboardApi } from "@/lib/api"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { useTheme } from "@/contexts/ThemeContext"
+import { useTransactionSheet } from "@/contexts/TransactionSheetContext"
 import { cn } from "@/lib/utils"
 
 interface RecentTransactionsWidgetProps {
@@ -35,6 +36,7 @@ export default function RecentTransactionsWidget({ accountId, size }: RecentTran
   const [loading, setLoading] = useState(true)
   const [isExpanded, setIsExpanded] = useState(false)
   const { theme } = useTheme()
+  const { openAdd } = useTransactionSheet()
 
   useEffect(() => {
     loadData()
@@ -90,7 +92,8 @@ export default function RecentTransactionsWidget({ accountId, size }: RecentTran
           <div className={cn("text-center py-8", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
             <ArrowLeftRight className={cn("h-8 w-8 mx-auto mb-2 opacity-50", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")} />
             <p className="text-sm mb-2">No transactions yet</p>
-            <p className="text-xs">Start tracking your expenses to see them here</p>
+            <p className="text-xs mb-3">Record what you spend and it shows up here</p>
+            <Button size="sm" onClick={() => openAdd()}>Add a transaction</Button>
           </div>
         </CardContent>
       </Card>

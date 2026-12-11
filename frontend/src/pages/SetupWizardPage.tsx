@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { accountMergeApi, accountsApi, onboardingApi, type AccountMergeToken, type OnboardingRequest } from "@/lib/api"
 import { customCategoryColour, suggestedCategories } from "@/lib/onboardingSuggestions"
 import { tourSteps } from "@/lib/tutorialSteps"
+import { markReleaseNotesSeen } from "@/lib/releaseNotes"
 import { useTutorial } from "@/contexts/TutorialContext"
 import { useTheme } from "@/contexts/ThemeContext"
 import { cn, formatCurrency } from "@/lib/utils"
@@ -206,6 +207,8 @@ export default function SetupWizardPage() {
     setError(null)
     try {
       await onboardingApi.complete(request)
+      // A new account has nothing to catch up on, so What's new waits for the next update
+      markReleaseNotesSeen()
       onDone()
     } catch (err) {
       const message = err instanceof Error ? err.message : ""

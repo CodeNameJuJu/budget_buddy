@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { haptic } from "@/lib/utils"
 
 export interface FlashMessageAction {
   label: string
@@ -25,6 +26,8 @@ export function useFlashMessage(durationMs = 4000) {
 
   const showMessage = useCallback((type: FlashMessageState["type"], text: string, action?: FlashMessageAction) => {
     clearTimeout(timer.current)
+    // A buzz on phones confirms a save without having to read the message
+    if (type === "success") haptic()
     setMessage({ type, text, action })
     // Leave time to reach the action button
     timer.current = setTimeout(() => setMessage(null), action ? durationMs * 2 : durationMs)

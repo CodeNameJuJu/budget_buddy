@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { Calendar, AlertCircle, ChevronDown, ChevronUp } from "lucide-react"
 import { IconChip } from "@/components/ui/icon-chip"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -34,6 +35,7 @@ export default function UpcomingBillsWidget({ accountId, size }: UpcomingBillsWi
   const [loading, setLoading] = useState(true)
   const [isExpanded, setIsExpanded] = useState(false)
   const { theme } = useTheme()
+  const navigate = useNavigate()
 
   useEffect(() => {
     loadData()
@@ -106,7 +108,8 @@ export default function UpcomingBillsWidget({ accountId, size }: UpcomingBillsWi
           <div className="text-center text-muted-foreground py-8">
             <Calendar className="h-8 w-8 mx-auto mb-2 opacity-50" />
             <p className="text-sm mb-2">No upcoming bills</p>
-            <p className="text-xs">Add recurring expenses to track them here</p>
+            <p className="text-xs mb-3">Either they're all paid, or none are added yet. Add bills such as rent and debit orders to be reminded before they're due</p>
+            <Button size="sm" variant="outline" onClick={() => navigate("/budgets?tab=bills")}>Go to bills</Button>
           </div>
         </CardContent>
       </Card>

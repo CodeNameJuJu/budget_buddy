@@ -25,7 +25,7 @@ export function FlashMessage({ message, floating }: FlashMessageProps) {
       role={message.type === "error" ? "alert" : "status"}
       className={cn(
         "p-3 rounded-lg text-sm flex items-center justify-between gap-3",
-        floating && "fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 inset-x-4 z-50 border shadow-lg sm:left-auto sm:right-6 sm:w-96",
+        floating && "fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 inset-x-4 z-[60] border shadow-lg sm:left-auto sm:right-6 sm:w-96",
         colours
       )}
     >

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/CodeNameJuJu/budget_buddy/utils/types"
@@ -18,6 +19,8 @@ type TransactionFilters struct {
 	Type          *string
 	DateFrom      *time.Time
 	DateTo        *time.Time
+	// Matches the description or notes, ignoring case
+	Search        *string
 	Limit         int
 	Offset        int
 }
@@ -51,6 +54,12 @@ func QueryTransactions(filters TransactionFilters) ([]types.Transaction, int, er
 	if filters.DateTo != nil {
 		query = query.Where("t.date <= ?", *filters.DateTo)
 	}
+	if filters.Search != nil {
+		pattern := "%" + likeEscaper.Replace(*filters.Search) + "%"
+		query = query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where("t.description ILIKE ?", pattern).WhereOr("t.notes ILIKE ?", pattern)
+		})
+	}
 
 	if filters.Limit > 0 {
 		query = query.Limit(filters.Limit)
@@ -66,11 +75,23 @@ func QueryTransactions(filters TransactionFilters) ([]types.Transaction, int, er
 	return transactions, count, err
 }
 
+// likeEscaper stops % and _ typed into a search from acting as wildcards
+var likeEscaper = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`)
+
 func InsertTransaction(transaction *types.Transaction) error {
 	db := GetDb()
 	_, err := db.NewInsert().Model(transaction).
 		Returning("*").
 		Exec(context.Background())
+	return err
+}
+
+// InsertTransactions adds several transactions at once, all or none
+func InsertTransactions(transactions []types.Transaction) error {
+	if len(transactions) == 0 {
+		return nil
+	}
+	_, err := GetDb().NewInsert().Model(&transactions).Exec(context.Background())
 	return err
 }
 
@@ -185,4 +206,60 @@ func QueryTransactionsByCreditPot(accountID int64, creditPotID int64) ([]types.T
 
 	count, err := query.ScanAndCount(context.Background())
 	return transactions, count, err
+}
+
+// RestoreTransactionForAccount undoes SoftDeleteTransactionForAccount, bringing
+// back the savings allocation or credit payment that was deleted with it
+func RestoreTransactionForAccount(id int64, accountID int64) error {
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		var transaction types.Transaction
+		err := tx.NewSelect().
+			Model(&transaction).
+			Column("t.deleted_date", "t.savings_allocation_id", "t.credit_payment_id").
+			Where("t.id = ?", id).
+			Where("t.account_id = ?", accountID).
+			Where("t.deleted_date IS NOT NULL").
+			Scan(ctx)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		if _, err := tx.NewUpdate().
+			Model((*types.Transaction)(nil)).
+			Set("deleted_date = NULL").
+			Where("id = ?", id).
+			Where("account_id = ?", accountID).
+			Exec(ctx); err != nil {
+			return err
+		}
+
+		// Only the linked record deleted at the same moment, not one removed
+		// separately from the savings or credit page
+		if transaction.SavingsAllocationID != nil {
+			if _, err := tx.NewUpdate().
+				Model((*types.SavingsAllocation)(nil)).
+				Set("deleted_date = NULL").
+				Where("id = ?", *transaction.SavingsAllocationID).
+				Where("account_id = ?", accountID).
+				Where("deleted_date = ?", *transaction.DeletedDate).
+				Exec(ctx); err != nil {
+				return err
+			}
+		}
+		if transaction.CreditPaymentID != nil {
+			if _, err := tx.NewUpdate().
+				Model((*types.CreditPayment)(nil)).
+				Set("deleted_date = NULL").
+				Where("id = ?", *transaction.CreditPaymentID).
+				Where("account_id = ?", accountID).
+				Where("deleted_date = ?", *transaction.DeletedDate).
+				Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
