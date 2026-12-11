@@ -16,7 +16,8 @@ const PartnersPage = lazy(() => import("./pages/PartnersPage"))
 const ProfilePage = lazy(() => import("./pages/ProfilePage"))
 const UserGuidePage = lazy(() => import("./pages/UserGuidePage"))
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"))
-const FinancePage = lazy(() => import("./pages/FinancePage"))
+const BudgetsPage = lazy(() => import("./pages/BudgetsPage"))
+const TransactionsPage = lazy(() => import("./pages/TransactionsPage"))
 const SavingsAndCreditPage = lazy(() => import("./pages/SavingsAndCreditPage"))
 const InsightsPage = lazy(() => import("./pages/InsightsPage"))
 const SetupWizardPage = lazy(() => import("./pages/SetupWizardPage"))
@@ -52,8 +53,8 @@ export default function App() {
           <Route path="/setup" element={<Protected><SetupWizardPage /></Protected>} />
           <Route element={<AccountProvider><TransactionSheetProvider><Layout /></TransactionSheetProvider></AccountProvider>}>
             <Route path="/" element={<Protected><CustomDashboardPage /></Protected>} />
-            <Route path="/budgets" element={<Protected><FinancePage key="budgets" section="budgets" /></Protected>} />
-            <Route path="/transactions" element={<Protected><FinancePage key="transactions" section="transactions" /></Protected>} />
+            <Route path="/budgets" element={<Protected><BudgetsPage /></Protected>} />
+            <Route path="/transactions" element={<Protected><TransactionsPage /></Protected>} />
             <Route path="/savings" element={<Protected><SavingsAndCreditPage /></Protected>} />
             <Route path="/insights" element={<Protected><InsightsPage /></Protected>} />
             <Route path="/partners" element={<Protected><PartnersPage /></Protected>} />

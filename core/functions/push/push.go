@@ -2,6 +2,7 @@ package push
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -38,6 +39,14 @@ type notification struct {
 	Body  string `json:"body"`
 	Link  string `json:"link,omitempty"`
 	Tag   string `json:"tag,omitempty"`
+	// Buttons on the notification; the service worker opens the action's link
+	Actions []notificationAction `json:"actions,omitempty"`
+}
+
+type notificationAction struct {
+	Action string `json:"action"`
+	Title  string `json:"title"`
+	Link   string `json:"link"`
 }
 
 // NotifyAlert sends a new alert to every device on its account that turned
@@ -62,6 +71,14 @@ func NotifyAlert(alert types.Alert) {
 	}
 	if alert.DedupeKey != nil {
 		payload.Tag = *alert.DedupeKey
+	}
+	// A bill reminder can be captured straight from the notification
+	if (alert.Type == types.AlertBillDue || alert.Type == types.AlertBillMissed) && alert.ReferenceID != nil {
+		payload.Actions = []notificationAction{{
+			Action: "capture",
+			Title:  "Mark paid",
+			Link:   fmt.Sprintf("/budgets?tab=bills&capture=%d", *alert.ReferenceID),
+		}}
 	}
 	message, _ := json.Marshal(payload)
 

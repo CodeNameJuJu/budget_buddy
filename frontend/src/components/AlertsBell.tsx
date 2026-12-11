@@ -92,6 +92,13 @@ export default function AlertsBell() {
     if (alert.link) navigate(alert.link)
   }
 
+  // Captures the bill on the Bills tab, as Mark paid on the notification does
+  function markBillPaid(alert: Alert) {
+    markAsRead(alert.id)
+    setIsOpen(false)
+    navigate(`/budgets?tab=bills&capture=${alert.reference_id}`)
+  }
+
   function openSettings() {
     setIsOpen(false)
     navigate("/profile#alerts")
@@ -116,6 +123,11 @@ export default function AlertsBell() {
           <p className={cn("text-xs mt-0.5", mutedText)}>{alert.message}</p>
           <p className={cn("text-[11px] mt-1", mutedText)}>{timeAgo(alert.created_date)}</p>
         </button>
+        {(alert.type === "bill_due" || alert.type === "bill_missed") && alert.reference_id && (
+          <Button size="sm" variant="outline" className="self-center h-7 px-2 text-xs mr-5 flex-shrink-0" onClick={() => markBillPaid(alert)}>
+            Mark paid
+          </Button>
+        )}
         {!alert.is_read && <span className="absolute right-4 top-4 h-2 w-2 rounded-full bg-[#6BAF92]" aria-label="Unread" />}
         <button
           type="button"

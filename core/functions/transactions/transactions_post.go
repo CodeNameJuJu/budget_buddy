@@ -26,6 +26,13 @@ type POSTTransactionRequest struct {
 }
 
 func (p *POSTTransactionRequest) Validate() error {
+	// 0 means none, as it does when editing
+	if p.CategoryID != nil && *p.CategoryID == 0 {
+		p.CategoryID = nil
+	}
+	if p.BudgetID != nil && *p.BudgetID == 0 {
+		p.BudgetID = nil
+	}
 	if p.Amount == "" {
 		return fmt.Errorf("amount is required")
 	}
@@ -69,13 +76,13 @@ func POSTTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.CategoryID != nil && *req.CategoryID != 0 {
+	if req.CategoryID != nil {
 		if owned, err := db.CategoryBelongsToAccount(*req.CategoryID, accountID); err != nil || !owned {
 			helpers.RespondError(w, http.StatusBadRequest, "Category not found")
 			return
 		}
 	}
-	if req.BudgetID != nil && *req.BudgetID != 0 {
+	if req.BudgetID != nil {
 		if owned, err := db.BudgetBelongsToAccount(*req.BudgetID, accountID); err != nil || !owned {
 			helpers.RespondError(w, http.StatusBadRequest, "Budget not found")
 			return

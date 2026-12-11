@@ -13,6 +13,29 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    version: "0.4.0",
+    date: "11 December 2026",
+    summary: "Imports that don't count things twice, and less tapping to keep things tidy.",
+    features: [
+      "Importing a statement recognises your bills: a bill you already captured that month is left out, and one you haven't is captured for you",
+      "Transfers to savings in a statement can go straight into a savings pot, so they don't count as spending",
+      "Mark paid on a bill reminder captures the bill, from the notification or the alerts bell",
+      "Select several transactions and move them to another category in one go",
+      "The app opens without a signal, showing the last version you loaded",
+    ],
+    improvements: [
+      "Imports also leave out lines you recorded a few days earlier or later, such as pay that came in before payday",
+      "The columns you set for your bank's statement are remembered for next time",
+      "Choosing a different category from the one suggested offers to make a rule, so it's filed right next time",
+      "Adding a purchase shows what's left in its budget, and warns you when it takes the budget over",
+      "Transactions are grouped by day, with what you spent and received each day",
+      "What's new closes with the Escape key and keeps the keyboard inside it",
+    ],
+    fixes: [
+      "Removed a swipe-from-the-edge gesture for the menu that never worked",
+    ],
+  },
+  {
     version: "0.3.0",
     date: "11 December 2026",
     summary: "Recording what you spend is quicker, from anywhere in the app.",

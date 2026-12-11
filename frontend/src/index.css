@@ -686,31 +686,6 @@
     animation: slide-out-right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  /* Mobile app gesture indicators */
-  .swipe-indicator {
-    position: fixed;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 40px;
-    background: linear-gradient(to right, transparent, rgba(34, 197, 94, 0.8), transparent);
-    border-radius: 3px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-  }
-
-  .swipe-indicator.show {
-    opacity: 1;
-    animation: swipe-pulse 2s infinite;
-  }
-
-  @keyframes swipe-pulse {
-    0%, 100% { opacity: 0.3; transform: translateY(-50%) scaleX(1); }
-    50% { opacity: 1; transform: translateY(-50%) scaleX(1.5); }
-  }
-
   /* Mobile app status indicator */
   .status-indicator {
     @apply inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium;

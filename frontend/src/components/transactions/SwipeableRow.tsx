@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Trash2 } from "lucide-react"
 import { haptic } from "@/lib/utils"
 
@@ -8,15 +8,22 @@ interface SwipeableRowProps {
   children: ReactNode
   onDelete: () => void
   deleteLabel: string
+  // While selecting rows, swiping is off
+  disabled?: boolean
 }
 
 // Swipe a row to the left on a phone to show its Delete button
-export default function SwipeableRow({ children, onDelete, deleteLabel }: SwipeableRowProps) {
+export default function SwipeableRow({ children, onDelete, deleteLabel, disabled }: SwipeableRowProps) {
   const [offset, setOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
   const touch = useRef<{ x: number; y: number; startOffset: number; horizontal: boolean | null } | null>(null)
 
+  useEffect(() => {
+    if (disabled) setOffset(0)
+  }, [disabled])
+
   function handleTouchStart(e: React.TouchEvent) {
+    if (disabled) return
     touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, startOffset: offset, horizontal: null }
   }
 

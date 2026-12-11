@@ -50,6 +50,12 @@ export function valuesFromTransaction(t: Transaction): TransactionFormValues {
   }
 }
 
+// What the form tells the page about how the category was chosen
+export interface TransactionFormMeta {
+  // A category was suggested (by a rule or from last time) and the user chose a different one
+  correctedSuggestion: boolean
+}
+
 const MAX_DESCRIPTION_SUGGESTIONS = 5
 const QUICK_PICK_COUNT = 4
 
@@ -64,7 +70,7 @@ interface TransactionFormProps {
   // Recent transactions, newest first, for suggestions and quick picks
   recent: Transaction[]
   saving: boolean
-  onSubmit: (values: TransactionFormValues) => void
+  onSubmit: (values: TransactionFormValues, meta: TransactionFormMeta) => void
   onCancel: () => void
   onDelete?: () => void
   // Starts a new transaction with the same details, dated today
@@ -100,6 +106,8 @@ export default function TransactionForm({
   // Once a category is picked by hand, typing the description no longer changes it
   const [categoryChosen, setCategoryChosen] = useState(Boolean(editing || initialValues.category_id))
   const [categorySuggestedBy, setCategorySuggestedBy] = useState<"rule" | "history" | null>(null)
+  // The last category suggested, to notice when the user corrects it
+  const [lastSuggestion, setLastSuggestion] = useState<string | null>(null)
   const [descriptionFocused, setDescriptionFocused] = useState(false)
 
   // The latest transaction for each description, so picking one repeats it
@@ -153,6 +161,7 @@ export default function TransactionForm({
       const suggestion = suggestCategory(description, form.type)
       next.category_id = suggestion?.id || ""
       setCategorySuggestedBy(suggestion?.by || null)
+      setLastSuggestion(suggestion?.id || null)
     }
     setForm(next)
   }
@@ -169,6 +178,7 @@ export default function TransactionForm({
     })
     setCategoryChosen(true)
     setCategorySuggestedBy(t.category_id ? "history" : null)
+    setLastSuggestion(t.category_id ? String(t.category_id) : null)
     setDescriptionFocused(false)
   }
 
@@ -183,6 +193,7 @@ export default function TransactionForm({
     const suggestion = suggestCategory(form.description, type)
     setForm({ ...form, type, category_id: suggestion?.id || "", budget_id: "" })
     setCategorySuggestedBy(suggestion?.by || null)
+    setLastSuggestion(suggestion?.id || null)
     setCategoryChosen(false)
   }
 
@@ -195,8 +206,26 @@ export default function TransactionForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    onSubmit(form)
+    onSubmit(form, { correctedSuggestion: Boolean(lastSuggestion && form.category_id && form.category_id !== lastSuggestion) })
   }
+
+  // The budget this expense counts towards, and what it leaves in it
+  const budgetImpact = useMemo(() => {
+    if (form.type !== "expense") return null
+    const budget = form.budget_id
+      ? budgets.find((b) => String(b.id) === form.budget_id)
+      : form.category_id ? budgets.find((b) => String(b.category_id) === form.category_id) : undefined
+    if (!budget) return null
+    // Only for a date inside the budget's current period, which its figures cover
+    const date = form.date
+    if ((budget.period_start && date < budget.period_start.slice(0, 10)) || (budget.period_end && date > budget.period_end.slice(0, 10))) return null
+    let left = budget.remaining !== undefined ? parseFloat(budget.remaining) : parseFloat(budget.amount) - parseFloat(budget.spent || "0")
+    // An edited transaction is already counted in the budget
+    const alreadyCounted = editing && editing.type === "expense" && (editing.budget_id === budget.id || (!editing.budget_id && editing.category_id === budget.category_id))
+    if (alreadyCounted) left += parseFloat(editing!.amount)
+    const amount = parseFloat(form.amount)
+    return { name: budget.name, left, after: isNaN(amount) ? null : left - amount }
+  }, [form.type, form.budget_id, form.category_id, form.date, form.amount, budgets, editing])
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -284,6 +313,15 @@ export default function TransactionForm({
           {categorySuggestedBy && form.category_id && (
             <p className={cn("text-xs", mutedText)}>
               {categorySuggestedBy === "rule" ? "Picked by your category rules" : "Picked from last time"}
+            </p>
+          )}
+          {budgetImpact && (
+            <p className={cn("text-xs font-medium", budgetImpact.after !== null && budgetImpact.after < 0 ? "text-red-500 dark:text-red-400" : linkText)} aria-live="polite">
+              {budgetImpact.after === null
+                ? `${formatCurrency(budgetImpact.left)} left in ${budgetImpact.name}`
+                : budgetImpact.after < 0
+                  ? `This takes ${budgetImpact.name} ${formatCurrency(-budgetImpact.after)} over`
+                  : `${formatCurrency(budgetImpact.after)} left in ${budgetImpact.name} after this`}
             </p>
           )}
         </div>

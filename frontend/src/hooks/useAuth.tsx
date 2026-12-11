@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '@/lib/api';
 import {
+  cacheUserProfile,
+  cachedUserProfile,
   clearActiveSession,
   getActiveStorage,
   getTokenExpiresAt,
@@ -66,6 +68,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
+  // Saved with the session so the app can open offline
+  useEffect(() => {
+    if (user) cacheUserProfile(user);
+  }, [user]);
+
   // Check for existing tokens on mount
   useEffect(() => {
     const initAuth = async () => {
@@ -81,6 +88,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           const userData = await validateToken(accessToken);
           setUser(userData);
         } catch (error) {
+          // No signal: the session may well be fine, so keep it and use the
+          // user saved last time rather than logging out
+          if (error instanceof TypeError) {
+            setUser(cachedUserProfile<User>());
+            setIsLoading(false);
+            return;
+          }
           // Access token invalid, try refresh
           try {
             await refreshAccessToken();
@@ -231,6 +245,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       await refreshAccessToken();
     } catch (error) {
+      // Without a signal, try again later instead of logging out
+      if (error instanceof TypeError) throw error;
       clearTokens();
       navigate('/login');
       throw error;
@@ -272,6 +288,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const timeUntilExpiry = parseInt(expiresAt) - Date.now();
       if (timeUntilExpiry < 5 * 60 * 1000) { // 5 minutes before expiry
         refreshToken().catch((error) => {
+          if (error instanceof TypeError) return;
           console.error('Auto-refresh failed:', error);
           // Navigate to login on refresh failure
           navigate('/login');

@@ -69,7 +69,9 @@ export function toneStyle(colour?: string): React.CSSProperties | undefined {
 
 // A short buzz to confirm a save on phones that support it
 export function haptic(pattern: number | number[] = 15) {
-  if ("vibrate" in navigator) navigator.vibrate(pattern)
+  // Browsers refuse (and warn) before the user has touched the page, such as
+  // when a bill is captured straight from a notification
+  if ("vibrate" in navigator && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(pattern)
 }
 
 // A date as YYYY-MM-DD in the user's own timezone

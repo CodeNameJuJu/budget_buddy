@@ -6,9 +6,13 @@ Most users are on phones, so check changes at phone width (390px) as well as des
 ## Verify
 
 ```bash
-cd frontend && npx tsc --noEmit -p . && npm run build
-go build ./...
+cd frontend && npx tsc --noEmit -p . && npm test && npm run build
+go build ./... && go vet ./...
 ```
+
+`npm test` runs the Vitest unit tests (`frontend/src/lib/*.test.ts`), which cover the pure logic: statement
+parsing, import matching, pay cycles, category rules and grouping. `go test` is only safe for packages whose tests
+don't need the database, such as `./core/functions/transactions/`.
 
 Each release bumps `frontend/package.json` (`npm version x.y.z --no-git-tag-version`) and adds an entry at the
 top of `frontend/src/lib/releaseNotes.ts`.

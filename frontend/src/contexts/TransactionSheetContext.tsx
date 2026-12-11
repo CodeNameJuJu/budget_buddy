@@ -6,8 +6,11 @@ import TransactionForm, {
   EMPTY_TRANSACTION,
   isLinkedTransaction,
   valuesFromTransaction,
+  type TransactionFormMeta,
   type TransactionFormValues,
 } from "@/components/transactions/TransactionForm"
+import { findMatchingRule, suggestRulePattern } from "@/lib/categoryRules"
+import type { FlashMessageAction } from "@/hooks/useFlashMessage"
 import { useFlashMessage } from "@/hooks/useFlashMessage"
 import { useAccount } from "@/contexts/AccountContext"
 import {
@@ -140,7 +143,42 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
     })
   }, [notifyChanged, showMessage, showError])
 
-  async function handleSubmit(values: TransactionFormValues) {
+  // After a save, offers to make (or correct) the rule that files this
+  // description, when the category chosen differs from what was suggested
+  function ruleOffer(values: TransactionFormValues, meta: TransactionFormMeta): { text: string; action: FlashMessageAction } | null {
+    const description = values.description.trim()
+    const category = categories.find((c) => String(c.id) === values.category_id)
+    if (!description || !category) return null
+    const existingRule = findMatchingRule(rules, description, values.type)
+    if (existingRule?.category_id === category.id) return null
+    if (!existingRule && !meta.correctedSuggestion) return null
+    const pattern = existingRule?.pattern || suggestRulePattern(description)
+    if (!pattern) return null
+    return {
+      text: `Saved. Always file "${pattern}" under ${category.name}?`,
+      action: {
+        label: "Always",
+        onClick: async () => {
+          try {
+            if (existingRule) await categoryRulesApi.delete(existingRule.id)
+            const created = await categoryRulesApi.create({ pattern, category_id: category.id })
+            setRules((current) => [...current.filter((r) => r.id !== existingRule?.id), { ...created.data, category }])
+            showMessage("success", `"${pattern}" now goes to ${category.name}`)
+          } catch (error) {
+            showError(error, "Could not save the rule")
+          }
+        },
+      },
+    }
+  }
+
+  function showSaved(values: TransactionFormValues, meta: TransactionFormMeta) {
+    const offer = ruleOffer(values, meta)
+    if (offer) showMessage("success", offer.text, offer.action)
+    else showMessage("success", "Transaction saved")
+  }
+
+  async function handleSubmit(values: TransactionFormValues, meta: TransactionFormMeta) {
     const shared = {
       description: values.description,
       date: values.date,
@@ -162,7 +200,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
             account_type: values.account_type,
           }),
         })
-        showMessage("success", "Transaction saved")
+        showSaved(values, meta)
       } else {
         const transaction: NewTransaction = {
           ...shared,
@@ -174,7 +212,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
         }
         try {
           await transactionsApi.create(transaction)
-          showMessage("success", "Transaction saved")
+          showSaved(values, meta)
         } catch (error) {
           if (!(error instanceof NetworkError)) throw error
           queueTransaction(transaction)
@@ -196,7 +234,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
     <TransactionSheetContext.Provider value={{ openAdd, openEdit, deleteTransaction, version, notifyChanged, showMessage }}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="w-[calc(100%-1.5rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-4 sm:p-6">
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden rounded-2xl p-4 sm:p-6 grid-cols-[minmax(0,1fr)]">
           <DialogHeader className="text-left">
             <DialogTitle>{editing ? "Edit transaction" : "New transaction"}</DialogTitle>
             <DialogDescription className="sr-only">{editing ? "Change or delete this transaction" : "Record money in or out"}</DialogDescription>

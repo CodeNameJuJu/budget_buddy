@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import ScrollIntoViewAnchor from "@/components/ScrollIntoViewAnchor"
 import { Repeat, Play, CheckCircle2, Pause, Trash2, PiggyBank, Plus, Pencil, ChevronDown } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -77,6 +78,37 @@ export default function RecurringPage({ onChanged }: RecurringPageProps) {
   useEffect(() => {
     if (accountId) loadData()
   }, [accountId])
+
+  // "Mark paid" on a bill reminder notification opens ?capture=<bill id>
+  const [searchParams, setSearchParams] = useSearchParams()
+  const captureParam = searchParams.get("capture")
+  const handledCapture = useRef<string | null>(null)
+  useEffect(() => {
+    if (!captureParam || loading || handledCapture.current === captureParam) return
+    handledCapture.current = captureParam
+    setSearchParams({ tab: "bills" }, { replace: true })
+    const item = recurring.find((r) => String(r.id) === captureParam)
+    if (!item) {
+      showMessage("error", "That bill no longer exists")
+    } else if (item.triggered_this_period) {
+      showMessage("success", `${item.description} is already captured this month`)
+    } else {
+      captureFromNotification(item)
+    }
+  }, [captureParam, loading])
+
+  async function captureFromNotification(item: RecurringTransaction) {
+    setTriggeringId(item.id)
+    try {
+      const result = await recurringApi.trigger(item.id, {})
+      showCaptured(`Captured ${item.description} for ${formatCurrency(item.amount)}`, (result.data?.created || []).map((t) => t.id))
+      reload()
+    } catch (error) {
+      showError(error, "Could not capture the bill")
+    } finally {
+      setTriggeringId(null)
+    }
+  }
 
   // Only the first load shows the loading state, so reloading after a change
   // keeps the list on screen and the page doesn't jump back to the top

@@ -14,7 +14,10 @@ export interface TokenBundle {
   expires_in: number
 }
 
-const tokenKeys = ['access_token', 'refresh_token', 'token_expires_at']
+// user_profile and account_profile are the signed-in user and their account,
+// saved with the session so the app can open without a signal; they are
+// cleared with the tokens
+const tokenKeys = ['access_token', 'refresh_token', 'token_expires_at', 'user_profile', 'account_profile']
 
 export function clearStorageTokens(storage: Storage): void {
   tokenKeys.forEach(key => storage.removeItem(key))
@@ -67,5 +70,20 @@ export function clearActiveSession(): void {
   } else {
     clearStorageTokens(sessionStorage)
     clearStorageTokens(localStorage)
+  }
+}
+
+// Saves the signed-in user (or their account, with key 'account_profile')
+// with the active session
+export function cacheUserProfile(user: unknown, key = 'user_profile'): void {
+  getActiveStorage()?.setItem(key, JSON.stringify(user))
+}
+
+// The user (or account) saved with the active session, for opening the app offline
+export function cachedUserProfile<T>(key = 'user_profile'): T | null {
+  try {
+    return JSON.parse(getActiveStorage()?.getItem(key) || 'null')
+  } catch {
+    return null
   }
 }

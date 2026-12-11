@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
-import { accountsApi, type Account } from "@/lib/api"
+import { NetworkError, accountsApi, type Account } from "@/lib/api"
+import { cacheUserProfile, cachedUserProfile } from "@/lib/tokenStorage"
 
 interface AccountContextType {
   account: Account | null
@@ -19,9 +20,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const reloadAccount = useCallback(async () => {
     try {
       const response = await accountsApi.getMyAccount()
-      setAccount(response.data?.[0] ?? null)
+      const loaded = response.data?.[0] ?? null
+      setAccount(loaded)
+      if (loaded) cacheUserProfile(loaded, "account_profile")
     } catch (error) {
-      console.error("Failed to load account", error)
+      // Without a signal, use the account saved last time so pages know the
+      // pay day and can still add transactions to send later
+      if (error instanceof NetworkError) setAccount(cachedUserProfile<Account>("account_profile"))
+      else console.error("Failed to load account", error)
     }
   }, [])
 

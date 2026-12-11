@@ -8,7 +8,6 @@ import {
   BarChart3,
   Users,
   Menu,
-  X,
   ChevronLeft,
   User,
   LogOut,
@@ -25,7 +24,7 @@ import {
   Plus,
   RefreshCw,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import TutorialOverlay from "@/components/tutorial/TutorialOverlay"
 import PageLoading from "@/components/PageLoading"
@@ -74,7 +73,6 @@ export default function Layout() {
   const [showReleaseNotes, setShowReleaseNotes] = useState(false)
   const [showInstallSteps, setShowInstallSteps] = useState(false)
   const installApp = useInstallApp()
-  const sidebarRef = useRef<HTMLElement>(null)
   const profileDropdownRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
   const navigate = useNavigate()
@@ -121,47 +119,6 @@ export default function Layout() {
   useEffect(() => {
     setSidebarOpen(false)
   }, [location])
-
-  // Handle swipe gestures for mobile
-  useEffect(() => {
-    const handleSwipe = (e: TouchEvent) => {
-      if (!sidebarRef.current) return
-      
-      const touchStartX = e.changedTouches[0].clientX
-      const touchEndX = e.changedTouches[0].clientX
-      const swipeThreshold = 50
-
-      if (touchEndX - touchStartX > swipeThreshold && !sidebarOpen) {
-        // Swipe right to open
-        setSidebarOpen(true)
-      } else if (touchStartX - touchEndX > swipeThreshold && sidebarOpen) {
-        // Swipe left to close
-        closeSidebar()
-      }
-    }
-
-    const handleTouchStart = (e: TouchEvent) => {
-      const touchStartX = e.touches[0].clientX
-      const sidebar = sidebarRef.current
-      
-      if (sidebar && !sidebarOpen && touchStartX < 20) {
-        // Touch started near left edge - enable swipe to open
-        document.addEventListener('touchend', handleSwipe, { once: true })
-      } else if (sidebar && sidebarOpen) {
-        // Touch anywhere when sidebar is open - enable swipe to close
-        document.addEventListener('touchend', handleSwipe, { once: true })
-      }
-    }
-
-    if (window.innerWidth < 1024) {
-      document.addEventListener('touchstart', handleTouchStart)
-    }
-
-    return () => {
-      document.removeEventListener('touchstart', handleTouchStart)
-      document.removeEventListener('touchend', handleSwipe)
-    }
-  }, [sidebarOpen])
 
   // Handle escape key to close sidebar
   useEffect(() => {
@@ -292,14 +249,8 @@ export default function Layout() {
         />
       )}
 
-      {/* Swipe indicator for mobile */}
-      {!sidebarOpen && (
-        <div className="swipe-indicator lg:hidden" />
-      )}
-
       {/* Sidebar */}
       <aside
-        ref={sidebarRef}
         className={cn(
           // Floating glass panel: inset from the viewport edges with rounded corners
           // on every side, both as the mobile drawer and the desktop sidebar
@@ -621,45 +572,27 @@ export default function Layout() {
       {/* Tutorial Overlay */}
       <TutorialOverlay />
 
-      {/* Release Notes Modal */}
-      {showReleaseNotes && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className={cn(
-            "w-full max-w-2xl max-h-[85vh] overflow-auto rounded-2xl shadow-2xl relative",
-            "glass-strong"
-          )}>
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className={cn(
-                    "p-2 rounded-lg",
-                    theme === "light" ? "bg-[#6BAF92]/20" : "bg-[#6BAF92]/20"
-                  )}>
-                    <Sparkles className={cn("h-5 w-5", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
-                  </div>
-                  <div>
-                    <h2 className={cn("text-xl font-bold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
-                      What's new
-                    </h2>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Badge className="text-xs bg-none bg-[#6BAF92] text-white">
-                        v{APP_VERSION}
-                      </Badge>
-                      <span className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
-                        Latest release
-                      </span>
-                    </div>
+      {/* Release notes, opened from the version number and once after each update */}
+      <Dialog open={showReleaseNotes} onOpenChange={(open) => (open ? setShowReleaseNotes(true) : closeReleaseNotes())}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[85dvh] overflow-y-auto rounded-2xl p-6 block">
+              <DialogHeader className="flex-row items-center gap-3 space-y-0 mb-6 pr-8 text-left">
+                <div className={cn("p-2 rounded-lg", "bg-[#6BAF92]/20")}>
+                  <Sparkles className={cn("h-5 w-5", theme === "light" ? "text-[#6BAF92]" : "text-[#88B39B]")} />
+                </div>
+                <div>
+                  <DialogTitle className={cn("text-xl font-bold", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
+                    What's new
+                  </DialogTitle>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Badge className="text-xs bg-none bg-[#6BAF92] text-white">
+                      v{APP_VERSION}
+                    </Badge>
+                    <DialogDescription className={cn("text-xs", theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]")}>
+                      Latest release
+                    </DialogDescription>
                   </div>
                 </div>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  onClick={closeReleaseNotes}
-                  className={cn(theme === "light" ? "hover:bg-[#E6E0D6]" : "hover:bg-[#38352F]")}
-                >
-                  <X className="h-5 w-5" />
-                </Button>
-              </div>
+              </DialogHeader>
 
               <div className={cn("space-y-6", theme === "light" ? "text-[#1F2A24]" : "text-[#EDEBE6]")}>
                 {releases.map((release, index) => (
@@ -678,10 +611,8 @@ export default function Layout() {
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
     </AlertsProvider>
   )

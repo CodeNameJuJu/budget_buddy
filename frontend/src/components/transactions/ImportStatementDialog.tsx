@@ -6,15 +6,21 @@ import { Badge } from "@/components/ui/badge"
 import { useTheme } from "@/contexts/ThemeContext"
 import { useAccount } from "@/contexts/AccountContext"
 import { useTransactionSheet } from "@/contexts/TransactionSheetContext"
-import { categoryRulesApi, transactionsApi, type Category, type CategoryRule } from "@/lib/api"
-import { matchCategoryRule } from "@/lib/categoryRules"
 import {
-  detectColumns,
-  duplicateKey,
-  parseCsv,
-  readStatement,
-  type ColumnMapping,
-} from "@/lib/statementImport"
+  categoryRulesApi,
+  recurringApi,
+  savingsApi,
+  transactionsApi,
+  type Category,
+  type CategoryRule,
+  type ImportTransaction,
+  type RecurringTransaction,
+  type SavingsPot,
+  type Transaction,
+} from "@/lib/api"
+import { matchCategoryRule } from "@/lib/categoryRules"
+import { detectColumns, parseCsv, readStatement, rememberedLayout, rememberLayout, type ColumnMapping } from "@/lib/statementImport"
+import { lookupRange, matchStatementRows, type RowMatch } from "@/lib/importMatching"
 import { cn, formatCurrency, formatDate } from "@/lib/utils"
 
 // Matches maxImportRows in core/functions/transactions/transactions_import.go
@@ -26,32 +32,37 @@ interface ImportStatementDialogProps {
   categories: Category[]
 }
 
-// Choices the user made for a line, over the defaults
+// Choices the user made for a line, over the defaults. recordAs is "" (no
+// category), "c:<category>", "b:<bill>" or "s:<savings pot>".
 interface RowChoice {
   include?: boolean
-  categoryId?: string
+  recordAs?: string
 }
 
 export default function ImportStatementDialog({ open, onOpenChange, categories }: ImportStatementDialogProps) {
   const { theme } = useTheme()
-  const { accountId } = useAccount()
+  const { account, accountId } = useAccount()
   const { notifyChanged, showMessage } = useTransactionSheet()
   const mutedText = theme === "light" ? "text-[#6C7A73]" : "text-[#B5AD9F]"
   const selectClass = cn("flex h-9 rounded-xl border px-2 py-1 text-xs shadow-sm w-full", "glass-input")
   const fileInput = useRef<HTMLInputElement>(null)
+  const billingDay = account?.billing_cycle_day || 1
 
   const [fileName, setFileName] = useState("")
   const [cells, setCells] = useState<string[][]>([])
   const [mapping, setMapping] = useState<ColumnMapping | null>(null)
+  const [usingRememberedLayout, setUsingRememberedLayout] = useState(false)
   const [rules, setRules] = useState<CategoryRule[]>([])
+  const [bills, setBills] = useState<RecurringTransaction[]>([])
+  const [pots, setPots] = useState<SavingsPot[]>([])
   // Transactions already recorded over the statement's dates
-  const [existing, setExisting] = useState<Map<string, number> | null>(null)
+  const [existing, setExisting] = useState<Transaction[] | null>(null)
   const [choices, setChoices] = useState<Record<number, RowChoice>>({})
   const [error, setError] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !accountId) return
     setFileName("")
     setCells([])
     setMapping(null)
@@ -59,49 +70,50 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
     setError(null)
     setExisting(null)
     categoryRulesApi.list().then((r) => setRules(r.data || [])).catch(() => setRules([]))
-  }, [open])
+    recurringApi.list({ active_only: true }).then((r) => setBills(r.data || [])).catch(() => setBills([]))
+    savingsApi.listPots(accountId).then((r) => setPots(r.data || [])).catch(() => setPots([]))
+  }, [open, accountId])
 
   const statement = useMemo(() => (mapping ? readStatement(cells, mapping) : null), [cells, mapping])
 
-  // Look up what is already recorded over the same dates, to flag repeats
+  // Look up what is already recorded over the same pay months, to flag repeats
   useEffect(() => {
     if (!accountId || !statement || statement.rows.length === 0) return
-    const dates = statement.rows.map((row) => row.date).sort()
+    const range = lookupRange(statement.rows.map((row) => row.date), billingDay)
     setExisting(null)
-    transactionsApi.list(accountId, { date_from: dates[0], date_to: dates[dates.length - 1], limit: "10000" })
-      .then((response) => {
-        const counts = new Map<string, number>()
-        for (const t of response.data || []) {
-          const key = duplicateKey(t.date, t.amount, t.type)
-          counts.set(key, (counts.get(key) || 0) + 1)
-        }
-        setExisting(counts)
-      })
-      .catch(() => setExisting(new Map()))
-  }, [accountId, statement])
+    transactionsApi.list(accountId, { date_from: range.from, date_to: range.to, limit: "10000" })
+      .then((response) => setExisting(response.data || []))
+      .catch(() => setExisting([]))
+  }, [accountId, statement, billingDay])
+
+  const matches = useMemo<RowMatch[]>(
+    () => (statement && existing ? matchStatementRows(statement.rows, existing, bills, billingDay) : statement?.rows.map(() => ({ kind: "new" as const })) || []),
+    [statement, existing, bills, billingDay]
+  )
 
   const rows = useMemo(() => {
     if (!statement) return []
-    // Each recorded transaction accounts for one statement line, so two
-    // identical coffees on the same day still leave one to import
-    const remaining = new Map(existing || [])
-    return statement.rows.map((row) => {
-      const key = duplicateKey(row.date, row.amount, row.type)
-      const duplicate = (remaining.get(key) || 0) > 0
-      if (duplicate) remaining.set(key, remaining.get(key)! - 1)
+    return statement.rows.map((row, i) => {
+      const match = matches[i] || { kind: "new" as const }
       const choice = choices[row.line] || {}
-      const suggested = matchCategoryRule(rules, row.description, row.type)
+      let recordAs = ""
+      if (match.kind === "bill") recordAs = `b:${match.bill.id}`
+      else if (match.kind === "savings" && pots.length > 0) recordAs = `s:${(pots.find((p) => row.description.toLowerCase().includes(p.name.toLowerCase())) || pots[0]).id}`
+      else {
+        const suggested = matchCategoryRule(rules, row.description, row.type)
+        if (suggested) recordAs = `c:${suggested}`
+      }
       return {
         ...row,
-        duplicate,
-        include: choice.include ?? !duplicate,
-        categoryId: choice.categoryId ?? (suggested ? String(suggested) : ""),
+        match,
+        include: choice.include ?? match.kind !== "duplicate",
+        recordAs: choice.recordAs ?? recordAs,
       }
     })
-  }, [statement, existing, choices, rules])
+  }, [statement, matches, choices, rules, pots])
 
   const included = rows.filter((row) => row.include)
-  const duplicates = rows.filter((row) => row.duplicate).length
+  const duplicates = rows.filter((row) => row.match.kind === "duplicate").length
   const columnOptions = cells[mapping?.headerRow ?? 0]?.map((cell, i) => ({
     index: i,
     label: mapping && mapping.headerRow >= 0 && cell ? cell : `Column ${i + 1}${cell ? ` (${cell.slice(0, 20)})` : ""}`,
@@ -113,10 +125,13 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
     try {
       const parsed = parseCsv(await file.text())
       const detected = detectColumns(parsed)
+      const remembered = rememberedLayout(parsed, detected)
+      const chosen = remembered || detected
       setFileName(file.name)
       setCells(parsed)
-      setMapping(detected)
-      if (readStatement(parsed, detected).rows.length === 0) {
+      setMapping(chosen)
+      setUsingRememberedLayout(Boolean(remembered))
+      if (readStatement(parsed, chosen).rows.length === 0) {
         setError("No transactions were found with these columns. Check the date and amount columns below.")
       }
     } catch {
@@ -136,18 +151,22 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
     })
   }
 
+  function toImport(row: (typeof rows)[number]): ImportTransaction {
+    const [kind, id] = row.recordAs.split(":")
+    const transaction: ImportTransaction = { date: row.date, description: row.description || undefined, amount: row.amount, type: row.type }
+    if (kind === "c") transaction.category_id = Number(id)
+    if (kind === "b") transaction.recurring_transaction_id = Number(id)
+    if (kind === "s") transaction.savings_pot_id = Number(id)
+    return transaction
+  }
+
   async function handleImport() {
-    if (included.length === 0) return
+    if (included.length === 0 || !mapping) return
     setImporting(true)
     setError(null)
     try {
-      const result = await transactionsApi.import(included.map((row) => ({
-        date: row.date,
-        description: row.description || undefined,
-        amount: row.amount,
-        type: row.type,
-        category_id: row.categoryId ? parseInt(row.categoryId) : undefined,
-      })))
+      const result = await transactionsApi.import(included.map(toImport))
+      rememberLayout(cells, mapping)
       notifyChanged()
       onOpenChange(false)
       const imported = result.data?.imported ?? included.length
@@ -156,6 +175,21 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
       setError(err instanceof Error && err.message ? err.message : "Could not import the transactions")
     } finally {
       setImporting(false)
+    }
+  }
+
+  function describeMatch(match: RowMatch): { badge: string; detail?: string } | null {
+    switch (match.kind) {
+      case "duplicate":
+        if (match.reason === "bill") return { badge: "Already captured", detail: `as your ${match.bill!.description} bill this month` }
+        if (match.reason === "near") return { badge: "Probably recorded", detail: `as "${match.existing.description || "a transaction"}" on ${formatDate(match.existing.date)}` }
+        return { badge: "Already recorded" }
+      case "bill":
+        return { badge: match.bill.type === "income" ? "Regular income" : "Bill" }
+      case "savings":
+        return pots.length > 0 ? { badge: "Savings" } : null
+      default:
+        return null
     }
   }
 
@@ -169,6 +203,7 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
           value={mapping[field]}
           onChange={(e) => {
             setChoices({})
+            setUsingRememberedLayout(false)
             setMapping({ ...mapping, [field]: parseInt(e.target.value) })
           }}
         >
@@ -179,12 +214,40 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
     )
   }
 
+  function renderRecordAs(row: (typeof rows)[number]) {
+    const typeBills = bills.filter((b) => b.type === row.type)
+    return (
+      <select
+        aria-label={`Record ${row.description || "this line"} as`}
+        className={cn(selectClass, "ml-7 w-[calc(100%-1.75rem)]")}
+        value={row.recordAs}
+        onChange={(e) => setChoice(row.line, { recordAs: e.target.value })}
+      >
+        <optgroup label={row.type === "expense" ? "Spending" : "Income"}>
+          <option value="">No category</option>
+          {categories.filter((c) => c.type === row.type).map((c) => <option key={c.id} value={`c:${c.id}`}>{c.name}</option>)}
+        </optgroup>
+        {typeBills.length > 0 && (
+          <optgroup label={row.type === "expense" ? "Capture as a bill" : "Regular income"}>
+            {typeBills.map((b) => <option key={b.id} value={`b:${b.id}`}>{b.description}</option>)}
+          </optgroup>
+        )}
+        {pots.length > 0 && (
+          <optgroup label={row.type === "expense" ? "Paid into savings" : "Taken from savings"}>
+            {pots.map((p) => <option key={p.id} value={`s:${p.id}`}>{p.name}</option>)}
+          </optgroup>
+        )}
+      </select>
+    )
+  }
+
   function renderChooseFile() {
     return (
       <div className="space-y-4">
         <p className={cn("text-sm", mutedText)}>
           Download your statement from your bank's app or online banking as a <strong>CSV</strong> file, then choose it here.
-          You can check every line, and its category, before anything is added.
+          You can check every line before anything is added. Bills and transfers to savings are recognised, and lines you've
+          already recorded are left out.
         </p>
         <input ref={fileInput} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
         <Button type="button" className="w-full" onClick={() => fileInput.current?.click()}>
@@ -207,7 +270,9 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
         </div>
 
         <details className="rounded-xl border glass-card p-3" open={statement.rows.length === 0}>
-          <summary className="text-sm font-medium cursor-pointer">Columns</summary>
+          <summary className="text-sm font-medium cursor-pointer">
+            Columns{usingRememberedLayout && <span className={cn("font-normal text-xs ml-2", mutedText)}>as you set them last time</span>}
+          </summary>
           <div className="grid grid-cols-2 gap-2 mt-3">
             {renderColumnSelect("Date", "date")}
             {renderColumnSelect("Description", "description", true)}
@@ -224,6 +289,7 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
                 value={usesAmount ? "one" : "two"}
                 onChange={(e) => {
                   setChoices({})
+                  setUsingRememberedLayout(false)
                   setMapping(e.target.value === "one"
                     ? { ...mapping, amount: mapping.moneyIn !== -1 ? mapping.moneyIn : 0, moneyIn: -1, moneyOut: -1 }
                     : { ...mapping, moneyIn: mapping.amount, moneyOut: -1, amount: -1 })
@@ -241,7 +307,7 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={cn("text-xs", mutedText)}>
                 {rows.length} line{rows.length === 1 ? "" : "s"}
-                {duplicates > 0 && ` · ${duplicates} already recorded, so left out`}
+                {duplicates > 0 && ` · ${duplicates} already in the app, so left out`}
                 {statement.skipped > 0 && ` · ${statement.skipped} unreadable skipped`}
               </p>
               <div className="flex gap-3 text-xs font-medium">
@@ -250,34 +316,28 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
               </div>
             </div>
             <ul className="divide-y glass-divider rounded-xl border glass-card max-h-[45dvh] overflow-y-auto">
-              {rows.map((row) => (
-                <li key={row.line} className={cn("p-3 space-y-2", !row.include && "opacity-60")}>
-                  <label className="flex items-start gap-3">
-                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[#6BAF92]" checked={row.include} onChange={(e) => setChoice(row.line, { include: e.target.checked })} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-medium truncate">{row.description || "No description"}</span>
-                      <span className={cn("flex items-center gap-2 text-xs mt-0.5", mutedText)}>
-                        {formatDate(row.date)}
-                        {row.duplicate && <Badge variant="outline" className="text-[10px] px-1.5 py-0">Already recorded</Badge>}
+              {rows.map((row) => {
+                const described = describeMatch(row.match)
+                return (
+                  <li key={row.line} className={cn("p-3 space-y-2", !row.include && "opacity-60")}>
+                    <label className="flex items-start gap-3">
+                      <input type="checkbox" className="mt-1 h-4 w-4 accent-[#6BAF92]" checked={row.include} onChange={(e) => setChoice(row.line, { include: e.target.checked })} />
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-medium truncate">{row.description || "No description"}</span>
+                        <span className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs mt-0.5", mutedText)}>
+                          {formatDate(row.date)}
+                          {described && <Badge variant="outline" className="text-[10px] px-1.5 py-0">{described.badge}</Badge>}
+                          {described?.detail && <span className="w-full truncate">{described.detail}</span>}
+                        </span>
                       </span>
-                    </span>
-                    <span className={cn("text-sm font-semibold whitespace-nowrap", row.type === "income" ? (theme === "light" ? "text-[#3E7A5E]" : "text-[#A8D5BA]") : "text-red-500 dark:text-red-400")}>
-                      {row.type === "income" ? "+" : "-"}{formatCurrency(row.amount)}
-                    </span>
-                  </label>
-                  {row.include && (
-                    <select
-                      aria-label={`Category for ${row.description || "this line"}`}
-                      className={cn(selectClass, "ml-7 w-[calc(100%-1.75rem)]")}
-                      value={row.categoryId}
-                      onChange={(e) => setChoice(row.line, { categoryId: e.target.value })}
-                    >
-                      <option value="">No category</option>
-                      {categories.filter((c) => c.type === row.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                  )}
-                </li>
-              ))}
+                      <span className={cn("text-sm font-semibold whitespace-nowrap", row.type === "income" ? (theme === "light" ? "text-[#3E7A5E]" : "text-[#A8D5BA]") : "text-red-500 dark:text-red-400")}>
+                        {row.type === "income" ? "+" : "-"}{formatCurrency(row.amount)}
+                      </span>
+                    </label>
+                    {row.include && renderRecordAs(row)}
+                  </li>
+                )
+              })}
             </ul>
           </>
         )}
@@ -297,7 +357,7 @@ export default function ImportStatementDialog({ open, onOpenChange, categories }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-1.5rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-4 sm:p-6">
+      <DialogContent className="w-[calc(100%-1.5rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden rounded-2xl p-4 sm:p-6 grid-cols-[minmax(0,1fr)]">
         <DialogHeader className="text-left">
           <DialogTitle>Import a bank statement</DialogTitle>
           <DialogDescription className="sr-only">Add the transactions from a CSV statement</DialogDescription>

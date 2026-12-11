@@ -20,9 +20,9 @@ type TransactionFilters struct {
 	DateFrom      *time.Time
 	DateTo        *time.Time
 	// Matches the description or notes, ignoring case
-	Search        *string
-	Limit         int
-	Offset        int
+	Search *string
+	Limit  int
+	Offset int
 }
 
 func QueryTransactions(filters TransactionFilters) ([]types.Transaction, int, error) {
@@ -83,15 +83,6 @@ func InsertTransaction(transaction *types.Transaction) error {
 	_, err := db.NewInsert().Model(transaction).
 		Returning("*").
 		Exec(context.Background())
-	return err
-}
-
-// InsertTransactions adds several transactions at once, all or none
-func InsertTransactions(transactions []types.Transaction) error {
-	if len(transactions) == 0 {
-		return nil
-	}
-	_, err := GetDb().NewInsert().Model(&transactions).Exec(context.Background())
 	return err
 }
 
@@ -257,6 +248,34 @@ func RestoreTransactionForAccount(id int64, accountID int64) error {
 				Where("account_id = ?", accountID).
 				Where("deleted_date = ?", *transaction.DeletedDate).
 				Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// ImportedSavings is a statement line recorded as money moved into or out of
+// a savings pot: the allocation and the transaction that mirrors it
+type ImportedSavings struct {
+	Allocation  types.SavingsAllocation
+	Transaction types.Transaction
+}
+
+// InsertImport saves a statement import in one go, all or none
+func InsertImport(transactions []types.Transaction, savings []ImportedSavings) error {
+	return GetDb().RunInTx(context.Background(), nil, func(ctx context.Context, tx bun.Tx) error {
+		if len(transactions) > 0 {
+			if _, err := tx.NewInsert().Model(&transactions).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		for i := range savings {
+			if _, err := tx.NewInsert().Model(&savings[i].Allocation).Returning("*").Exec(ctx); err != nil {
+				return err
+			}
+			savings[i].Transaction.SavingsAllocationID = &savings[i].Allocation.ID
+			if _, err := tx.NewInsert().Model(&savings[i].Transaction).Exec(ctx); err != nil {
 				return err
 			}
 		}

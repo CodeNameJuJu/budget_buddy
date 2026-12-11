@@ -404,6 +404,13 @@ export interface NewTransaction {
   account_type?: "checking" | "savings"
 }
 
+// A statement line to import: a plain transaction, a bill's capture or money
+// moved into or out of a savings pot
+export interface ImportTransaction extends NewTransaction {
+  recurring_transaction_id?: number
+  savings_pot_id?: number
+}
+
 // Transaction API
 export const transactionsApi = {
   list: (accountID: number, params?: Record<string, string>) =>
@@ -419,7 +426,7 @@ export const transactionsApi = {
   // Brings back a deleted transaction, for the Undo button after deleting
   restore: (id: number) => post<APIResponse<null>>(`/transactions/${id}/restore`, {}),
   // Adds the rows of a bank statement, all or none
-  import: (transactions: NewTransaction[]) =>
+  import: (transactions: ImportTransaction[]) =>
     post<APIResponse<{ imported: number }>>("/transactions/import", { transactions }),
 }
 

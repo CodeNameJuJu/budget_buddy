@@ -235,7 +235,33 @@ export function readStatement(rows: string[][], mapping: ColumnMapping): ParsedS
   return result
 }
 
-// Key for spotting a statement line that is already recorded
-export function duplicateKey(date: string, amount: string | number, type: string): string {
-  return `${date.slice(0, 10)}|${Number(amount).toFixed(2)}|${type}`
+
+// Column choices are remembered per bank, recognised by the file's headings
+// (or its number of columns when it has none)
+const LAYOUT_KEY_PREFIX = "bb-import-layout:"
+
+function layoutKey(rows: string[][], headerRow: number): string {
+  const signature = headerRow >= 0
+    ? rows[headerRow].map((cell) => cell.trim().toLowerCase()).join("|")
+    : `columns:${Math.max(0, ...rows.slice(0, 10).map((row) => row.length))}`
+  return LAYOUT_KEY_PREFIX + signature
+}
+
+export function rememberLayout(rows: string[][], mapping: ColumnMapping) {
+  const { date, description, amount, moneyIn, moneyOut } = mapping
+  localStorage.setItem(layoutKey(rows, mapping.headerRow), JSON.stringify({ date, description, amount, moneyIn, moneyOut }))
+}
+
+// The columns chosen last time for a file laid out like this one, if any
+export function rememberedLayout(rows: string[][], detected: ColumnMapping): ColumnMapping | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(layoutKey(rows, detected.headerRow)) || "null")
+    if (!saved) return null
+    const columns = Math.max(0, ...rows.slice(0, 10).map((row) => row.length))
+    const fields = ["date", "description", "amount", "moneyIn", "moneyOut"] as const
+    if (fields.some((field) => typeof saved[field] !== "number" || saved[field] >= columns)) return null
+    return { headerRow: detected.headerRow, ...saved }
+  } catch {
+    return null
+  }
 }
